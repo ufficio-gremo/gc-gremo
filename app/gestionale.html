@@ -206,7 +206,7 @@ body.lock #sb,body.lock #rb{display:none}
 function toast(m){const t=document.getElementById('toast');m=(m==null?'':String(m)).trim();clearTimeout(t._t);try{t.hidePopover()}catch(e){}t.classList.remove('on');if(!m){t.textContent='';return}t.textContent=m;t.classList.add('on');try{t.showPopover()}catch(e){}t._t=setTimeout(()=>{try{t.hidePopover()}catch(e){}t.classList.remove('on')},7000)}
 window.alert=toast;
 function askConfirm(msg,yes){const d=document.getElementById('cfm');document.getElementById('cfmm').textContent=msg;document.getElementById('cfmy').onclick=()=>{d.close();yes()};d.showModal()}
-const APP_VER='2.2.0', KEY='gc_cloud_cache';
+const APP_VER='2.3.0', KEY='gc_cloud_cache';
 // data di oggi nel fuso del computer, sempre aggiornata (anche se il programma resta aperto la notte)
 Object.defineProperty(globalThis,'TODAY',{get(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}});
 const OLDPH=['Taglio','Saldatura','Assemblaggio','Verniciatura/zincatura','Collaudo','Montaggio'], PHMAP=[0,0,0,1,0,2];
@@ -346,10 +346,10 @@ const xMan=j=>(j.xC||0)*D.rates.cc+(j.xS||0)*D.rates.cs;
 // altre voci a preventivo, ognuna con casella sì/no: ore di progettazione, verniciatura (materiali + ore), materiali di consumo, trasporto
 const OPTK=[['prog','Ore di progettazione'],['vern','Verniciatura'],['cons','Materiali di consumo'],['trasp','Trasporto']];
 function optNorm(o){o=o||{};const n=(x,d)=>x===undefined||x===null||x===''?d:(+x||0),g=k=>o[k]||{};
-  return{prog:{on:!!g('prog').on,h:n(g('prog').h,0),rate:n(g('prog').rate,D.rates.cs)},
-    vern:{on:!!g('vern').on,m:g('vern').m=='c'?'c':'d',cost:n(g('vern').cost,0),mat:n(g('vern').mat,0),h:n(g('vern').h,0),rate:n(g('vern').rate,D.rates.cc)},
-    cons:{on:!!g('cons').on,m:g('cons').m=='d'?'d':'c',cost:n(g('cons').cost,0),lines:(g('cons').lines||[]).map(l=>({desc:String(l.desc||''),um:l.um||'pz',qty:+l.qty||0,cost:+l.cost||0}))},
-    trasp:{on:!!g('trasp').on,cost:n(g('trasp').cost,0)}}}
+  return{prog:{on:!!g('prog').on,show:!!g('prog').show,h:n(g('prog').h,0),rate:n(g('prog').rate,D.rates.cs)},
+    vern:{on:!!g('vern').on,show:!!g('vern').show,m:g('vern').m=='c'?'c':'d',cost:n(g('vern').cost,0),mat:n(g('vern').mat,0),h:n(g('vern').h,0),rate:n(g('vern').rate,D.rates.cc)},
+    cons:{on:!!g('cons').on,show:!!g('cons').show,m:g('cons').m=='d'?'d':'c',cost:n(g('cons').cost,0),lines:(g('cons').lines||[]).map(l=>({desc:String(l.desc||''),um:l.um||'pz',qty:+l.qty||0,cost:+l.cost||0}))},
+    trasp:{on:!!g('trasp').on,show:!!g('trasp').show,cost:n(g('trasp').cost,0)}}}
 const optParts=o=>{o=o||{};const a=k=>o[k]&&o[k].on?o[k]:null,p=a('prog'),v=a('vern'),c=a('cons'),t=a('trasp');
   return{prog:p?(+p.h||0)*(+p.rate||0):0,vern:v?(v.m=='c'?(+v.cost||0):(+v.mat||0)+(+v.h||0)*(+v.rate||0)):0,
     cons:c?(c.m=='d'?(c.lines||[]).reduce((x,l)=>x+(+l.qty||0)*(+l.cost||0),0):(+c.cost||0)):0,trasp:t?+t.cost||0:0}};
@@ -372,7 +372,7 @@ const stkExtra=it=>{const u=nu(it.um),s=+it.stock||0,q=packQ(it),o=[];
 const stkTxt=it=>{const e=stkExtra(it);return `${fN(it.stock)} ${esc(it.um)}`+(e.length?` <small class="mut">= ${e.join(' · ')}</small>`:'')};
 const E={
 cl:{c:'cl',nw:'Nuovo cliente',h:['Ragione sociale','P. IVA','Referente','Telefono','Commesse'],req:'n',
- f:[{k:'n',l:'Ragione sociale',full:1},{k:'iva',l:'Partita IVA'},{k:'ref',l:'Referente'},{k:'tel',l:'Telefono'},{k:'pay',l:'Giorni di pagamento (per le scadenze)',t:'number'},{k:'iban',l:'IBAN'}],
+ f:[{k:'n',l:'Ragione sociale',full:1},{k:'iva',l:'Partita IVA'},{k:'ref',l:'Referente'},{k:'tel',l:'Telefono'},{k:'cod',l:'Codice cliente (per i documenti)'},{k:'addr',l:'Indirizzo (via e numero)',full:1},{k:'cap',l:'CAP'},{k:'city',l:'Città'},{k:'prov',l:'Provincia'},{k:'naz',l:'Nazione (solo se estero)'},{k:'cf',l:'Codice fiscale'},{k:'email',l:'Email'},{k:'pec',l:'PEC'},{k:'pay',l:'Giorni di pagamento (per le scadenze)',t:'number'},{k:'iban',l:'IBAN'}],
  r:x=>[`<b>${x.n}</b>`,x.iva,x.ref,x.tel,D.jobs.filter(j=>j.client==x.id).length],use:x=>D.jobs.some(j=>j.client==x.id)},
 sup:{c:'sup',nw:'Nuovo fornitore',h:['Ragione sociale','Categoria','P. IVA','Referente','Telefono'],req:'n',
  f:[{k:'n',l:'Ragione sociale',full:1},{k:'cat',l:'Categoria merceologica'},{k:'iva',l:'Partita IVA'},{k:'ref',l:'Referente'},{k:'tel',l:'Telefono'},{k:'pay',l:'Giorni di pagamento (per le scadenze)',t:'number'},{k:'iban',l:'IBAN'}],
@@ -1247,6 +1247,7 @@ function editQuote(id,kind){
   const old=D.quotes.find(q=>q.id==id), k=old?(old.kind||'Q'):(kind||qkView()), K=QK[k];
   cur=old?JSON.parse(JSON.stringify(old)):{id:0,kind:k,num:nextQuoteNum(k),date:TODAY,client:0,cname:'',desc:'',text:'',terms:'',validDays:k=='Q'?(D.cfg.vd??30):0,status:'Bozza',poC:0,poS:0,mC:0,mS:0,bom:[],ext:[],markup:D.cfg.mk??25,auto:true,price:0,vat:D.cfg.vat??22,job:0,ref:'',pref:'',due:'',ril:RILQ||0};RILQ=0;
   cur.opt=optNorm(cur.opt);cur.kind=k;cur.isQuote=true;cur.cname=cur.cname||'';const lock=!!cur.job;
+  {const c_=CO();if(cur.pay==null)cur.pay=c_.qpay||'';if(cur.deliv==null)cur.deliv=c_.qdel||'';if(cur.cond==null)cur.cond=c_.qcond||'';if(cur.sign==null)cur.sign=1}
   const d=$('#dlg'); d.classList.remove('wide');
   d.innerHTML=`<div class="dh"><h2>${old?K.n+' '+esc(cur.num):K.nw}</h2></div><div class="db" id="qmain">
   ${cur.ril&&(D.ril||[]).find(x=>x.id==cur.ril)?`<div class="full rsn">Creato dal rilievo <b>${esc((D.ril.find(x=>x.id==cur.ril)||{}).num)}</b> <button class="b" type="button" onclick="rilEdit(${cur.ril})">Apri il rilievo</button></div>`:''}
@@ -1256,10 +1257,15 @@ function editQuote(id,kind){
   ${S('client','Cliente',[{v:0,t:'— scrivi il nome a mano —'},...D.cl.map(c=>({v:c.id,t:c.n}))],cur.client||0)}${S('qstatus','Stato',K.st,cur.status)}
   <label class="full" id="qcnw" style="${cur.client?'display:none':''}">Nome del cliente (scritto a mano)<input id="qcname" value="${esc(cur.cname)}" placeholder="Ragione sociale o nome del cliente"></label>
   ${F('qdesc','Oggetto (facoltativo)',cur.desc,'text','class="full"')}
+  <div class="full rsn" id="qmiss" style="display:none"></div>
+  ${F('qpay','Pagamento',cur.pay||'','text','list="qpayl"')}<datalist id="qpayl"><option value="Bonifico a vista"><option value="Bonifico 30 gg d.f."><option value="Bonifico 60 gg d.f."><option value="30% all’ordine, saldo a fine lavori"><option value="Rimessa diretta"></datalist>${k=='Q'?F('qdel','Consegna (tempi)',cur.deliv||''):''}
+  <label class="full">Condizioni<textarea id="qcond" rows="3" placeholder="Condizioni di vendita che compaiono nella stampa">${esc(cur.cond||'')}</textarea></label>
+  <label class="full" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="qsign" ${cur.sign===0?'':'checked'}> Nella stampa inserisci il riquadro «Per accettazione» (data e firma del cliente)</label>
   <div class="full"><button class="b" type="button" onclick="ncToggle()">+ Nuovo cliente (non ancora in anagrafica)</button>
   <div id="ncf" style="display:none;margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:4px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
     ${F('nc_n','Ragione sociale','')}${F('nc_iva','Partita IVA','')}${F('nc_ref','Referente','')}${F('nc_tel','Telefono','')}
     <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end"><button class="b" type="button" onclick="ncToggle()">Annulla</button><button class="b pri" type="button" onclick="ncAdd()">Aggiungi e seleziona</button></div></div></div>
+  <div class="full"><h3 style="margin:6px 0">Voci del documento</h3><div class="mut" style="margin-bottom:8px">Ogni voce ha quantità, prezzo unitario, sconto e IVA. A una voce (es. «Ringhiera in ferro») puoi aggiungere le componenti che la formano. Se inserisci le voci, il prezzo del documento è la loro somma.</div><div id="dlbox"></div></div>
   <div class="full" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px"><button class="b pri" type="button" onclick="qcostT(1)">Inserisci costi</button><span class="mut">Ore di lavoro, materiali voce per voce, lavorazioni esterne e altre voci: da lì si calcola il prezzo di vendita.</span></div>
   <div class="full tw" id="qvoci"></div>
   <div class="full tw" id="qsum"></div></div>
@@ -1280,19 +1286,25 @@ function editQuote(id,kind){
   <div class="full mut">Per ogni voce scegli Sì o No: i costi si inseriscono solo se la voce è prevista.</div>
   <div class="full" id="opt"></div>
   <h3>Prezzo di vendita</h3>
-  <div class="full mut">Il prezzo si calcola dal costo previsto più il ricarico. Se scrivi tu il prezzo (imponibile o lordo), il ricarico si ricalcola; se cambi il ricarico, il prezzo segue il costo.</div>
+  <div class="full mut">Il prezzo si calcola dal costo previsto più il ricarico. Se scrivi tu il prezzo (imponibile o lordo), il ricarico si ricalcola; se cambi il ricarico, il prezzo segue il costo. <span id="qrnote"></span></div>
   ${F('mk','Ricarico sul costo (%)',cur.markup,'number')}${F('price','Importo imponibile (€)',cur.price,'number')}${F('vat','Aliquota IVA (%)',cur.vat,'number')}
   ${F('vatAmt','Importo IVA (€)','','number')}${F('gross','Importo totale lordo (€)','','number')}
   <div class="full" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px"><button class="b pri" type="button" onclick="qcostT(0)">← Torna al preventivo</button><span class="mut">Riepilogo costi, prezzo e margine nella pagina del preventivo.</span></div></div>
   <div class="df">${old&&!cur.job?`<button class="b dng l" onclick="qDel(${id})">Elimina</button>`:''}${old?`<button class="b" title="Usa i dati salvati" onclick="pdfQuote(${id})">Scarica PDF</button>`:''}${old&&!cur.job&&k=='Q'?`<button class="b" onclick="qToOrder(${id})">Crea ordine cliente</button>`:''}${cur.job?`<button class="b" onclick="$('#dlg').close();editJob(${cur.job})">Apri commessa ${esc(jcode(cur.job))}</button>`:`<button class="b" onclick="qSave(${id||0},1)">Salva e genera commessa</button>`}<button class="b" onclick="$('#dlg').close()">${lock?'Chiudi':'Annulla'}</button>${lock?'':`<button class="b pri" onclick="qSave(${id||0})">Salva ${K.n.toLowerCase()}</button>`}</div>`;
   d.oninput=e=>{const i=e.target.id;if(i=='mk')cur.auto=true;if(i=='price'||i=='gross')cur.auto=false;qsum(i)};
-  d.showModal();bomHtml('bom');bomHtml('ext');optHtml();priceCalc('price');qsum();$('#client').onchange=()=>{$('#qcnw').style.display=+$('#client').value?'none':''};
+  d.showModal();bomHtml('bom');bomHtml('ext');optHtml();dlOpen('q',cur.rows||[],{vat:+(cur.vat??D.cfg.vat??22),lock,mk:cur.markup,on:()=>qsum()});priceCalc('price');qsum();$('#client').onchange=()=>{$('#qcnw').style.display=+$('#client').value?'none':'';qMissShow()};qMissShow();
   if(lock)d.querySelectorAll('.db input,.db select,.db textarea,.db button').forEach(e=>e.disabled=true);
   if(lock)d.querySelectorAll('button[onclick^="qcostT"]').forEach(e=>e.disabled=false);
 }
+function qMissShow(){const e=$('#qmiss');if(!e)return;const m=qMissList({client:+($('#client')||{}).value||0});e.style.display=m.length?'':'none';e.innerHTML=m.length?'<b>Per la stampa PDF mancano ancora:</b> '+m.map(esc).join(' · ')+'. Completali nell’anagrafica clienti e in Impostazioni → dati aziendali.':''}
 function qcostT(on){$('#qmain').style.display=on?'none':'';$('#qcost').style.display=on?'grid':'none';$('#dlg .df').style.display=on?'none':'';$('#dlg .dh h2').textContent=(on?'Costi - ':'')+(cur.num?(QK[cur.kind||'Q'].n+' '+cur.num):'');if(on)$('#dlg').scrollTo?.(0,0);qsum()}
 function qsum(src){
   const g=k=>+$('#'+k).value||0, set=(k,v)=>{$('#'+k).value=r2(v)};
+  qSync();
+  const _dr=!!(DLR&&DLR.ctx=='q'&&dlHas(DLR.rows));
+  if(_dr){const T=dlSum(DLR.rows.filter(dlRowOk),DLR.vat);cur.auto=false;src='price';$('#price').value=T.net;$('#vat').value=T.net?Math.round(T.tIva/T.net*1e6)/1e4:DLR.vat}
+  ['price','gross','vat','vatAmt','mk'].forEach(k=>{const e=$('#'+k);if(e)e.disabled=_dr||!!cur.job});
+  {const n=$('#qrnote');if(n)n.innerHTML=_dr?'<b>Il prezzo deriva dalle voci del documento</b> (modificalo lì). Qui vedi il ricarico che ne risulta sui costi inseriti.'+((DLR.rows.filter(dlRowOk).every(r=>r.src))?'<br><b style="color:var(--dng,#b00020)">Attenzione:</b> nel documento ci sono solo voci generate dai costi. Aggiungi la voce principale (es. «Ringhiera in ferro») con il suo prezzo: il prezzo del documento è la somma delle voci.':''):''}
   const j={poC:g('poC'),poS:g('poS'),mC:g('mC'),mS:g('mS'),bom:cur.bom,ext:cur.ext,opt:cur.opt}, cost=cp(j);
   const lav=cpMan(j), rest=cost-lav, ms=manSale(j); // il ricarico si applica a materiali e altre voci; la manodopera si somma a prezzo di vendita
   if(cur.auto){set('price',rest*(1+g('mk')/100)+ms);priceCalc('price')}
@@ -1312,13 +1324,107 @@ function qsum(src){
   <tr style="font-weight:700"><td>Costo previsto</td><td class="n">${eur(cost)}</td></tr><tr><td>Manodopera: prezzo di vendita</td><td class="n">${eur(ms)}</td></tr><tr><td>Materiali e altre voci con ricarico</td><td class="n">${eur(pr-ms)}</td></tr><tr><td>Prezzo di vendita (imponibile)</td><td class="n">${eur(pr)}</td></tr>
   <tr style="font-weight:700"><td>Margine</td><td class="n ${m<0?'neg':'pos'}">${eur(m)} (${pr?Math.round(m/pr*100):0}%)</td></tr></tbody></table>`;
 }
+// ---------- Righe del documento (preventivo, ordine cliente, fattura): voci con componenti
+let DLR=null;
+const dlQ=n=>(+n||0).toLocaleString('it-IT',{maximumFractionDigits:3});
+const dlKT=k=>(+k.q||0)*(+k.p||0)*(1-(+k.s||0)/100);
+const dlUnit=r=>(r.k&&r.k.length&&r.mode=='sum')?r2(r.k.reduce((t,k)=>t+dlKT(k),0)):(+r.p||0);
+const dlNet=r=>r2((+r.q||0)*dlUnit(r)*(1-(+r.s||0)/100));
+const dlRate=(r,def)=>(r.v===null||r.v===undefined||r.v==='')?(+def||0):(+r.v||0);
+const dlRowOk=r=>String(r.d||'').trim()||+r.p||(r.k||[]).some(k=>String(k.d||'').trim()||+k.p);
+const dlHas=rows=>(rows||[]).some(dlRowOk);
+function dlSum(rows,def){const by={};let net=0;(rows||[]).forEach(r=>{const n=dlNet(r),v=dlRate(r,def);by[v]=r2((by[v]||0)+n);net=r2(net+n)});
+  const iva=Object.keys(by).map(Number).sort((a,b)=>a-b).map(v=>({v,net:by[v],iva:r2(by[v]*v/100)})),tIva=r2(iva.reduce((t,x)=>t+x.iva,0));
+  return {net,iva,tIva,tot:r2(net+tIva)}}
+function dlGet(){if(!DLR)return [];return DLR.rows.filter(dlRowOk).map(r=>({d:String(r.d||'').trim(),um:r.um||'',q:+r.q||0,p:+r.p||0,s:+r.s||0,v:dlRate(r,DLR.vat),mode:(r.mode=='sum'&&r.k&&r.k.length)?'sum':'fix',hide:r.hide?1:0,...(r.id?{id:r.id}:{}),...(r.src?{src:r.src}:{}),...(r.man?{man:1}:{}),
+  k:(r.k||[]).filter(k=>String(k.d||'').trim()||+k.p).map(k=>({d:String(k.d||'').trim(),um:k.um||'',q:+k.q||0,p:+k.p||0,s:+k.s||0,...(k.item?{item:k.item}:{}),...(k.id?{id:k.id}:{})}))}))}
+function dlOpen(ctx,rows,o){DLR={ctx,rows:JSON.parse(JSON.stringify(rows||[])),vat:o.vat,lock:!!o.lock,on:o.on||null,mk:o.mk};dlRender()}
+const dlCh=()=>{dlCalc();if(DLR.on)DLR.on()};
+function dlCalc(){const R=DLR,b=$('#dlbox');if(!b)return;
+  R.rows.forEach((r,i)=>{const a=$('#dla'+i);if(a)a.textContent=eur2(dlNet(r));const u=$('#dlu'+i);if(u)u.textContent=eur2(dlUnit(r));
+    (r.k||[]).forEach((k,j)=>{const e=$('#dlka'+i+'_'+j);if(e)e.textContent=eur2(dlKT(k))})});
+  const T=dlSum(R.rows.filter(dlRowOk),R.vat),f=$('#dlfoot');
+  if(f)f.innerHTML=dlHas(R.rows)?`<table style="min-width:0;width:100%"><tbody><tr><td>Imponibile</td><td class="n">${eur2(T.net)}</td></tr>${T.iva.map(x=>`<tr><td>IVA ${dlQ(x.v)}% su ${eur2(x.net)}</td><td class="n">${eur2(x.iva)}</td></tr>`).join('')}<tr style="font-weight:700"><td>Totale documento</td><td class="n">${eur2(T.tot)}</td></tr></tbody></table>`:'<div class="mut">Nessuna voce inserita.</div>'}
+function dlRender(){const R=DLR,b=$('#dlbox');if(!b)return;const lk=R.lock?'disabled':'';
+  const inp=(i,j,f,v,t,ex)=>`<input ${lk} ${t=='n'?'type="number" step="any"':'type="text"'} ${ex||''} value="${esc(v===undefined||v===null?'':v)}" data-i="${i}" ${j!=null?`data-j="${j}"`:''} data-f="${f}" data-t="${t||'s'}" oninput="dlIn(this)" style="width:100%;box-sizing:border-box">`;
+  b.innerHTML=`<style>.dlc{border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:10px;background:var(--card)}.dlg{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-top:8px}.dlg label,.dlk label{display:flex;flex-direction:column;font-size:11px;color:var(--mut);gap:2px}.dlk{margin:8px 0 0 14px;padding:8px 10px;border-left:3px solid var(--acc);background:var(--soft);border-radius:0 4px 4px 0}.dlam{font-weight:700;align-self:end;padding:7px 0;text-align:right}.dlt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}</style>`+
+  R.rows.map((r,i)=>{const kd=r.k||[],sum=kd.length&&r.mode=='sum';
+    return `<div class="dlc"><div style="display:flex;gap:6px;align-items:center"><b>${i+1}.</b>${r.src&&R.ctx=='q'?'<span class="mut" style="font-size:11px;white-space:nowrap" title="Voce generata dai costi">da costi</span>':''}${inp(i,null,'d',r.d,'s','placeholder="Descrizione della voce (es. Ringhiera in ferro)"')}${R.lock?'':`<button class="b" type="button" title="Sposta su" onclick="dlMv(${i},-1)">↑</button><button class="b" type="button" title="Sposta giù" onclick="dlMv(${i},1)">↓</button><button class="b dng" type="button" title="Elimina la voce" onclick="dlDel(${i})">✕</button>`}</div>
+    <div class="dlg"><label>Quantità${inp(i,null,'q',r.q,'n')}</label><label>UM${inp(i,null,'um',r.um,'s')}</label>
+    <label>Prezzo unitario (€)${sum?`<span class="dlam" id="dlu${i}" style="text-align:left">${eur2(dlUnit(r))}</span>`:inp(i,null,'p',r.p,'n')}</label>
+    <label>Sconto %${inp(i,null,'s',r.s||'','n')}</label><label>IVA %${inp(i,null,'v',r.v===null||r.v===undefined?'':r.v,'n','list="vatlist2" placeholder="'+dlQ(R.vat)+'"')}</label><div class="dlam" id="dla${i}">${eur2(dlNet(r))}</div></div>
+    ${r.src&&R.ctx=='q'?`<div class="mut" style="font-size:11px;margin-top:6px">Voce generata dai costi: il prezzo segue il costo inserito${r.man?' (modificato a mano: non si aggiorna più)':''}. Per toglierla, togli la spunta «Mostra nel preventivo» nei costi.</div>`:''}
+    ${kd.map((k,j)=>`<div class="dlk"><div style="display:flex;gap:6px;align-items:center"><span class="mut">↳</span>${inp(i,j,'d',k.d,'s','placeholder="Componente (es. Tubolare 30x30x2)"')}${R.lock?'':`<button class="b dng" type="button" title="Elimina il componente" onclick="dlKidDel(${i},${j})">✕</button>`}</div>
+      <div class="dlg"><label>Quantità${inp(i,j,'q',k.q,'n')}</label><label>UM${inp(i,j,'um',k.um,'s')}</label>${sum?`<label>Prezzo unitario (€)${inp(i,j,'p',k.p,'n')}</label><label>Sconto %${inp(i,j,'s',k.s||'','n')}</label><div class="dlam" id="dlka${i}_${j}">${eur2(dlKT(k))}</div>`:''}</div></div>`).join('')}
+    ${R.lock?'':`<div class="dlt"><button class="b" type="button" onclick="dlKidAdd(${i})">+ Componente</button><button class="b" type="button" onclick="dlPickOpen(${i})">+ Componente dal magazzino</button>
+    ${kd.length?`<label style="display:flex;flex-direction:row;gap:6px;align-items:center;font-size:12px">Prezzo della voce<select onchange="dlMode(${i},this.value)"><option value="fix" ${r.mode!='sum'?'selected':''}>Prezzo unico (le componenti sono un elenco)</option><option value="sum" ${r.mode=='sum'?'selected':''}>Somma dei prezzi delle componenti</option></select></label><label style="display:flex;flex-direction:row;gap:6px;align-items:center;font-size:12px"><input type="checkbox" ${r.hide?'checked':''} onchange="dlHide(${i},this.checked)"> Stampa solo la voce principale</label>`:''}</div>`}</div>`}).join('')+
+  (R.lock?'':`<div class="dlt"><button class="b pri" type="button" onclick="dlAdd()">+ Aggiungi voce</button><button class="b" type="button" onclick="dlPickOpen(-1)">+ Voce dal magazzino</button></div>`)+
+  `<datalist id="vatlist2">${(typeof CS=='function'?CS().vat:[22,10,4,0]).map(v=>`<option value="${v}">`).join('')}</datalist><div id="dlfoot" class="tw" style="margin-top:10px"></div>`;
+  dlCalc()}
+function dlIn(el){const i=+el.dataset.i,j=el.dataset.j,f=el.dataset.f,o=(j!==undefined&&j!=='')?DLR.rows[i].k[+j]:DLR.rows[i];
+  o[f]=el.dataset.t=='n'?(el.value===''?(f=='v'?null:''):+el.value):el.value;if(o.src&&(f=='p'||f=='q'))o.man=1;dlCh()}
+function dlAdd(){DLR.rows.push({d:'',um:'pz',q:1,p:0,s:0,v:DLR.vat,k:[],mode:'fix',hide:0});dlRender();dlCh();const e=document.querySelector('#dlbox input[data-f="d"][data-i="'+(DLR.rows.length-1)+'"]:not([data-j])');if(e)e.focus()}
+function dlDel(i){const r=DLR.rows[i];if(r&&r.src&&DLR.ctx=='q')qSrcOff(r.src);DLR.rows.splice(i,1);dlRender();dlCh()}
+function dlMv(i,d){const a=DLR.rows,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];dlRender();dlCh()}
+function dlKidAdd(i){(DLR.rows[i].k=DLR.rows[i].k||[]).push({d:'',um:'pz',q:1,p:0,s:0});dlRender();dlCh()}
+function dlKidDel(i,j){const r=DLR.rows[i];r.k.splice(j,1);if(!r.k.length)r.mode='fix';dlRender();dlCh()}
+function dlMode(i,v){DLR.rows[i].mode=v;dlRender();dlCh()}
+function dlHide(i,c){DLR.rows[i].hide=c?1:0;dlCh()}
+function dlPick(i,id){if(!id)return;const it=D.items.find(x=>String(x.id)==String(id));if(!it)return;const mk=+(DLR.mk??D.cfg.mk??25),pr=r2((+it.cost||0)*(1+mk/100));
+  if(i<0)DLR.rows.push({d:it.desc||it.code,um:it.um||'pz',q:1,p:pr,s:0,v:DLR.vat,k:[],mode:'fix',hide:0,item:it.id});
+  else DLR.rows[i].k.push({d:it.desc||it.code,um:it.um||'pz',q:1,p:pr,s:0,item:it.id});
+  dlRender();dlCh()}
+let DLP={i:-1,q:''};
+function dlPickOpen(i){DLP={i,q:''};const x=$('#dlgx');x.oninput=null;x.classList.remove('wide');
+  x.innerHTML=`<div class="dh"><h2>${i<0?'Voce':'Componente'} dal magazzino</h2></div><div class="db" style="display:block"><input id="dlpq" type="search" placeholder="Cerca per codice o descrizione (puoi scrivere più parole)" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:10px"><div id="dlpl" class="tw" style="max-height:55vh;overflow:auto"></div></div><div class="df"><button class="b" type="button" onclick="$('#dlgx').close()">Chiudi</button></div>`;
+  x.showModal();const q=$('#dlpq');q.oninput=()=>{DLP.q=q.value;dlPickList()};dlPickList();q.focus()}
+function dlPickList(){const w=DLP.q.toLowerCase().split(/\s+/).filter(Boolean),mk=+(DLR.mk??D.cfg.mk??25);
+  const all=D.items.filter(x=>!x.out).filter(x=>{const t=((x.code||'')+' '+(x.desc||'')+' '+(x.cat||'')+' '+(x.dim||'')+' '+(x.mat||'')).toLowerCase();return w.every(k=>t.includes(k))}).sort((a,b)=>String(a.code).localeCompare(String(b.code),'it',{numeric:true}));
+  const l=all.slice(0,80);
+  $('#dlpl').innerHTML=l.length?`<table style="min-width:0;width:100%"><thead><tr><th>Codice</th><th>Descrizione</th><th>UM</th><th class="n">Giacenza</th><th class="n">Prezzo proposto</th></tr></thead><tbody>${l.map(x=>`<tr class="row" onclick="dlPickGo(${x.id})"><td><b>${esc(x.code)}</b></td><td>${esc(x.desc||'')}<br><small class="mut">${esc([x.cat,x.dim,x.mat].filter(Boolean).join(' · '))}</small></td><td>${esc(x.um||'')}</td><td class="n">${fN(x.stock)}</td><td class="n">${eur2(r2((+x.cost||0)*(1+mk/100)))}</td></tr>`).join('')}</tbody></table>${all.length>l.length?`<div class="mut" style="padding:8px">Mostrati i primi ${l.length} di ${all.length}: scrivi qualcosa in più per restringere.</div>`:''}`:'<div class="empty" style="padding:16px">Nessun prodotto trovato.</div>'}
+function dlPickGo(id){const i=DLP.i;$('#dlgx').close();dlPick(i,id)}
+function dlFromDoc(id){const q=D.quotes.find(x=>x.id==id);if(!q||!q.rows)return;DLR.rows=JSON.parse(JSON.stringify(q.rows));DLR.rows.forEach(r=>{delete r.src;delete r.man;delete r.id;(r.k||[]).forEach(k=>delete k.id)});dlRender();dlCh()}
+function dlPdfRows(rows,def){const g=t=>({content:t,styles:{textColor:[90,90,90],fontSize:8}}),body=[];
+  (rows||[]).forEach((r,i)=>{const sum=r.k&&r.k.length&&r.mode=='sum';
+    body.push([String(i+1),pB(r.d),r.um||'',dlQ(r.q),pe(dlUnit(r)),r.s?dlQ(r.s)+'%':'',dlQ(dlRate(r,def))+'%',pB(pe(dlNet(r)))]);
+    if(!r.hide)(r.k||[]).forEach(k=>body.push([g(''),g('   - '+k.d),g(k.um||''),g(dlQ(k.q)),g(sum?pe(k.p):''),g(sum&&k.s?dlQ(k.s)+'%':''),g(''),g(sum?pe(dlKT(k)):'')]))});
+  return body}
+const DL_CS={0:{cellWidth:9},2:{cellWidth:12},3:{halign:'right',cellWidth:16},4:{halign:'right',cellWidth:24},5:{halign:'right',cellWidth:14},6:{halign:'right',cellWidth:13},7:{halign:'right',cellWidth:26}};
+
+// ---- sincronizzazione voci del documento <-> costi
+let _dlid=0;const dlNewId=()=>'d'+Date.now().toString(36)+(++_dlid);
+function qSrcOff(src){const [t,k]=String(src).split(':');if(t=='opt'&&cur.opt&&cur.opt[k])cur.opt[k].show=false;
+  if(t=='ext')(cur.ext||[]).forEach(l=>{if(l.id==k)l.show=false});optHtml();extHtml('ext')}
+function qSync(){
+  if(!DLR||DLR.ctx!='q'||DLR.lock||!cur||!cur.isQuote||cur.job)return;
+  let ch=false;const P=optParts(cur.opt),want=[];
+  OPTK.forEach(([k,l])=>{const o=cur.opt[k];if(!(o&&o.on&&o.show&&P[k]>0))return;
+    want.push(k=='prog'&&(+o.h||0)>0?{src:'opt:prog',d:l,um:'ore',q:+o.h,p:+o.rate||0}:{src:'opt:'+k,d:l,um:'a corpo',q:1,p:r2(P[k])})});
+  (cur.ext||[]).forEach(l=>{if(l.show&&String(l.desc).trim()){if(!l.id)l.id=dlNewId();want.push({src:'ext:'+l.id,d:String(l.desc).trim(),um:l.um||'pz',q:+l.qty||0,p:+l.cost||0})}});
+  DLR.rows=DLR.rows.filter(r=>{if(r.src&&!want.some(w=>w.src==r.src)){ch=true;return false}return true});
+  want.forEach(w=>{const r=DLR.rows.find(x=>x.src==w.src);
+    if(!r){DLR.rows.push({id:dlNewId(),src:w.src,d:w.d,um:w.um,q:w.q,p:w.p,s:0,v:DLR.vat,k:[],mode:'fix',hide:0});ch=true}
+    else if(!r.man&&(r.p!=w.p||r.q!=w.q||r.um!=w.um)){r.p=w.p;r.q=w.q;r.um=w.um;ch=true}});
+  // componenti -> materiali a costo
+  const der=[];
+  DLR.rows.forEach(r=>{if(!dlRowOk(r))return;if(!r.id)r.id=dlNewId();
+    (r.k||[]).forEach(k=>{if(!String(k.d||'').trim())return;if(!k.id)k.id=dlNewId();
+      const key=r.id+':'+k.id,old=cur.bom.find(l=>l.dl==key),it=k.item?itm(k.item):null;
+      der.push({item:+k.item||0,desc:String(k.d).trim(),um:k.um||'pz',qty:r4(+k.q||0),cost:(old&&old.item==(+k.item||0))?old.cost:(it&&it.id?(+it.cost||0):(old?old.cost:0)),dl:key})})});
+  const cur0=cur.bom.filter(l=>l.dl);
+  if(JSON.stringify(cur0)!=JSON.stringify(der)){cur.bom=[...cur.bom.filter(l=>!l.dl),...der];bomHtml('bom')}
+  if(ch)dlRender();
+}
+function optShow(k,c){cur.opt[k].show=!!c;sum()}
+function extShow(i,c){const l=cur.ext[i];l.show=!!c;if(c&&!l.id)l.id=dlNewId();sum()}
 function qSave(id,conv){
   const g=k=>$('#'+k).value, kd=cur.kind||'Q';
     if(!+g('client')&&!g('qcname').trim()){toast('Scegli un cliente o scrivi il nome a mano.');$('#qcname').focus();return}
   const q=id?D.quotes.find(x=>x.id==id):{id:Date.now()};
   Object.assign(q,{kind:kd,num:g('qnum').trim()||cur.num,date:g('qdate')||TODAY,client:+g('client')||0,cname:+g('client')?'':g('qcname').trim(),desc:g('qdesc').trim(),validDays:kd=='Q'?(+g('qvalid')||0):0,status:g('qstatus'),
     poC:+g('poC')||0,poS:+g('poS')||0,mC:+g('mC')||0,mS:+g('mS')||0,bom:cleanBom(cur.bom),ext:cleanExt(cur.ext),opt:optNorm(cur.opt),markup:+g('mk')||0,auto:!!cur.auto,price:+g('price')||0,vat:+g('vat')||0,job:cur.job||0,
-    ref:kd=='O'?g('qref').trim():'',pref:kd=='O'?g('qpref').trim():'',due:kd=='O'?g('qdue'):''});
+    ref:kd=='O'?g('qref').trim():'',pref:kd=='O'?g('qpref').trim():'',due:kd=='O'?g('qdue'):'',pay:g('qpay').trim(),deliv:kd=='Q'?g('qdel').trim():(q.deliv||''),cond:g('qcond').trim(),sign:$('#qsign').checked?1:0});
+  {const rw=(DLR&&DLR.ctx=='q')?dlGet():[];if(rw.length){q.rows=rw;const T=dlSum(rw,q.vat);q.price=T.net;q.vat=T.net?Math.round(T.tIva/T.net*1e6)/1e4:q.vat;q.auto=false}else delete q.rows}
   if(cur.ril)q.ril=cur.ril; if(!id)D.quotes.push(q); cur.id=q.id;
   {const rr=q.ril&&(D.ril||[]).find(x=>x.id==q.ril);if(rr){rr.quote=q.id;if(rr.st=='Aperto'||rr.st=='Da preventivare')rr.st='Preventivato'}}
   save();
@@ -1349,17 +1455,85 @@ function qToOrder(id){
   });
 }
 function qDel(id){askConfirm('Eliminare questo documento? L’operazione non si può annullare.',()=>{D.quotes=D.quotes.filter(q=>q.id!=id);save();$('#dlg').close();render()})}
-async function pdfQuote(id){
-  const q=D.quotes.find(x=>x.id==id); if(!q||!pdfReady())return;
-  const k=q.kind||'Q',K=QK[k];
-  const doc=pdfDoc(K.pdf+' '+q.num,qcn(q)+'   |   Data '+dt(q.date));
-  const iva=q.price*q.vat/100, W={alternateRowStyles:{fillColor:255},columnStyles:{0:{cellWidth:32},2:{cellWidth:38}}};
-  pdfSec(doc,'Dati');
-  pdfTbl(doc,null,k=='Q'?[[pL('Cliente'),qcn(q),pL('N. preventivo'),q.num],[pL('Data'),dt(q.date),pL('Valido fino al'),q.validDays?dt(qExpiry(q)):'-'],...(q.desc?[[pL('Oggetto'),{content:q.desc,colSpan:3}]]:[])]
-    :[[pL('Cliente'),qcn(q),pL('N. ordine'),q.num],[pL('Ordine del cliente'),q.ref||'-',pL('Rif. preventivo'),q.pref||'-'],[pL('Data'),dt(q.date),pL('Consegna richiesta'),q.due?dt(q.due):'-'],...(q.desc?[[pL('Oggetto'),{content:q.desc,colSpan:3}]]:[])],W);
-    pdfSec(doc,'Importi');
-  pdfTbl(doc,['Voce','Importo'],[['Importo imponibile',pe(q.price)],['IVA '+pn(q.vat)+'%',pe(iva)],[pB('Totale'),pB(pe(q.price+iva))]],{columnStyles:{1:{halign:'right'}}});
-  await pdfSave(doc,K.pdf.replace(/ /g,'_')+'_'+String(q.num).replace(/[^\w.-]+/g,'-')+'.pdf');
+// ---------- Stampa PDF di preventivi e ordini cliente (modello unico, scala di grigi)
+function qMissList(q){
+  const c=CO(),m=[],cl=q.client?D.cl.find(x=>x.id==q.client):null;
+  if(!c.name)m.push('ragione sociale della ditta');
+  if(!(c.addr&&c.city))m.push('indirizzo della ditta');
+  if(!c.piva&&!c.cf)m.push('partita IVA della ditta');
+  if(cl){if(!(cl.addr&&cl.city))m.push('indirizzo del cliente');if(!cl.iva&&!cl.cf)m.push('partita IVA o codice fiscale del cliente')}
+  else m.push('cliente in anagrafica (con indirizzo e partita IVA)');
+  return m}
+function pdfQuote(id){
+  const q=D.quotes.find(x=>x.id==id);if(!q||!pdfReady())return;
+  const m=qMissList(q);
+  if(m.length)askConfirm('Nel documento stampato mancheranno: '+m.join('; ')+'. Puoi completarli nell’anagrafica clienti e nelle Impostazioni (dati aziendali). Stampare comunque?',()=>pdfQuoteGo(id));
+  else pdfQuoteGo(id)}
+async function pdfQuoteGo(id){
+  const q=D.quotes.find(x=>x.id==id);if(!q||!pdfReady())return;
+  const k=q.kind||'Q',K=QK[k],isO=k=='O',co=CO(),ci=coInfo(),cl=q.client?D.cl.find(x=>x.id==q.client):null;
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});doc.pw=210;
+  const PH=297,M=14,R=196,INK=[51,51,51],LT=[238,238,238],GR=[102,102,102],LN=[207,207,207];
+  const tx=(t,x,y,o={})=>{doc.setFont('helvetica',o.b?'bold':(o.i?'italic':'normal'));doc.setFontSize(o.s||9);doc.setTextColor(...(o.c||[0,0,0]));doc.text(String(t),x,y,{align:o.a||'left'})};
+  const fill=(x,y,w,h,c,r)=>{doc.setFillColor(...c);if(r)doc.roundedRect(x,y,w,h,r,r,'F');else doc.rect(x,y,w,h,'F')};
+  const hl=(x1,y,x2,c,w)=>{doc.setDrawColor(...c);doc.setLineWidth(w||.15);doc.line(x1,y,x2,y)};
+  const wrap=(t,w,sz,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(sz);return doc.splitTextToSize(String(t||''),w)};
+  const rows=(q.rows&&q.rows.length)?q.rows:[{d:q.desc||(isO?'Come da ordine':'Come da preventivo'),um:'pz',q:1,p:q.price,s:0,v:q.vat,k:[],mode:'fix',hide:0}];
+  const T=dlSum(rows,q.vat),title=K.n.toUpperCase();
+  // intestazione
+  fill(0,0,210,4,INK);
+  let x0=M;
+  if(ci.logo){const hh=14,ww=Math.min(hh*ci.logo.w/ci.logo.h,34),h2=Math.min(hh,ww*ci.logo.h/ci.logo.w);try{doc.addImage(ci.logo.d,'PNG',M,8+(hh-h2)/2,ww,h2)}catch(e){}x0=M+ww+4}
+  doc.setFont('helvetica','bold');doc.setFontSize(19);
+  {const tw=doc.getTextWidth(title),nmw=R-x0-tw-8;let nl=wrap(ci.name||'(ragione sociale)',nmw,14,1);const two=nl.length>1;if(two)nl=wrap(ci.name,nmw,12.5,1).slice(0,2);
+   nl.forEach((z,n)=>tx(z,x0,two?13.5+n*4.8:15.5,{b:1,s:two?12.5:14,c:INK}));
+   [ci.addr,ci.cont,ci.fisc].filter(Boolean).forEach((t,n)=>tx(t,x0,two?24+n*3.5:21+n*4,{s:7.8,c:GR}))}
+  tx(title,R,15.5,{b:1,s:19,c:INK,a:'right'});tx('n. '+q.num,R,21.5,{b:1,s:10.5,a:'right'});tx('del '+dt(q.date),R,26.5,{s:9.5,c:GR,a:'right'});
+  hl(M,34,R,INK,.45);
+  // destinatario
+  const y0=39;fill(M,y0,92,31,LT,1.5);tx('DESTINATARIO',M+4,y0+5,{b:1,s:6.8,c:GR});
+  {const nm=qcn(q),loc=cl?[[cl.cap,cl.city].filter(Boolean).join(' ')+(cl.prov?' ('+cl.prov+')':'')].filter(x=>x.trim()):[];
+   const L=[{t:nm,b:1,s:9.5},...(cl&&cl.addr?[{t:cl.addr}]:[]),...loc.map(t=>({t})),...(cl&&cl.naz?[{t:cl.naz}]:[]),...(cl&&(cl.iva||cl.cf)?[{t:[cl.iva?'P.IVA '+cl.iva:'',cl.cf?'C.F. '+cl.cf:''].filter(Boolean).join('  ')}]:[])];
+   let yy=y0+10.5;L.forEach(l=>{wrap(l.t,84,l.s||9,l.b).slice(0,2).forEach(z=>{if(yy<y0+30){tx(z,M+4,yy,{b:l.b,s:l.s||9});yy+=4.3}})})}
+  {const pay=(q.pay??co.qpay)||'-',inf=isO?[['Cod. cliente',(cl&&cl.cod)||'-'],['Ordine del cliente',q.ref||'-'],['Rif. preventivo',q.pref||'-'],['Pagamento',pay],['Consegna richiesta',q.due?dt(q.due):'-']]
+     :[['Cod. cliente',(cl&&cl.cod)||'-'],['Validità',q.validDays?'fino al '+dt(qExpiry(q)):'-'],['Pagamento',pay],['Consegna',(q.deliv??co.qdel)||'-']];
+   const sp_=isO?5.3:6.3;inf.forEach((r,n)=>{tx(r[0],112,y0+6+n*sp_,{s:8,c:GR});tx(wrap(r[1],56,8.8,1)[0]||'-',140,y0+6+n*sp_,{b:1,s:8.8})})}
+  let y=y0+31+5;
+  if(q.desc&&q.rows&&q.rows.length){const dl=wrap(q.desc,R-M-20,9,1);tx('Oggetto',M,y+3.5,{s:8,c:GR});dl.slice(0,3).forEach((z,n)=>tx(z,M+19,y+3.5+n*4.3,{b:1,s:9}));y+=Math.min(3,dl.length)*4.3+3}
+  const th=yy=>{fill(M,yy,R-M,6.5,INK);[['Descrizione',M+3,'left'],['Q.tà',118,'right'],['Prezzo',142,'right'],['Sc.',156,'right'],['Importo',183,'right'],['IVA',194,'right']].forEach(c=>tx(c[0],c[1],yy+4.5,{b:1,s:7.8,c:[255,255,255],a:c[2]}))};
+  const newPage=()=>{doc.addPage();fill(0,0,210,4,INK);tx(ci.name||'',M,12,{b:1,s:10,c:INK});tx(title+' n. '+q.num,R,12,{b:1,s:9,c:INK,a:'right'});hl(M,15,R,INK,.3);y=19;th(y);y+=8.5};
+  th(y);y+=8.5;
+  rows.forEach((r,n)=>{
+    const dl=wrap((n+1)+'.  '+(r.d||''),86,9,1),rowH=dl.length*4.3+2.6,kd=(!r.hide&&r.k)?r.k:[];
+    const kl=kd.map(z=>wrap('- '+z.d,92,8,0));let gh=0;if(kd.length)gh=6+kl.reduce((a,l)=>a+l.length*3.9,0)+2;
+    if(y+rowH+gh+4>PH-22&&y>30)newPage();
+    dl.forEach((z,i2)=>tx(z,M+3,y+3.8+i2*4.3,{b:1,s:9}));
+    tx(dlQ(r.q)+' '+(r.um||''),118,y+3.8,{s:9,a:'right'});tx(pe(dlUnit(r)),142,y+3.8,{s:9,a:'right'});
+    if(+r.s)tx('-'+dlQ(r.s)+'%',156,y+3.8,{s:9,a:'right'});
+    tx(pe(dlNet(r)),183,y+3.8,{b:1,s:9,a:'right'});tx(dlQ(dlRate(r,q.vat))+'%',194,y+3.8,{s:9,c:GR,a:'right'});
+    y+=rowH;
+    if(kd.length){fill(M+4,y,R-M-8,gh,LT);fill(M+4,y,.9,gh,INK);
+      tx('COMPOSIZIONE DELLA VOCE (per 1 '+(r.um||'pz')+')',M+9,y+3.9,{b:1,s:6.3,c:GR});let yy=y+8.2;
+      kd.forEach((z,zi)=>{kl[zi].forEach((t,ti)=>tx(t,M+9,yy+ti*3.9,{s:8,c:GR}));tx(dlQ(z.q)+' '+(z.um||''),118,yy,{s:8,c:GR,a:'right'});yy+=kl[zi].length*3.9});
+      y+=gh+1}
+    hl(M,y+1,R,LN);y+=3.5});
+  // blocco finale: riepilogo, condizioni, coordinate, accettazione
+  const cond=(q.cond??co.qcond)||'',cl2=cond?wrap(cond,R-M-6,8.3).slice(0,8):[],bank=[co.bank,co.iban?'IBAN '+co.iban:'',co.bic?'BIC '+co.bic:''].filter(Boolean).join('  ·  '),bl=bank?wrap(bank,R-M,7.8):[],sign=q.sign!==0;
+  const bh=40+(cl2.length?7+cl2.length*4:0)+(bl.length?5+bl.length*3.8+3:0)+(sign?22:0);
+  if(y+4+bh>PH-18){newPage()}
+  const yB=Math.max(y+4,PH-18-bh);
+  tx('RIEPILOGO IVA',M,yB+4,{b:1,s:6.8,c:GR});T.iva.forEach((z,n)=>{tx('IVA '+dlQ(z.v)+'% su '+pe(z.net),M,yB+10+n*5,{s:8.6});tx(pe(z.iva),92,yB+10+n*5,{s:8.6,a:'right'})});
+  fill(116,yB,R-116,34,LT,2);tx('Imponibile',120,yB+6,{s:9});tx(pe(T.net),R-4,yB+6,{s:9,a:'right'});tx('IVA',120,yB+11.5,{s:9});tx(pe(T.tIva),R-4,yB+11.5,{s:9,a:'right'});
+  fill(116,yB+17,R-116,17,INK,2);tx(isO?'TOTALE ORDINE':'TOTALE',120,yB+27.5,{b:1,s:9.5,c:[255,255,255]});tx(pe(T.tot),R-4,yB+28,{b:1,s:14,c:[255,255,255],a:'right'});
+  let y2=yB+42;
+  if(cl2.length){tx('CONDIZIONI',M,y2,{b:1,s:6.8,c:GR});cl2.forEach((z,n)=>tx(z,M,y2+5+n*4,{s:8.3}));y2+=7+cl2.length*4}
+  if(bl.length){tx('COORDINATE BANCARIE',M,y2,{b:1,s:6.8,c:GR});bl.forEach((z,n)=>tx(z,M,y2+4.5+n*3.8,{s:7.8}));y2+=5+bl.length*3.8+3}
+  if(sign){doc.setDrawColor(...LN);doc.setLineWidth(.3);doc.roundedRect(M,y2,R-M,19,2,2,'S');tx('PER ACCETTAZIONE  (timbro e firma del cliente)',M+4,y2+5,{b:1,s:6.8,c:GR});tx('Data  ____ / ____ / ________',M+4,y2+15,{s:8.5});hl(112,y2+14.5,R-4,[0,0,0],.15);tx('Firma',114,y2+17.5,{s:6.5,c:GR})}
+  // piè di pagina su tutte le pagine
+  const np=doc.internal.getNumberOfPages(),f1=(co.qfoot||'Nel rispetto della normativa vigente, ivi incluso DL 196/03 e reg. UE 2016/679, informiamo che i Vs. dati saranno utilizzati ai soli fini connessi ai rapporti commerciali tra di noi in essere.');
+  for(let p=1;p<=np;p++){doc.setPage(p);hl(M,PH-16,R,LN);wrap(f1,R-M-26,5.6).slice(0,2).forEach((z,n)=>tx(z,M,PH-12.5+n*2.6,{s:5.6,c:GR}));
+    tx('Il presente '+(isO?'ordine':'preventivo')+' non costituisce documento fiscale.',M,PH-6.5,{s:5.6,c:GR});tx('Pag. '+p+' / '+np,R,PH-6.5,{s:7,c:GR,a:'right'})}
+  await pdfSave(doc,K.pdf.replace(/ /g,'_')+'_'+String(q.num).replace(/[^\w.-]+/g,'-')+'.pdf',true);
 }
 async function pdfQuoteList(){
   const k=qkView(),K=QK[k],l=fq(); if(!l.length){toast('Nessun documento da esportare.');return}
@@ -1424,7 +1598,7 @@ function sdSave(q){
 // ===== importazione da Excel / CSV (prodotti, clienti, fornitori)
 const IMP_T={prod:'Prodotti (magazzino)',cl:'Clienti',sup:'Fornitori'};
 const IMP_F={
- cl:[{k:'n',l:'Ragione sociale',req:1,syn:['ragione sociale','cliente','nome','denominazione','azienda','societa','intestazione']},{k:'iva',l:'Partita IVA',syn:['partita iva','p iva','piva','vat','iva','codice fiscale','cf']},{k:'ref',l:'Referente',syn:['referente','contatto','persona','riferimento']},{k:'tel',l:'Telefono',syn:['telefono','tel','cellulare','cell','phone','mobile']}],
+ cl:[{k:'n',l:'Ragione sociale',req:1,syn:['ragione sociale','cliente','nome','denominazione','azienda','societa','intestazione']},{k:'iva',l:'Partita IVA',syn:['partita iva','p iva','piva','vat','iva','codice fiscale','cf']},{k:'ref',l:'Referente',syn:['referente','contatto','persona','riferimento']},{k:'tel',l:'Telefono',syn:['telefono','tel','cellulare','cell','phone','mobile']},{k:'addr',l:'Indirizzo',syn:['indirizzo','via','sede','indirizzo cliente']},{k:'cap',l:'CAP',syn:['cap','codice postale']},{k:'city',l:'Città',syn:['citta','comune','localita']},{k:'prov',l:'Provincia',syn:['provincia','prov']},{k:'cf',l:'Codice fiscale',syn:['cod fisc','codice fiscale cliente']},{k:'email',l:'Email',syn:['email','e mail','mail','posta elettronica']},{k:'pec',l:'PEC',syn:['pec']},{k:'cod',l:'Codice cliente',syn:['codice cliente','cod cliente']}],
  sup:[{k:'n',l:'Ragione sociale',req:1,syn:['ragione sociale','fornitore','nome','denominazione','azienda','societa','intestazione']},{k:'cat',l:'Categoria merceologica',syn:['categoria merceologica','categoria','settore','tipologia']},{k:'iva',l:'Partita IVA',syn:['partita iva','p iva','piva','vat','iva','codice fiscale','cf']},{k:'ref',l:'Referente',syn:['referente','contatto','persona','riferimento']},{k:'tel',l:'Telefono',syn:['telefono','tel','cellulare','cell','phone','mobile']}],
  prod:[{k:'code',l:'Codice prodotto',req:1,syn:['codice','codice articolo','codice prodotto','cod','cod art','articolo','sku']},{k:'desc',l:'Descrizione',syn:['descrizione','desc','nome','denominazione','articolo']},{k:'cat',l:'Categoria',syn:['categoria','famiglia','gruppo','tipologia']},{k:'mat',l:'Materiale / qualità',syn:['materiale','qualita','acciaio']},{k:'dim',l:'Dimensioni / sezione',syn:['dimensioni','dimensione','misura','misure','sezione','dim']},{k:'um',l:'Unità di misura',syn:['um','u m','unita di misura','unita','udm']},{k:'kg',l:'Peso (kg per unità)',num:1,syn:['peso','kg','peso kg','kg m','kg unita']},{k:'fin',l:'Finitura',syn:['finitura','trattamento','zincatura']},{k:'cost',l:'Costo unitario (€)',num:1,syn:['costo','costo unitario','prezzo','prezzo acquisto','costo acquisto','prezzo unitario','listino']},{k:'stock',l:'Giacenza',num:1,syn:['giacenza','quantita','qta','q ta','stock','disponibile','magazzino']},{k:'min',l:'Scorta minima',num:1,syn:['scorta minima','scorta','minimo','scorta min']},{k:'sup',l:'Fornitore abituale',syn:['fornitore','fornitore abituale','marca']},{k:'pnote',l:'Note',syn:['note','annotazioni','osservazioni']}]
 };
@@ -1647,11 +1821,13 @@ function settingsView(){
   (()=>{if(bkDk())setTimeout(()=>bkInfo().then(bkDraw),0);return card('Copie di sicurezza','Una copia completa dei dati e di tutti gli allegati, salvata ogni giorno in automatico in una cartella Dropbox. Se un computer si rompe o qualcosa viene cancellato per errore, da qui si ripristina tutto.',`<div id="bkbox">${bkHtml()}</div>`)})()+
   card('Dati aziendali','Compaiono nell’intestazione del programma e in tutti i documenti PDF (commesse, schede di lavorazione, riepiloghi, ordini). Lascia vuoto ciò che non serve.',
     `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">`+
-    [['name','Ragione sociale'],['addr','Indirizzo'],['cap','CAP'],['city','Città'],['prov','Provincia'],['piva','Partita IVA'],['cf','Codice fiscale'],['rea','N. REA'],['tel','Telefono'],['email','Email'],['pec','PEC'],['web','Sito web'],['sdi','Codice SDI'],['iban','IBAN']]
+    [['name','Ragione sociale'],['addr','Indirizzo'],['cap','CAP'],['city','Città'],['prov','Provincia'],['piva','Partita IVA'],['cf','Codice fiscale'],['rea','N. REA'],['tel','Telefono'],['email','Email'],['pec','PEC'],['web','Sito web'],['sdi','Codice SDI'],['iban','IBAN'],['bank','Banca (nome e filiale)'],['bic','BIC / SWIFT']]
      .map(([k,l])=>`<label>${l}<input value="${esc(SD.co[k]||'')}" oninput="sdCo('${k}',this.value)"></label>`).join('')+`</div>`+
     `<div style="display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap"><b>Logo</b>`+
     (SD.co.logo?`<img src="${SD.co.logo.d}" alt="" style="height:50px;max-width:200px;object-fit:contain;border:1px solid var(--line);padding:3px;background:#fff"><button class="b dng" onclick="sdLogoDel()">Rimuovi logo</button>`:'<span class="mut">nessun logo</span>')+
     `<label class="b" style="cursor:pointer;display:inline-block">${SD.co.logo?'Cambia logo':'Carica logo'}<input type="file" accept="image/*" hidden onchange="sdLogo(this)"></label><span class="mut">PNG o JPG; meglio con sfondo bianco o trasparente.</span></div>`)+
+  card('Preventivi e ordini cliente: testi predefiniti','Compaiono già compilati nei nuovi documenti e nella stampa PDF; in ogni preventivo o ordine puoi modificarli. Lascia vuoto ciò che non serve.',
+    `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px"><label>Pagamento<input value="${esc(SD.co.qpay||'')}" placeholder="es. Bonifico 30 gg d.f." oninput="sdCo('qpay',this.value)"></label><label>Consegna (tempi)<input value="${esc(SD.co.qdel||'')}" placeholder="es. da concordare" oninput="sdCo('qdel',this.value)"></label><label style="grid-column:1/-1">Condizioni<textarea rows="3" placeholder="es. Pagamento: 30% all’ordine, saldo a fine lavori." oninput="sdCo('qcond',this.value)">${esc(SD.co.qcond||'')}</textarea></label><label style="grid-column:1/-1">Nota a piè di pagina (privacy)<textarea rows="2" placeholder="Vuoto = testo standard sulla privacy" oninput="sdCo('qfoot',this.value)">${esc(SD.co.qfoot||'')}</textarea></label></div>`)+
   card('Manodopera: costo aziendale e prezzo di vendita','Per ogni qualifica: il costo aziendale è quello che sostieni per l’operaio e va nei costi (previsti ed effettivi); il prezzo di vendita è quello che addebiti al cliente e si somma al prezzo finale del preventivo.',
     `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><label>Operaio comune: costo aziendale (€/ora)<input type="number" min="0" step="any" value="${SD.rcc}" oninput="sdVal('rcc',this.value)"></label><label>Operaio comune: prezzo di vendita (€/ora)<input type="number" min="0" step="any" value="${SD.rc}" oninput="sdVal('rc',this.value)"></label><label>Operaio specializzato: costo aziendale (€/ora)<input type="number" min="0" step="any" value="${SD.rcs}" oninput="sdVal('rcs',this.value)"></label><label>Operaio specializzato: prezzo di vendita (€/ora)<input type="number" min="0" step="any" value="${SD.rs}" oninput="sdVal('rs',this.value)"></label></div>`)+
   card('IVA e preventivi','',
@@ -2215,6 +2391,7 @@ function phs(){$('#ph').innerHTML=PH.map((p,i)=>{const off=phOff(cur,i);
 const isX=k=>k=='xBom';
 const withdrawn=(l,k)=>l.item&&cur.id&&!cur.isQuote?D.moves.filter(m=>m.job==cur.id&&m.item==l.item&&!!m.extra==isX(k)).reduce((a,m)=>a+m.qty,0):0;
 function bomInfo(k,i){
+  if(cur[k][i]&&cur[k][i].dl&&!cur[k][i].item)return '';
   const l=cur[k][i]; if(l.bad)return `<span class="neg">${esc(l.bad)}</span>`; if(!l.item)return '<span>Voce libera: non passa dal magazzino.</span>'+(String(l.desc||'').trim()&&!(cur.locked&&k=='bom')?`<span class="gap"></span><button class="b" onclick="bomToStock('${k}',${i})">Aggiungi a magazzino</button>`:'');
   const it=itm(l.item), pr=withdrawn(l,k), qb=lqB(l), res=Math.max(qb-pr,0), conv=nu(l.um)!=nu(it.um)&&bpu(it,l.um);
   return `<span>Giacenza ${fN(it.stock)} ${it.um}</span><span>Prelevato ${fN(pr)} di ${fN(r4(qb))} ${it.um}${conv?` (${fN(l.qty)} ${esc(l.um)} convertiti)`:''}</span><span class="gap"></span>`+
@@ -2230,8 +2407,11 @@ function bomHtml(k){
       <div class="bt">Quantità<b>${fN(l.qty)} ${esc(l.um)}</b></div><div class="bt">Costo unitario<b>${eur2(l.cost)}</b></div><div class="bt">Totale voce<b>${eur2(l.qty*l.cost)}</b></div>
       <div class="ba" id="bomi${i}">${bomInfo('bom',i)}</div></div>`).join(''):'<div class="empty">Nessuna voce di materiale a preventivo.</div>');return}
   const dl=k=='bom'?`<datalist id="artlist">${D.items.map(i=>`<option value="${esc(i.code)}">${esc(i.desc)}</option>`).join('')}</datalist>`:'';
+  const dlLine=(l,i)=>`<div class="bl"><div class="bt w2">${l.item?'Articolo<b>'+esc(itm(l.item).code)+'</b>':'Dal preventivo<b>&nbsp;</b>'}${esc(l.desc)}</div><div class="bt">Quantità<b>${fN(l.qty)} ${esc(l.um)}</b></div>
+    <label>Costo unitario (€)<input type="number" min="0" step="any" value="${l.cost}" oninput="bomSet('${k}',${i},'cost',this.value)"></label><div class="bt">Totale voce<b id="${k}t${i}">${eur2(l.qty*l.cost)}</b></div>
+    <div class="ba"><span>Componente di una voce del preventivo: descrizione e quantità si cambiano nelle voci del documento.</span></div><div class="ba" id="${k}i${i}">${bomInfo(k,i)}</div></div>`;
   const empty=isX(k)?'Nessuna voce fuori preventivo. Aggiungi qui i materiali non previsti.':'Nessuna voce. Aggiungi materiali dal magazzino o come voce libera.';
-  $('#'+k).innerHTML=dl+(cur[k].length?cur[k].map((l,i)=>`<div class="bl">
+  $('#'+k).innerHTML=dl+(cur[k].length?cur[k].map((l,i)=>l.dl?dlLine(l,i):`<div class="bl">
     <label class="w2">Codice articolo (vuoto = voce libera)<input id="${k}c${i}" list="artlist" autocomplete="off" placeholder="Digita il codice" value="${esc(l.item?itm(l.item).code:'')}" onchange="bomCode('${k}',${i},this.value)"></label>
     <label class="w2">Descrizione<input id="${k}d${i}" value="${esc(l.desc)}" oninput="bomSet('${k}',${i},'desc',this.value)"></label>
     <label>Quantità<input type="number" min="0" step="any" value="${l.qty}" oninput="bomSet('${k}',${i},'qty',this.value)"></label>
@@ -2270,6 +2450,7 @@ function extHtml(k){
     <label>Unità<input value="${esc(l.um)}" oninput="bomSet('${k}',${i},'um',this.value)"></label>
     <label>Costo unitario (€)<input type="number" min="0" step="any" value="${l.cost}" oninput="bomSet('${k}',${i},'cost',this.value)"></label>
     <label class="w2">Note<input value="${esc(l.note||'')}" oninput="bomSet('${k}',${i},'note',this.value)"></label>
+    ${k=='ext'&&cur.isQuote?`<label style="display:flex;flex-direction:row;gap:6px;align-items:center;grid-column:1/-1;font-size:13px"><input type="checkbox" ${l.show?'checked':''} onchange="extShow(${i},this.checked)"> Mostra nel preventivo come voce <span class="mut">(prezzo = costo inserito)</span></label>`:''}
     <div class="bt">Totale voce<b id="${k}t${i}">${eur2(l.qty*l.cost)}</b></div>
     <button class="b dng" onclick="bomDel('${k}',${i})">Rimuovi</button>${k=='ext'?extEffBtn(i):''}</div>`).join(''):`<div class="empty">${empty}</div>`);
 }
@@ -2457,7 +2638,7 @@ function optHtml(){
     const on=o[k].on, ent=optEntries(k), done=ent.length&&ent.every(e=>(cur.xCost||[]).some(c=>c.ref==e.ref));
     return `<div class="bl">
     ${ro?`<div class="bt w2">${l}<b>${on?'Sì':'No'}</b></div>`:`<label class="w2">${l}: prevista?<select onchange="optSet('${k}','on',this.value)"><option value="0" ${on?'':'selected'}>No</option><option value="1" ${on?'selected':''}>Sì</option></select></label>`}
-    ${on?body[k]()+`<div class="bt">Costo<b id="optt_${k}">${eur2(P[k])}</b></div>`+(k=='cons'&&o.cons.m=='d'?lines():''):''}
+    ${on?body[k]()+`<div class="bt">Costo<b id="optt_${k}">${eur2(P[k])}</b></div>`+(k=='cons'&&o.cons.m=='d'?lines():'')+(cur.isQuote?`<label style="display:flex;flex-direction:row;gap:6px;align-items:center;grid-column:1/-1;font-size:13px"><input type="checkbox" ${o[k].show?'checked':''} onchange="optShow('${k}',this.checked)"> Mostra nel preventivo come voce <span class="mut">(prezzo = costo inserito)</span></label>`:''):''}
     ${on&&job?`<div class="ba"><button class="b" ${done||!ent.length?'disabled':''} onclick="jcFromOpt('${k}')">Aggiungi ad effettivo</button><span>${done?'Già nei consumi effettivi (voci libere di costo).':'Copia questa voce nei consumi effettivi.'}</span></div>`:''}</div>`}).join('');
 }
 function optSet(k,f,v){
@@ -2524,8 +2705,8 @@ function jobUnlock(){
   })
 }
 const cleanCost=a=>(a||[]).filter(l=>String(l.desc||'').trim()||+l.cost).map(l=>({ref:l.ref||'',cat:l.cat||'Altro',desc:String(l.desc||'').trim(),sup:String(l.sup||'').trim(),um:l.um||'pz',qty:+l.qty||0,cost:+l.cost||0,note:String(l.note||'').trim()}));
-const cleanExt=a=>a.filter(l=>String(l.desc).trim()).map(l=>({desc:l.desc.trim(),sup:String(l.sup||'').trim(),um:l.um,qty:+l.qty||0,cost:+l.cost||0,note:String(l.note||'').trim()}));
-const cleanBom=a=>a.filter(l=>String(l.desc).trim()||l.item).map(l=>({item:+l.item||0,desc:l.desc,um:l.um,qty:+l.qty||0,cost:+l.cost||0}));
+const cleanExt=a=>a.filter(l=>String(l.desc).trim()).map(l=>({desc:l.desc.trim(),sup:String(l.sup||'').trim(),um:l.um,qty:+l.qty||0,cost:+l.cost||0,note:String(l.note||'').trim(),...(l.show?{show:1}:{}),...(l.id?{id:l.id}:{})}));
+const cleanBom=a=>a.filter(l=>String(l.desc).trim()||l.item).map(l=>({item:+l.item||0,desc:l.desc,um:l.um,qty:+l.qty||0,cost:+l.cost||0,...(l.dl?{dl:l.dl}:{})}));
 function saveJob(id){
   const g=k=>$('#'+k).value, n=k=>+g(k)||0;
   if(!g('code').trim()){alert('Inserisci il codice commessa.');return}
@@ -4739,7 +4920,7 @@ let lastAct=Date.now();
 setInterval(()=>{if(ME&&D.sec.idle>0&&Date.now()-lastAct>D.sec.idle*60000)logout('Sessione scaduta per inattività: accedi di nuovo.')},15000);
 
 // ---------- limiti in sola lettura / senza permesso
-const RO_FN=/(bomToStock|opt[A-Z]\w*|phZv|bomAdd|bomDel|bomPick|bomUnit|sd[A-Z]\w*|qSave|qDel|fattRowDel|sal[A-Z]\w*|jh[A-Z]\w*|rvOrdAll|ordBack\w*|om[A-Z]\w*|qcostT|orderReceive|orderPick|nc[A-Z]\w*|lnk[A-Z]\w*|hrAdd|hrDel|asc(Save|Del|Done)|sic(Save\w*|Del\w*|Doc(New|Save|Del|Regen)|W(import|cr|vi|ro)\w*|M(ver|ass)\w*|Cat\w*)|ril(Save|Del|Send|Pg\w*|W\w*)|saveJob|delJob|sh[A-Z]\w*|rv[A-Z]\w*|rcv(Undo|Open|Edit|Confirm|Manual)|phStep|ordConfirm\w*|oSave|oDel|rt[A-Z]\w*|codeAuto|mv[A-Z]\w*|po[A-Z]\w*|hSave|hDel|fatt(Undo|Save|Done)|convertQuote|qToOrder|jc[A-Z]\w*|xt(Open|Done|Cancel)|resetAll|del|sv)\(/;
+const RO_FN=/(bomToStock|opt[A-Z]\w*|phZv|bomAdd|bomDel|bomPick|bomUnit|sd[A-Z]\w*|qSave|qDel|fattRowDel|sal[A-Z]\w*|jh[A-Z]\w*|rvOrdAll|ordBack\w*|om[A-Z]\w*|qcostT|orderReceive|orderPick|nc[A-Z]\w*|lnk[A-Z]\w*|hrAdd|hrDel|asc(Save|Del|Done)|sic(Save\w*|Del\w*|Doc(New|Save|Del|Regen)|W(import|cr|vi|ro)\w*|M(ver|ass)\w*|Cat\w*)|ril(Save|Del|Send|Pg\w*|W\w*)|saveJob|delJob|sh[A-Z]\w*|rv[A-Z]\w*|rcv(Undo|Open|Edit|Confirm|Manual)|phStep|ordConfirm\w*|oSave|oDel|rt[A-Z]\w*|codeAuto|mv[A-Z]\w*|po[A-Z]\w*|hSave|hDel|fatt(Undo|Save|Done)|convertQuote|qToOrder|dl(Add|Del|Mv|Pick\w*|Kid\w*|Mode|Hide|FromDoc)|jc[A-Z]\w*|xt(Open|Done|Cancel)|resetAll|del|sv)\(/;
 const RO_TX=/^\s*(salva|crea|importa|rigenera|aggiungi|elimina|rimuovi|conferma|segna|converti|collega|nuov|\+)/i;
 const DEL_FN=/(Del|del)\w*\(/, DEL_TX=/^\s*(elimina|rimuovi)/i;
 const KEEP='#q,#fs,#lq,#oq,#qq,#qf';
@@ -6320,7 +6501,7 @@ function cInv(){
 const invRowHtml=(x,k)=>`<div class="rg" style="display:flex;gap:8px;align-items:flex-end;margin-bottom:6px"><label style="flex:1">${k?'Imponibile (€)':'Imponibile (€)'}<input class="rgN" ${k?'':'id="iNet"'} type="number" step="any" min="0" value="${esc(x.net)}"></label><label style="width:120px">IVA %<input class="rgV" ${k?'':'id="iVat"'} type="number" step="any" min="0" list="vatlist" value="${esc(x.vat)}"></label>${k?'<button class="b" type="button" onclick="invRowDel(this)" title="Toglie questa riga">×</button>':'<span style="width:34px"></span>'}</div>`;
 function invRowAdd(){const b=$('#iRows');const t=document.createElement('div');t.innerHTML=invRowHtml({net:'',vat:CS().vatDef},1);b.appendChild(t.firstChild);if(window._invTot)_invTot()}
 function invRowDel(btn){btn.closest('.rg').remove();if(window._invTot)_invTot()}
-function invRowsGet(){return [...document.querySelectorAll('#iRows .rg')].map(r=>({n:r.querySelector('.rgN').value,net:+r.querySelector('.rgN').value||0,vat:+r.querySelector('.rgV').value||0}))}
+function invRowsGet(){if(DLR&&DLR.ctx=='i'&&dlHas(DLR.rows))return dlSum(DLR.rows.filter(dlRowOk),DLR.vat).iva.map(x=>({n:String(x.net),net:x.net,vat:x.v}));return [...document.querySelectorAll('#iRows .rg')].map(r=>({n:r.querySelector('.rgN').value,net:+r.querySelector('.rgN').value||0,vat:+r.querySelector('.rgV').value||0}))}
 function invEdit(id,dir){
   const pre=(!id&&dir!='R'&&INVPRE)?INVPRE:null;INVPRE=null;INVSRC=pre;
   const n=!id,i=n?{dir:dir||cDir,num:(dir||cDir)=='E'?aNext():'',date:TODAY,vat:CS().vatDef,net:'',party:0,pname:'',job:0,desc:'',due:'',nc:0,ords:[]}:D.inv.find(x=>x.id==id);if(!i)return;
@@ -6336,7 +6517,7 @@ function invEdit(id,dir){
    ${S('iParty',E_?'Cliente':'Fornitore',[{v:0,t:'— altro / non in anagrafica —'},...D[col].filter(x=>!x.man).map(x=>({v:x.id,t:x.n}))],i.party||0)}
    ${F('iPname','Nome (se non in anagrafica)',i.pname||'')}${S('iJob','Commessa collegata',[{v:0,t:'Nessuna (spesa generale)'},...D.jobs.map(j=>({v:j.id,t:j.code+' · '+cn(j.client)}))],i.job||0)}
    <label class="full">Descrizione<input id="iDesc" value="${esc(i.desc||'')}"></label>
-   ${S('iCc',E_?'Conto di ricavo':'Conto di costo',invCcOpts(E_,i.cc||''),i.cc||CS().map[E_?'ricavi':'costi'])}<div class="full"><div class="mut" style="margin-bottom:4px">Imponibile e IVA: se la fattura ha aliquote diverse, aggiungi una riga per ciascuna</div><div id="iRows">${aRows(i).map((x,k)=>invRowHtml(n&&!pre?{net:'',vat:i.vat}:x,k)).join('')}</div><datalist id="vatlist">${CS().vat.map(v=>`<option value="${v}">`).join('')}</datalist><button class="b" type="button" onclick="invRowAdd()" style="margin-top:6px">+ Aggiungi aliquota</button><div class="mut" id="iBrk" style="margin-top:6px"></div></div>${F('iDue','Scadenza pagamento',i.due||'','date')}${F('iRit','Ritenuta d’acconto (%)',i.rit||'','number')}${F('iRitb','Base della ritenuta (% dell’imponibile)',(i.ritb==null||i.ritb==='')?100:i.ritb,'number')}${E_?'':F('iDed','Deducibilità del costo (%): vuoto = come il conto',i.ded==null?'':i.ded,'number')}
+   ${S('iCc',E_?'Conto di ricavo':'Conto di costo',invCcOpts(E_,i.cc||''),i.cc||CS().map[E_?'ricavi':'costi'])}${E_?`<div class="full"><h3 style="margin:6px 0">Voci della fattura</h3><div class="mut" style="margin-bottom:8px">Facoltative: se le inserisci, imponibile e IVA si calcolano da sole. Puoi anche copiarle da un preventivo o da un ordine cliente.</div>${(()=>{const l=D.quotes.filter(q=>q.rows&&q.rows.length);return l.length?`<select onchange="dlFromDoc(this.value);this.value=''" style="margin-bottom:8px;max-width:100%"><option value="">Copia le voci da un preventivo o ordine cliente…</option>${l.map(q=>`<option value="${q.id}">${esc(QK[q.kind||'Q'].n)} ${esc(q.num)} · ${esc(qcn(q))} · ${eur2(q.price)}</option>`).join('')}</select>`:''})()}<div id="dlbox"></div></div>`:''}<div class="full" id="iRowsW"><div class="mut" style="margin-bottom:4px">Imponibile e IVA: se la fattura ha aliquote diverse, aggiungi una riga per ciascuna</div><div id="iRows">${aRows(i).map((x,k)=>invRowHtml(n&&!pre?{net:'',vat:i.vat}:x,k)).join('')}</div><datalist id="vatlist">${CS().vat.map(v=>`<option value="${v}">`).join('')}</datalist><button class="b" type="button" onclick="invRowAdd()" style="margin-top:6px">+ Aggiungi aliquota</button><div class="mut" id="iBrk" style="margin-top:6px"></div></div>${F('iDue','Scadenza pagamento',i.due||'','date')}${F('iRit','Ritenuta d’acconto (%)',i.rit||'','number')}${F('iRitb','Base della ritenuta (% dell’imponibile)',(i.ritb==null||i.ritb==='')?100:i.ritb,'number')}${E_?'':F('iDed','Deducibilità del costo (%): vuoto = come il conto',i.ded==null?'':i.ded,'number')}
    <div class="bt">Totale fattura<b id="iTot">-</b></div>
    ${E_?'':'<div class="full" id="iOrds"></div>'}
    ${n?'':`<div class="full"><div class="mut" style="margin-bottom:4px">${E_?'Incassi':'Pagamenti'} registrati</div>${pays.length?`<div class="tw"><table style="min-width:0"><tbody>${pays.map(m=>`<tr class="row" onclick="pnEdit(${m.id})"><td>${dt(m.date)}</td><td>${esc(m.acc)}</td><td class="n">${eur2(Math.abs(m.amt))}</td><td>${esc(m.desc||'')}</td></tr>`).join('')}</tbody></table></div>`:'<span class="mut">Nessuno.</span>'}</div>
@@ -6349,6 +6530,7 @@ function invEdit(id,dir){
     $('#iBrk').textContent=R.length>1?'Imponibile '+eur2(nt)+' · '+R.map(x=>'IVA '+fN(x.vat)+'% su '+eur2(x.net)+' = '+eur2(r2(x.net*x.vat/100))).join(' · '):'';};window._invTot=tot;
   const due=()=>{const p=+$('#iParty').value,dd=$('#iDate').value;if(dd)$('#iDue').value=aAdd(dd,aDays(col,p))};
   $('#iRows').oninput=tot;$('#iRit').oninput=tot;$('#iRitb').oninput=tot;tot();
+  if(E_){const hw=()=>{$('#iRowsW').style.display=dlHas(DLR.rows)?'none':''};dlOpen('i',i.rows||[],{vat:+(i.vat??CS().vatDef),on:()=>{hw();tot()}});hw();tot()}else DLR=null;
   $('#iDate').onchange=()=>{if(n)due()};
   const ords=()=>{if(E_)return;const p=+$('#iParty').value,cur=new Set(i.ords||[]);
     const l=D.orders.filter(o=>o.status=='Ricevuto'&&ordSup(o)==p&&(cur.has(o.id)||aOrdsFree(p).includes(o)));
@@ -6366,6 +6548,7 @@ function invSave(id,dir){
   if(!id&&INVSRC&&!num){alert('Inserisci il numero della fattura.');return}
   if(D.inv.some(x=>x.id!=i.id&&x.dir==dir&&num&&x.num==num&&(x.date||'').slice(0,4)==date.slice(0,4)&&(x.party||x.pname)==(party||pname))&&!confirm('Esiste già una fattura con lo stesso numero nello stesso anno per questa controparte. Salvare comunque?'))return;
   Object.assign(i,{nc:+v('iNc')?1:0,num,date,party,pname:party?'':pname,job:+v('iJob')||0,desc:v('iDesc').trim(),net:r2(net),due:v('iDue'),cc:v('iCc'),rit:+v('iRit')||0,ritb:v('iRitb')===''?100:+v('iRitb'),ded:(dir=='R'&&v('iDed')!=='')?+v('iDed'):null});
+  if(dir=='E'&&DLR&&DLR.ctx=='i'&&dlHas(DLR.rows))i.rows=dlGet();else delete i.rows;
   {const m={};R.forEach(x=>{m[x.vat]=r2((m[x.vat]||0)+x.net)});const ks=Object.keys(m).map(Number).sort((a,b)=>m[b]-m[a]);
    i.vat=ks[0]||0;if(ks.length>1)i.rig=ks.map(k=>({net:m[k],vat:k}));else delete i.rig}
   if(dir=='R')i.ords=[...document.querySelectorAll('.iO:checked')].map(x=>+x.value);
