@@ -206,7 +206,9 @@ body.lock #sb,body.lock #rb{display:none}
 function toast(m){const t=document.getElementById('toast');m=(m==null?'':String(m)).trim();clearTimeout(t._t);try{t.hidePopover()}catch(e){}t.classList.remove('on');if(!m){t.textContent='';return}t.textContent=m;t.classList.add('on');try{t.showPopover()}catch(e){}t._t=setTimeout(()=>{try{t.hidePopover()}catch(e){}t.classList.remove('on')},7000)}
 window.alert=toast;
 function askConfirm(msg,yes){const d=document.getElementById('cfm');document.getElementById('cfmm').textContent=msg;document.getElementById('cfmy').onclick=()=>{d.close();yes()};d.showModal()}
-const APP_VER='2.0.0', KEY='gc_cloud_cache', TODAY=new Date().toISOString().slice(0,10);
+const APP_VER='2.1.0', KEY='gc_cloud_cache';
+// data di oggi nel fuso del computer, sempre aggiornata (anche se il programma resta aperto la notte)
+Object.defineProperty(globalThis,'TODAY',{get(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}});
 const OLDPH=['Taglio','Saldatura','Assemblaggio','Verniciatura/zincatura','Collaudo','Montaggio'], PHMAP=[0,0,0,1,0,2];
 const V28=['In produzione','Verniciatura/zincatura','Montaggio'];
 const PH=['Produzione','Zincatura/Verniciatura','Montaggio'];
@@ -223,7 +225,7 @@ function applyCfg(c){
 }
 // EMPTY_START = true: il programma parte senza dati (solo impostazioni di base); false: parte con dati di esempio
 const EMPTY_START=true;
-const emptyData=()=>({rates:{c:32,s:42,cc:22,cs:30},sl:[],cl:[],sup:[],items:[],jobs:[],quotes:[],orders:[],moves:[],hours:[],rcv:[],inv:[],cmov:[],cset:[],pdc:[],reg:[],ces:[],hre:[],hrd:[],anf:[],asc:[],ril:[]});
+const emptyData=()=>({rates:{c:32,s:42,cc:22,cs:30},sl:[],cl:[],sup:[],items:[],jobs:[],quotes:[],orders:[],moves:[],hours:[],rcv:[],inv:[],cmov:[],cset:[],pdc:[],reg:[],ces:[],hre:[],hrd:[],anf:[],asc:[],ril:[],sw:[],smc:[],scs:[],scf:[]});
 const seed=()=>{
  if(EMPTY_START)return emptyData();
  const H=(job,op,ph,h,date)=>({job,op,phase:PH[PHMAP[ph]],h,date}), M=(job,item,qty,date)=>({job,item,qty,date});
@@ -298,7 +300,7 @@ migrate();
 let ME=null;
 // versione desktop: copia di sicurezza automatica (una al giorno) nella cartella Documenti
 let _bkT=null;const bkSoon=()=>{clearTimeout(_bkT);_bkT=setTimeout(()=>{try{window.desktop.backup(localStorage.getItem(KEY))}catch(e){}},20000)};
-let saveRaw=()=>{try{slDiff()}catch(e){console.error(e)}try{localStorage.setItem(KEY,JSON.stringify(D));if(window.desktop)bkSoon()}catch(e){}};
+let saveRaw=()=>{try{slDiff()}catch(e){console.error(e)}try{localStorage.setItem(KEY,JSON.stringify(D));if(window.desktop)bkSoon()}catch(e){if(e&&(e.name=='QuotaExceededError'||e.code==22)&&!window._qw){window._qw=1;try{toast('ATTENZIONE: la memoria del programma è piena, le ultime modifiche NON sono state salvate su questo computer. Fai subito una copia di sicurezza.')}catch(x){}}}};
 let save=()=>{
   if(ME&&lv(view)<2){ // nessun permesso di modifica: annulla la modifica e ricarica i dati salvati
     try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){} migrate();SLS=null;toast('Non hai i permessi per modificare questa sezione: modifica non salvata.');setTimeout(render,0);return}
@@ -700,7 +702,7 @@ async function pdfFatt(){
     ...ok.map(g=>[g.jobs.map(j=>j.code).join('\n'),cn(g.jobs[0].client),g.jobs.map(j=>j.desc).join('\n'),g.open.map(x=>x.code+' ('+x.status+')').join('\n')||'-',pe(g.net),pe(g.iva),pe(g.net+g.iva)]),
     [{content:'Totale da fatturare',colSpan:4,styles:{fontStyle:'bold'}},pB(pe(tn)),pB(pe(ti)),pB(pe(tn+ti))]],
     {columnStyles:{4:{halign:'right'},5:{halign:'right'},6:{halign:'right'}}});
-  await pdfSave(doc,'Fatturazione_'+new Date().toISOString().slice(0,10)+'.pdf');
+  await pdfSave(doc,'Fatturazione_'+TODAY+'.pdf');
 }
 // ---- Ore: calendario mensile ----
 let hmode='cal', HC={y:new Date().getFullYear(),m:new Date().getMonth()}, HD='', HE=0, HL={op:'',job:0,ph:'',t1:'08:00',t2:'12:00'};
@@ -1365,7 +1367,7 @@ async function pdfQuoteList(){
   const doc=pdfDoc(K.p,l.length+(l.length==1?' documento':' documenti')+(qfs?'   |   Stato: '+qfs:'')+'   |   Generato il '+today(),true);
   pdfTbl(doc,[K.n,'Data','Cliente','Oggetto','Stato','Imponibile','Totale lordo'],[...l.map(x=>[x.num+(k=='O'&&x.ref?'\nOrd. cliente '+x.ref:''),dt(x.date),qcn(x),x.desc||'-',x.status+(x.job?' ('+jcode(x.job)+')':''),pe(x.price),pe(x.price*(1+x.vat/100))]),
     [{content:'Totale',colSpan:5,styles:{fontStyle:'bold'}},pB(pe(l.reduce((a,x)=>a+x.price,0))),pB(pe(l.reduce((a,x)=>a+x.price*(1+x.vat/100),0)))]],{columnStyles:{5:{halign:'right'},6:{halign:'right'}}});
-  await pdfSave(doc,K.p.replace(/ /g,'_')+'_'+new Date().toISOString().slice(0,10)+'.pdf');
+  await pdfSave(doc,K.p.replace(/ /g,'_')+'_'+TODAY+'.pdf');
 }
 // ---- Impostazioni (modifiche in bozza, applicate con "Salva impostazioni") ----
 let SD=null, SD0='', SDmsg=null;
@@ -2773,7 +2775,7 @@ async function pdfList(){
       {content:pe(mar(j))+'\n('+pct(j)+'%)',styles:mar(j)<0?{textColor:PC.bad,fontStyle:'bold'}:{}}]),
     [{content:'Totale',colSpan:6,styles:{fontStyle:'bold'}},pB(pe(tp)),pB(pe(tc)),pB(pe(tk)),pB(pe(tm))]],
     {styles:{fontSize:8,cellPadding:1.6,textColor:PC.tx,lineColor:PC.ln,lineWidth:.2},columnStyles:{5:num,6:num,7:num,8:num,9:num}});
-  await pdfSave(doc,'Riepilogo_commesse_'+new Date().toISOString().slice(0,10)+'.pdf');
+  await pdfSave(doc,'Riepilogo_commesse_'+TODAY+'.pdf');
 }
 // PDF delle altre sezioni
 const txt=h=>sp(String(h).replace(/<br\s*\/?>/g,' ').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim());
@@ -2811,7 +2813,7 @@ async function pdfSection(k){
     const v=a.reduce((t,x)=>t+x.stock*x.cost,0), low=a.filter(x=>x.stock<x.min).length;
     pdfNote(doc,'Valore delle giacenze: '+pe0(v)+'. Articoli sotto scorta: '+low+'.');
   }
-  await pdfSave(doc,s.t.replace(/\s+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.pdf');
+  await pdfSave(doc,s.t.replace(/\s+/g,'_')+'_'+TODAY+'.pdf');
 }
 async function pdfDash(){
   if(!pdfReady())return;
@@ -2834,7 +2836,7 @@ async function pdfDash(){
   const ord=D.orders.filter(o=>o.status=='Ordinato').sort((x,y)=>x.due.localeCompare(y.due));
   if(ord.length)pdfTbl(doc,['Articolo','Fornitore','Commessa','Quantità','Consegna'],ord.map(o=>[ordName(o)+(o.item?' - '+(itm(o.item).desc||''):''),nm('sup',ordSup(o)),jb(o.job),pn(o.qty)+' '+ordUm(o),dt(o.due)+(oLate(o)?' (in ritardo)':'')]),{columnStyles:{3:{halign:'right'}}});
   else pdfNote(doc,'Nessun ordine in attesa di consegna.');
-  await pdfSave(doc,'Cruscotto_'+new Date().toISOString().slice(0,10)+'.pdf');
+  await pdfSave(doc,'Cruscotto_'+TODAY+'.pdf');
 }
 // ---- Carico merce da bolla PDF ----
 const PDFJS_WORKER='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -3175,7 +3177,7 @@ async function pdfRcv(){
   const doc=pdfDoc('Carico merce',a.length+(a.length==1?' bolla':' bolle')+'   |   Generato il '+today(),true);
   const rows=[]; a.forEach(r=>r.lines.forEach((l,i)=>rows.push([i?'':dt(r.date),i?'':nm('sup',r.sup),i?'':(r.doc||'-'),l.code,l.desc,pn(l.qty)+' '+l.um,l.job?jb(l.job):'-',l.price?pe(l.price):'-'])));
   pdfTbl(doc,['Data','Fornitore','N. documento','Codice','Descrizione','Quantità','Commessa','Prezzo unit.'],rows,{columnStyles:{5:{halign:'right'},7:{halign:'right'}}});
-  await pdfSave(doc,'Carico_merce_'+new Date().toISOString().slice(0,10)+'.pdf');
+  await pdfSave(doc,'Carico_merce_'+TODAY+'.pdf');
 }
 function wipeAll(){
   askConfirm('Svuotare tutti i dati di lavoro? Vengono cancellati clienti, fornitori, articoli, commesse, preventivi, ordini cliente, ordini ai fornitori, bolle, ore e scarichi. Restano impostazioni, dati aziendali, utenti e permessi.',()=>{
@@ -3844,7 +3846,7 @@ function shImport(){
   }
   const tp=SHW.s.dist;SHW.imp=false;SHW.add=false;SHRAW=null;SHW.page=tp?'pins':'sheet';SHW.mode=tp?{t:'add'}:null;SHW.sel=null;SHW.snap=JSON.stringify(SHW.s);if(SHW.type=='tav')shSave(true);shRender();
 }
-const shNew=()=>({type:'dist',title:'Distinta di taglio',qty:1,views:[],rows:[],details:[],steps:shSteps(),notes:'',pdfs:[],files:[],dist:false,imp:new Date().toISOString().slice(0,10)});
+const shNew=()=>({type:'dist',title:'Distinta di taglio',qty:1,views:[],rows:[],details:[],steps:shSteps(),notes:'',pdfs:[],files:[],dist:false,imp:TODAY});
 // scheda senza disegno: la distinta di taglio si crea poi a mano
 function shNoDraw(){SHW.s=shNew();SHW.start=false;SHW.imp=false;SHW.page='sheet';SHW.mode=null;SHW.av=0;SHW.sel=null;shRender()}
 function shDistManual(){const s=SHW.s;s.dist=true;if(!s.rows.length)s.rows.push({inc:1,desc:'',type:'Profilo',qty:1,len:'',cl:0,cr:0,sec:'',mat:'',note:'',refs:[]});SHW.sel=0;shRender()}
@@ -3983,14 +3985,14 @@ let fGet=id=>FDB().then(db=>new Promise((ok,ko)=>{const q=db.transaction('f').ob
 let fDel=id=>FDB().then(db=>new Promise((ok,ko)=>{const t=db.transaction('f','readwrite');t.objectStore('f').delete(id);t.oncomplete=()=>ok();t.onerror=()=>ko(t.error)}));
 async function shPdfAdd(f){
   if(f.size>SH_MAXF){SHW.err='File troppo grande (massimo 20 MB).';shRender();return}
-  try{const fid=shFid();await fPut(fid,f);if(!SHW.s)SHW.s=shNew();SHW.s.pdfs=SHW.s.pdfs||[];SHW.s.pdfs.push({fid,name:f.name,size:f.size,type:f.type||'application/pdf',date:new Date().toISOString().slice(0,10)});
+  try{const fid=shFid();await fPut(fid,f);if(!SHW.s)SHW.s=shNew();SHW.s.pdfs=SHW.s.pdfs||[];SHW.s.pdfs.push({fid,name:f.name,size:f.size,type:f.type||'application/pdf',date:TODAY});
     SHW.start=false;SHW.imp=false;SHW.add=false;SHW.page='sheet';SHW.err='';shSave(true);shRender();toast('Disegno PDF archiviato nella scheda.');
   }catch(e){SHW.err='Impossibile salvare il file in questo browser.';shRender()}
 }
 async function shFilesAdd(list){
   const L=[...list];let n=0;
   for(const f of L){if(f.size>SH_MAXF){toast(f.name+': troppo grande (massimo 20 MB).');continue}
-    try{const fid=shFid();await fPut(fid,f);SHW.s.files.push({fid,name:f.name,size:f.size,type:f.type,date:new Date().toISOString().slice(0,10)});n++}catch(e){toast('Impossibile salvare '+f.name+' in questo browser.')}}
+    try{const fid=shFid();await fPut(fid,f);SHW.s.files.push({fid,name:f.name,size:f.size,type:f.type,date:TODAY});n++}catch(e){toast('Impossibile salvare '+f.name+' in questo browser.')}}
   if(n){shSave(true);toast(n+(n==1?' file archiviato.':' file archiviati.'))}shKeep();
 }
 function shFileNote(k,i,v){SHW.s[k][i].note=v}
@@ -4581,22 +4583,27 @@ function shDraw(doc,j,s){
 }
 
 // ================= ACCESSI, UTENTI E PERMESSI =================
-const SECS=[['dash','Cruscotto'],['jobs','Commesse'],['quotes','Preventivi'],['ordc','Ordini cliente'],['items','Inventario'],['prod','Prodotti'],['rcv','Carico merce'],['moves','Scarico merce'],['orders','Ordini'],['hours','Ore'],['cl','Clienti'],['sup','Fornitori'],['cont','Contabilità'],['imp','Impostazioni']];
+const SECG=[['Produzione',[['dash','Cruscotto produzione'],['jobs','Commesse'],['items','Inventario'],['prod','Prodotti'],['rcv','Carico merce'],['moves','Scarico merce'],['orders','Ordini materiale'],['hours','Ore']]],
+ ['Contabilità',[['cont','Contabilità: fatture, registrazioni, IVA, fiscale']]],
+ ['Amministrazione',[['adash','Cruscotto amministrazione'],['asc','Scadenziario aziendale'],['ril','Rilievi'],['quotes','Preventivi'],['ordc','Ordini cliente'],['cl','Clienti'],['sup','Fornitori'],['chr','Personale (paghe, ferie, presenze)']]],
+ ['Sicurezza',[['sic','Sicurezza aziendale: lavoratori, corsi, macchine, cantieri e POS']]],
+ ['Sistema',[['imp','Impostazioni']]]];
+const SECS=[].concat(...SECG.map(g=>g[1]));
 const LVN=['Nessun accesso','Sola lettura','Modifica'];
 const ADM={id:'admin',name:'Amministratore',del:1,pdf:1,perm:{}};
 const P=(o)=>{const p={};SECS.forEach(s=>p[s[0]]=o[s[0]]||0);return p};
 function defRoles(){return[
- {id:'ufficio',name:'Ufficio',del:1,pdf:1,perm:P({dash:2,jobs:2,quotes:2,ordc:2,items:2,prod:2,rcv:2,moves:2,orders:2,hours:2,fatt:2,cl:2,sup:2,cont:2})},
+ {id:'ufficio',name:'Ufficio',del:1,pdf:1,perm:P({dash:2,jobs:2,quotes:2,ordc:2,items:2,prod:2,rcv:2,moves:2,orders:2,hours:2,fatt:2,cl:2,sup:2,cont:2,adash:2,asc:2,ril:2,chr:2,sic:2})},
  {id:'reparto',name:'Capo reparto',del:0,pdf:1,perm:P({dash:1,jobs:1,items:1,prod:1,moves:2,orders:1,hours:2,cl:1,sup:1})},
  {id:'operaio',name:'Operaio',del:0,pdf:0,perm:P({dash:1,jobs:1,hours:2})}]}
 function authInit(){
-  D.users=D.users||[];D.roles=D.roles||defRoles();D.roles.forEach(r=>{r.perm=r.perm||{};if(r.perm.ordc===undefined)r.perm.ordc=r.perm.quotes||0;if(r.perm.prod===undefined)r.perm.prod=r.perm.items||0;if(r.perm.cont===undefined)r.perm.cont=r.id=='ufficio'?2:0});D.log=D.log||[];
+  D.users=D.users||[];D.roles=D.roles||defRoles();D.roles.forEach(r=>{r.perm=r.perm||{};if(r.perm.ordc===undefined)r.perm.ordc=r.perm.quotes||0;if(r.perm.prod===undefined)r.perm.prod=r.perm.items||0;if(r.perm.cont===undefined)r.perm.cont=r.id=='ufficio'?2:0;const g=k=>r.perm[k]||0;if(r.perm.sic===undefined)r.perm.sic=r.id=='ufficio'?2:0;if(r.perm.chr===undefined)r.perm.chr=g('cont');if(r.perm.ril===undefined)r.perm.ril=g('quotes');if(r.perm.asc===undefined)r.perm.asc=g('cl');if(r.perm.adash===undefined)r.perm.adash=Math.max(g('cl'),g('sup'),g('quotes'),g('ordc'))});D.log=D.log||[];
   D.sec=Object.assign({minLen:6,maxFail:5,lockMin:5,idle:30},D.sec||{});
 }
 const roleOf=id=>id=='admin'?ADM:D.roles.find(r=>r.id==id);
 const roleName=id=>(roleOf(id)||{name:'(ruolo eliminato)'}).name;
 const ROLE=()=>(ME&&roleOf(ME.role))||{perm:{}};
-const lv=v=>!ME?0:ME.role=='admin'?2:v=='usr'?0:v=='ril'?((ROLE().perm||{}).quotes||0):(v=='adash'||v=='asc')?Math.max(...['cl','sup','quotes','ordc','chr'].map(x=>(ROLE().perm||{})[x]||0)):((ROLE().perm||{})[v=='sheets'?'jobs':['cdash','cinv','cscad','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','chr','canf'].includes(v)?'cont':v]||0);
+const lv=v=>!ME?0:ME.role=='admin'?2:v=='usr'?0:((ROLE().perm||{})[v=='sheets'?'jobs':SICV.includes(v)?'sic':['cdash','cinv','cscad','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','canf'].includes(v)?'cont':v]||0);
 const canDel=()=>!!ME&&(ME.role=='admin'||!!ROLE().del), canPdf=()=>!!ME&&(ME.role=='admin'||!!ROLE().pdf);
 const isAdm=()=>!!ME&&ME.role=='admin';
 const hx=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -4711,7 +4718,7 @@ async function doLogin(){
 function enter(u){
   ME=u;try{sessionStorage.setItem('carp_sess',u.id)}catch(e){}
   u.last=new Date().toISOString();addLog('Accesso',u.user);saveRaw();lastAct=Date.now();
-  lockUI(false);buildNav();view=firstView();render();try{ascNotify()}catch(e){}
+  lockUI(false);buildNav();view=firstView();render();try{ascNotify()}catch(e){}setTimeout(()=>{try{if(ME&&lv('sic')>0)sicNotify()}catch(e){}},5000);
   if(u.must)pwdOpen(true);
 }
 function logout(why){if(ME)addLog(why||'Uscita');saveRaw();showLogin();if(why)setTimeout(()=>lgErr(why),60)}
@@ -4731,7 +4738,7 @@ let lastAct=Date.now();
 setInterval(()=>{if(ME&&D.sec.idle>0&&Date.now()-lastAct>D.sec.idle*60000)logout('Sessione scaduta per inattività: accedi di nuovo.')},15000);
 
 // ---------- limiti in sola lettura / senza permesso
-const RO_FN=/(bomToStock|opt[A-Z]\w*|phZv|bomAdd|bomDel|bomPick|bomUnit|sd[A-Z]\w*|qSave|qDel|fattRowDel|sal[A-Z]\w*|jh[A-Z]\w*|rvOrdAll|ordBack\w*|om[A-Z]\w*|qcostT|orderReceive|orderPick|nc[A-Z]\w*|lnk[A-Z]\w*|hrAdd|hrDel|asc(Save|Del|Done)|ril(Save|Del|W\w*)|saveJob|delJob|sh[A-Z]\w*|rv[A-Z]\w*|rcv(Undo|Open|Edit|Confirm|Manual)|phStep|ordConfirm\w*|oSave|oDel|rt[A-Z]\w*|codeAuto|mv[A-Z]\w*|po[A-Z]\w*|hSave|hDel|fatt(Undo|Save|Done)|convertQuote|qToOrder|jc[A-Z]\w*|xt(Open|Done|Cancel)|resetAll|del|sv)\(/;
+const RO_FN=/(bomToStock|opt[A-Z]\w*|phZv|bomAdd|bomDel|bomPick|bomUnit|sd[A-Z]\w*|qSave|qDel|fattRowDel|sal[A-Z]\w*|jh[A-Z]\w*|rvOrdAll|ordBack\w*|om[A-Z]\w*|qcostT|orderReceive|orderPick|nc[A-Z]\w*|lnk[A-Z]\w*|hrAdd|hrDel|asc(Save|Del|Done)|sic(Save\w*|Del\w*|Doc(New|Save|Del|Regen)|W(import|cr|vi|ro)\w*|M(ver|ass)\w*|Cat\w*)|ril(Save|Del|W\w*)|saveJob|delJob|sh[A-Z]\w*|rv[A-Z]\w*|rcv(Undo|Open|Edit|Confirm|Manual)|phStep|ordConfirm\w*|oSave|oDel|rt[A-Z]\w*|codeAuto|mv[A-Z]\w*|po[A-Z]\w*|hSave|hDel|fatt(Undo|Save|Done)|convertQuote|qToOrder|jc[A-Z]\w*|xt(Open|Done|Cancel)|resetAll|del|sv)\(/;
 const RO_TX=/^\s*(salva|crea|importa|rigenera|aggiungi|elimina|rimuovi|conferma|segna|converti|collega|nuov|\+)/i;
 const DEL_FN=/(Del|del)\w*\(/, DEL_TX=/^\s*(elimina|rimuovi)/i;
 const KEEP='#q,#fs,#lq,#oq,#qq,#qf';
@@ -4782,7 +4789,7 @@ const uHtml=()=>{
   const users=`<div class="tw"><table><thead><tr><th>Utente</th><th>Nome</th><th>Ruolo</th><th>Stato</th><th>Ultimo accesso</th><th></th></tr></thead><tbody>${D.users.map(u=>`<tr><td><b>${esc(u.user)}</b>${u.id==ME.id?' <span class="tag">tu</span>':''}</td><td>${esc(u.name)}</td><td>${esc(roleName(u.role))}</td><td>${u.lock>Date.now()?'<span class="tag late">bloccato</span>':u.on?'Attivo':'<span class="mut">Disattivato</span>'}${u.must?' <span class="tag">cambio pwd</span>':''}</td><td>${u.last?nowIt(u.last):'<span class="mut">mai</span>'}</td><td style="white-space:nowrap"><button class="b" onclick="userEdit(${u.id})">Modifica</button> ${u.id==ME.id?'':`<button class="b dng" onclick="userDel(${u.id})">Elimina</button>`}</td></tr>`).join('')}</tbody></table></div><div class="tools" style="margin-top:10px"><button class="b pri" onclick="userEdit(0)">+ Nuovo utente</button></div>`;
   const roles=D.roles.map(r=>`<div style="border:1px solid var(--line);border-radius:4px;padding:12px;margin:10px 0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input id="rn_${r.id}" value="${esc(r.name)}" style="flex:1;min-width:180px;font-weight:700">
    <span class="mut">${D.users.filter(u=>u.role==r.id).length==1?'1 utente':D.users.filter(u=>u.role==r.id).length+' utenti'}</span><button class="b pri" onclick="roleSave('${r.id}')">Salva ruolo</button><button class="b dng" onclick="roleDel('${r.id}')">Elimina ruolo</button></div>
-   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:10px 0">${SECS.map(([k,l])=>`<label style="display:flex;flex-direction:column;font-size:13px;gap:3px">${l}<select id="rp_${r.id}_${k}">${LVN.map((n,i)=>`<option value="${i}" ${(r.perm[k]||0)==i?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</div>
+   ${SECG.map(([g,it])=>`<div style="margin:10px 0 2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="text-transform:uppercase;font-size:12px;letter-spacing:.04em">${g}</b><span style="flex:1"></span><button class="b" type="button" onclick="rolePreset('${r.id}','${g}',0)">Nessuno</button><button class="b" type="button" onclick="rolePreset('${r.id}','${g}',1)">Sola lettura</button><button class="b" type="button" onclick="rolePreset('${r.id}','${g}',2)">Modifica tutto</button></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:4px 0 8px">${it.map(([k,l])=>`<label style="display:flex;flex-direction:column;font-size:13px;gap:3px">${l}<select id="rp_${r.id}_${k}">${LVN.map((n,i)=>`<option value="${i}" ${(r.perm[k]||0)==i?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</div>`).join('')}
    <label style="margin-right:16px"><input type="checkbox" id="rd_${r.id}" ${r.del?'checked':''}> Può eliminare dati</label><label><input type="checkbox" id="rf_${r.id}" ${r.pdf?'checked':''}> Può esportare PDF</label></div>`).join('');
   const log=`<div class="tw"><table><thead><tr><th>Data e ora</th><th>Utente</th><th>Evento</th></tr></thead><tbody>${D.log.slice(0,40).map(l=>`<tr><td>${nowIt(l.t)}</td><td>${esc(l.u)}</td><td>${esc(l.ev)}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">Nessun evento.</td></tr>'}</tbody></table></div>`;
   return (UMSG?`<div class="tag" style="margin-bottom:12px;display:inline-block">${esc(UMSG)}</div>`:'')+
@@ -4805,6 +4812,7 @@ function roleSave(id){
   r.name=n;SECS.forEach(([k])=>r.perm[k]=+$(`#rp_${id}_${k}`).value);r.del=$('#rd_'+id).checked?1:0;r.pdf=$('#rf_'+id).checked?1:0;
   addLog('Ruolo modificato: '+n);uRefresh('Ruolo «'+n+'» salvato.');
 }
+function rolePreset(id,g,v){(SECG.find(x=>x[0]==g)||[0,[]])[1].forEach(([k])=>{const e=$(`#rp_${id}_${k}`);if(e)e.value=v})}
 function roleDel(id){
   const r=D.roles.find(x=>x.id==id),c=D.users.filter(u=>u.role==id).length;
   if(c)return toast('Impossibile eliminare: '+c+' utenti hanno questo ruolo. Assegna prima un altro ruolo.');
@@ -5433,11 +5441,12 @@ function srtDir(){const L=srtTables(),{st}=srtState(L);SRT[view]={k:st.k,d:-st.d
 // ===================== MODULO CONTABILITÀ =====================
 // Dati propri: D.inv (fatture emesse/ricevute) e D.cmov (prima nota: movimenti di cassa e banca).
 // Dialoga con la produzione tramite: anagrafica clienti/fornitori, commesse (fatturazione, ore) e ordini ricevuti.
-const CV=['adash','asc','ril','cdash','cinv','cscad','canf','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','chr'];
+const CV=['sdash','swk','sem','smac','scan','scfg','adash','asc','ril','cdash','cinv','cscad','canf','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','chr'];
 const tabsC=[['cdash','Cruscotto'],['cinv','Fatture'],['cscad','Scadenziario'],['canf','Anticipo FT'],{g:'reg',l:'Registrazioni',it:[['cpn','Prima nota'],['cces','Cespiti'],['cgio','Libro giornale'],['cmas','Mastro e mastrini'],['cbil','Bilancio']]},['civa','IVA'],['csim','Simulazione reddito'],['cimp','Impostazioni']];
 const tabsA=[['adash','Cruscotto'],['asc','Scadenziario aziendale'],{g:'ana',l:'Anagrafiche',it:[['cl','Clienti'],['sup','Fornitori']]},['chr','Personale'],{g:'vend',l:'Vendite',it:[['ril','Rilievi'],['quotes','Preventivi'],['ordc','Ordini cliente']]}];
 const AMMV=['adash','asc','ril','cl','sup','chr','quotes','ordc'];
-const modTabs=()=>MOD=='cont'?tabsC:MOD=='amm'?tabsA:tabs;
+const tabsS=[['sdash','Cruscotto'],['swk','Lavoratori e corsi'],['sem','Squadre di emergenza'],['smac','Macchine e attrezzature'],['scan','Cantieri e documenti'],['scfg','Impostazioni sicurezza']];
+const modTabs=()=>MOD=='cont'?tabsC:MOD=='amm'?tabsA:MOD=='sic'?tabsS:tabs;
 let MOD='prod',cDir='E',cQ='',cYr=String(new Date().getFullYear()),cScad='tutte',cAcc='',cMese='',cPQ='',cIvaP='a',cOnlyOpen=false,cGC='',cMC='',cBT='ver',cMM='mas',cMT='cli',cMP='';
 let _aIdL=0;const aId=()=>{let v=Date.now()*10+Math.floor(Math.random()*10);if(v<=_aIdL)v=_aIdL+1;_aIdL=v;return v}; // sempre crescente: nessun identificativo ripetuto
 const aAdd=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
@@ -5458,13 +5467,14 @@ const aDays=(c,id)=>+((D[c].find(x=>x.id==id)||{}).pay)||CS().pay||0;
 const aJobs=i=>[...new Set([...(i.jobs||[]),...(i.job?[i.job]:[])])];
 const aJobTxt=i=>aJobs(i).map(id=>esc(jb(id))).join(', ')||'<span class="mut">-</span>';
 const aInYr=d=>!cYr||(d||'').slice(0,4)==cYr;
-function accInit(){D.inv=D.inv||[];D.cmov=D.cmov||[];D.cset=D.cset||[];D.pdc=D.pdc||[];D.reg=D.reg||[];D.ces=D.ces||[];D.hre=D.hre||[];D.hrd=D.hrd||[];D.anf=D.anf||[];D.asc=D.asc||[];D.ril=D.ril||[]}
+function accInit(){D.inv=D.inv||[];D.cmov=D.cmov||[];D.cset=D.cset||[];D.pdc=D.pdc||[];D.reg=D.reg||[];D.ces=D.ces||[];D.hre=D.hre||[];D.hrd=D.hrd||[];D.anf=D.anf||[];D.asc=D.asc||[];D.ril=D.ril||[];D.sw=D.sw||[];D.smc=D.smc||[];D.scs=D.scs||[];D.scf=D.scf||[]}
 const aCok=()=>lv('cont')>0;
 const aAok=()=>AMMV.some(v=>lv(v)>0);
+const aSok=()=>lv('sic')>0;
 const aPok=()=>tabs.some(t=>(t.g?t.it:[t]).some(i=>lv(i[0])>0));
-const accMods=()=>[aPok()&&['prod','Produzione'],aCok()&&['cont','Contabilità'],aAok()&&['amm','Amministrazione']].filter(Boolean);
+const accMods=()=>[aPok()&&['prod','Produzione'],aCok()&&['cont','Contabilità'],aAok()&&['amm','Amministrazione'],aSok()&&['sic','Sicurezza']].filter(Boolean);
 function accModFix(){const m=accMods();if(m.length&&!m.some(x=>x[0]==MOD))MOD=m[0][0]}
-function accSync(v){if(!ME)return;const w=AMMV.includes(v)?'amm':CV.includes(v)?'cont':'prod';if(MOD!=w){MOD=w;buildNav()}}
+function accSync(v){if(!ME)return;const w=AMMV.includes(v)?'amm':SICV.includes(v)?'sic':CV.includes(v)?'cont':'prod';if(MOD!=w){MOD=w;buildNav()}}
 function accMod(m){MOD=m;buildNav();view=firstView();render()}
 function accSwitch(){
   if(!ME)return '';const m=accMods();if(m.length<2)return '';
@@ -5608,12 +5618,12 @@ function cAdash(){
    qOpen=qa.filter(q=>['Bozza','Inviato'].includes(q.status)),qAcc=qa.filter(q=>q.status=='Accettato'),
    oOpen=qo.filter(q=>['Bozza','Confermato'].includes(q.status));
   const go=(v)=>`goView('${v}')`;
-  const k=(t,n,s,v,c)=>`<div class="kpi ${c||''}" style="cursor:pointer" onclick="${go(v)}"><span>${t}</span><b>${n}</b><span>${s}</span></div>`;
+  const k=(t,n,s,v,c)=>lv(v)<1?'':`<div class="kpi ${c||''}" style="cursor:pointer" onclick="${go(v)}"><span>${t}</span><b>${n}</b><span>${s}</span></div>`;
   const up=ascAll(TODAY,aAdd(TODAY,60)).filter(o=>!o.done).slice(0,8);
   const late=st.late.sort((a,b)=>a.date.localeCompare(b.date)).slice(0,6);
   const ln=o=>`<div class="ph" style="cursor:pointer" onclick="ascEdit(${o.s.id},'${o.date}')"><span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${ascCol(o.s.c)}"></span> <b>${esc(o.s.t)}</b><br><small class="mut">${esc(o.s.c)}${o.s.rec?' · si ripete':''}</small></span><b ${o.date<TODAY?'style="color:var(--bad)"':''}>${dt(o.date)}</b></div>`;
   const qv=a=>a.slice(0,5).map(q=>`<div class="ph" style="cursor:pointer" onclick="goView('${q.kind=='O'?'ordc':'quotes'}')"><span><b>${esc(q.num||'-')}</b> · ${esc(q.cname||nm('cl',q.client)||'—')}<br><small class="mut">${esc(q.desc||'')}</small></span><span class="mut">${dt(q.date)}</span></div>`).join('')||'<div class="mut">Nessuno.</div>';
-  return `<div class="tools"><button class="b pri" onclick="goView('asc');ascEdit(0,'${TODAY}')">+ Nuova scadenza</button><button class="b" onclick="goView('asc')">Apri il calendario</button></div>
+  return `<div class="tools">${lv('asc')>1?`<button class="b pri" onclick="goView('asc');ascEdit(0,'${TODAY}')">+ Nuova scadenza</button>`:''}${lv('asc')?`<button class="b" onclick="goView('asc')">Apri il calendario</button>`:''}</div>
   <div class="kpis">
    ${k('Scadenze scadute',st.late.length,st.late.length?'da gestire subito':'nessuna in ritardo','asc',st.late.length?'late':'')}
    ${k('Scadenze nei prossimi 30 gg',st.soon.length,'dallo scadenziario aziendale','asc')}
@@ -5627,10 +5637,10 @@ function cAdash(){
    ${k('Personale in forza',act.length,D.hre.length-act.length?(D.hre.length-act.length)+' non più in forza':'dipendenti','chr')}
   </div>
   <div class="two" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px">
-   <div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:#fff"><h3 style="margin:0 0 6px">Scadenze scadute</h3>${late.map(ln).join('')||'<div class="mut">Nessuna scadenza in ritardo.</div>'}</div>
-   <div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:#fff"><h3 style="margin:0 0 6px">Prossime scadenze (60 giorni)</h3>${up.map(ln).join('')||'<div class="mut">Nessuna scadenza in arrivo.</div>'}</div>
-   <div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:#fff"><h3 style="margin:0 0 6px">Preventivi aperti</h3>${qv(qOpen)}</div>
-   <div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:#fff"><h3 style="margin:0 0 6px">Ordini cliente aperti</h3>${qv(oOpen)}</div>
+   ${lv('asc')?`<div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:#fff"><h3 style="margin:0 0 6px">Scadenze scadute</h3>${late.map(ln).join('')||'<div class="mut">Nessuna scadenza in ritardo.</div>'}</div>`:''}
+   ${lv('asc')?`<div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:#fff"><h3 style="margin:0 0 6px">Prossime scadenze (60 giorni)</h3>${up.map(ln).join('')||'<div class="mut">Nessuna scadenza in arrivo.</div>'}</div>`:''}
+   ${lv('quotes')?`<div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:#fff"><h3 style="margin:0 0 6px">Preventivi aperti</h3>${qv(qOpen)}</div>`:''}
+   ${lv('ordc')?`<div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:#fff"><h3 style="margin:0 0 6px">Ordini cliente aperti</h3>${qv(oOpen)}</div>`:''}
   </div>`;
 }
 
@@ -5677,17 +5687,18 @@ function rilEdit(id){
 function rilCl(){const v=+$('#rl_cl').value;$('#rl_cnw').style.display=v?'none':''}
 function rilDraw(){
   $('#rl_meas').innerHTML=RL.meas.map((m,i)=>`<div style="display:flex;gap:6px;margin:4px 0"><input style="flex:2;font-size:16px" placeholder="Cosa (es. Larghezza vano)" value="${esc(m.d)}" oninput="RL.meas[${i}].d=this.value"><input style="flex:1;font-size:16px" placeholder="Misura" inputmode="decimal" value="${esc(m.v)}" oninput="RL.meas[${i}].v=this.value"><button class="b" type="button" onclick="rilWmdel(${i})" title="Rimuovi">×</button></div>`).join('');
-  $('#rl_imgs').innerHTML=RL.imgs.map((m,i)=>`<div style="position:relative"><img src="${m.d}" style="height:96px;border:1px solid var(--line);border-radius:4px;cursor:pointer" onclick="rilBig(${i})"><button class="b" type="button" style="position:absolute;top:2px;right:2px;padding:0 6px" onclick="rilWidel(${i})">×</button></div>`).join('');
+  $('#rl_imgs').innerHTML=RL.imgs.map((m,i)=>`<div style="position:relative"><img ${m.d?`src="${m.d}"`:`data-fid="${esc(m.fid)}"`} style="height:96px;min-width:60px;background:#eee;border:1px solid var(--line);border-radius:4px;cursor:pointer" onclick="rilBig(${i})"><button class="b" type="button" style="position:absolute;top:2px;right:2px;padding:0 6px" onclick="rilWidel(${i})">×</button></div>`).join('');
   $('#rl_cnt').textContent=RL.imgs.length?'('+RL.imgs.length+')':'';
+  document.querySelectorAll('#rl_imgs img[data-fid]').forEach(async im=>{try{const b=await fGet(im.dataset.fid);if(b)im.src=URL.createObjectURL(b.blob||b)}catch(e){}});
 }
 const rilWmeas=()=>{RL.meas.push({d:'',v:''});rilDraw();const e=$('#rl_meas').querySelectorAll('input');e[e.length-2]&&e[e.length-2].focus()};
 const rilWmdel=i=>{RL.meas.splice(i,1);rilDraw()};
 const rilWidel=i=>{RL.imgs.splice(i,1);rilDraw()};
-function rilBig(i){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;display:flex;align-items:center;justify-content:center;padding:10px';o.innerHTML=`<img src="${RL.imgs[i].d}" style="max-width:100%;max-height:100%">`;o.onclick=()=>o.remove();$('#dlg').appendChild(o)}
-function rilShrink(f){return new Promise(ok=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const M=1400,s=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};im.onerror=()=>ok(null);im.src=r.result};r.onerror=()=>ok(null);r.readAsDataURL(f)})}
+async function rilBig(i){const m=RL.imgs[i];let u=m.d;if(!u){try{const b=await fGet(m.fid);if(b)u=URL.createObjectURL(b.blob||b)}catch(e){}}if(!u)return toast('Immagine non disponibile.');const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;display:flex;align-items:center;justify-content:center;padding:10px';o.innerHTML=`<img src="${u}" style="max-width:100%;max-height:100%">`;o.onclick=()=>o.remove();$('#dlg').appendChild(o)}
+function rilShrink(f){return new Promise(ok=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const M=1400,s=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>ok(b),'image/jpeg',.72)};im.onerror=()=>ok(null);im.src=r.result};r.onerror=()=>ok(null);r.readAsDataURL(f)})}
 async function rilWimg(files){
   for(const f of [...files]){if(RL.imgs.length>=15){toast('Massimo 15 immagini per rilievo.');break}
-    const d=await rilShrink(f);if(d)RL.imgs.push({d,n:f.name||''});else toast('Immagine non leggibile.')}
+    const bl=await rilShrink(f);if(bl){const fid='ril_'+aId()+'_'+Math.random().toString(36).slice(2,7);try{await fPut(fid,bl);RL.imgs.push({fid,n:f.name||'',type:'image/jpeg'})}catch(e){toast('Impossibile salvare l’immagine: memoria piena.')}}else toast('Immagine non leggibile.')}
   rilDraw();
 }
 // schizzo a mano
@@ -5705,11 +5716,11 @@ function rilWsk(){
 }
 function skRedraw(){const x=SK.x,c=SK.c;x.clearRect(0,0,c.width,c.height);[...SK.st,...(SK.cur?[SK.cur]:[])].forEach(s=>{x.strokeStyle=s.col;x.lineWidth=s.w;x.beginPath();s.p.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));if(s.p.length==1)x.lineTo(s.p[0][0]+.1,s.p[0][1]);x.stroke()})}
 const skUndo=()=>{SK.st.pop();skRedraw()},skClear=()=>{SK.st=[];skRedraw()};
-function skSave(){
+async function skSave(){
   if(!SK.st.length){toast('Non hai disegnato nulla.');return}
   const c=SK.c,o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);x.drawImage(c,0,0);
   if(RL.imgs.length>=15){toast('Massimo 15 immagini per rilievo.');return}
-  RL.imgs.push({d:o.toDataURL('image/jpeg',.8),n:'Schizzo',sk:1});document.getElementById('rl_sk').remove();rilDraw();
+  const bl=await new Promise(r=>o.toBlob(r,'image/jpeg',.8));const fid='ril_'+aId()+'_'+Math.random().toString(36).slice(2,7);try{await fPut(fid,bl)}catch(e){return toast('Impossibile salvare lo schizzo: memoria piena.')}RL.imgs.push({fid,n:'Schizzo',sk:1,type:'image/jpeg'});document.getElementById('rl_sk').remove();rilDraw();
 }
 function rilCollect(){
   const v=k=>$('#rl_'+k).value;
@@ -5719,25 +5730,352 @@ function rilSave(thenQuote){
   rilCollect();if(!RL.client&&!RL.cname){toast('Scegli un cliente o scrivi il nome a mano.');return}
   D.ril=D.ril||[];let r=RL.id?D.ril.find(x=>x.id==RL.id):null;
   if(!r){r={id:aId()};D.ril.push(r);addLog('Nuovo rilievo '+RL.num)}
-  Object.assign(r,RL,{id:r.id});RL.id=r.id;save();
+  rilClean(r,RL);Object.assign(r,RL,{id:r.id});RL.id=r.id;save();
   if(thenQuote){rilWquote();return}
   $('#dlg').close();render();toast('Rilievo '+r.num+' salvato.');
 }
-function rilDel(id){const r=D.ril.find(x=>x.id==id);if(!r)return;askConfirm('Eliminare il rilievo '+r.num+'? Il preventivo collegato, se c’è, non viene eliminato.',()=>{D.ril=D.ril.filter(x=>x.id!=id);addLog('Eliminato rilievo '+r.num);save();$('#dlg').close();render()})}
+function rilClean(old,nw){const keep=new Set((nw.imgs||[]).map(m=>m.fid).filter(Boolean));(old.imgs||[]).forEach(m=>{if(m.fid&&!keep.has(m.fid))fDel(m.fid)})}
+function rilDel(id){const r=D.ril.find(x=>x.id==id);if(!r)return;askConfirm('Eliminare il rilievo '+r.num+'? Il preventivo collegato, se c’è, non viene eliminato.',()=>{rilClean(r,{imgs:[]});D.ril=D.ril.filter(x=>x.id!=id);addLog('Eliminato rilievo '+r.num);save();$('#dlg').close();render()})}
 let RILQ=0;
 function rilWquote(){
+  if(lv('quotes')<2)return toast('Non hai il permesso di creare preventivi.');
   rilCollect();if(!RL.client&&!RL.cname){toast('Scegli un cliente o scrivi il nome a mano.');return}
   D.ril=D.ril||[];let r=RL.id?D.ril.find(x=>x.id==RL.id):null;
-  if(!r){r={id:aId()};D.ril.push(r)}Object.assign(r,RL,{id:r.id});RL.id=r.id;save();
+  if(!r){r={id:aId()};D.ril.push(r)}rilClean(r,RL);Object.assign(r,RL,{id:r.id});RL.id=r.id;save();
   RILQ=r.id;goView('quotes');editQuote(0,'Q');
   const sel=$('#client');if(r.client){sel.value=String(r.client);const w=$('#qcnw');if(w)w.style.display='none'}else{sel.value='0';const w=$('#qcnw');if(w)w.style.display='';$('#qcname').value=r.cname}
   $('#qdesc').value=[r.t,r.addr].filter(Boolean).join(' - ');
 }
 function rilGoQuote(id){$('#dlg').close();goView('quotes');editQuote(id)}
 
+// ================= SICUREZZA AZIENDALE =================
+const SICV=['sdash','swk','sem','smac','scan','scfg'];
+const SIC_RUOLI=['Datore di lavoro','RSPP','ASPP','RLS','Dirigente','Preposto','Addetto primo soccorso','Addetto antincendio / emergenze'];
+const SIC_CAT0=[['Formazione generale lavoratori',0],['Formazione specifica lavoratori',5],['Aggiornamento formazione lavoratori',5],['Preposto',2],['Dirigente',5],['RLS (aggiornamento)',1],['Addetto primo soccorso',3],['Addetto antincendio',5],['Lavori in quota e DPI anticaduta',5],['Piattaforme di lavoro elevabili (PLE)',5],['Carrello elevatore',5],['Gru su autocarro',5],['Spazi confinati',5],['Saldatura (qualifica / patentino)',3],['Ponteggi (PiMUS)',4]];
+const SIC_DPI0=['Casco di protezione','Scarpe antinfortunistiche S3','Guanti da lavoro','Guanti da saldatore','Occhiali di protezione','Visiera / maschera da saldatore','Otoprotettori','Mascherina FFP2/FFP3','Imbracatura anticaduta','Indumenti ad alta visibilità','Grembiule / gambali da saldatore'];
+const SIC_LAV0=[['Taglio e lavorazione di profilati metallici','Tagli, schiacciamenti, rumore, proiezione di schegge','Protezioni sulle macchine, DPI (guanti, occhiali, otoprotettori), area di lavoro ordinata'],['Saldatura','Fumi di saldatura, radiazioni, ustioni, incendio','Aspirazione/ventilazione, schermi, DPI da saldatore, estintore vicino alla postazione'],['Montaggio di strutture metalliche','Caduta dall’alto, caduta di materiali, movimentazione dei carichi','Opere provvisionali, DPI anticaduta, imbracature e apparecchi di sollevamento verificati, delimitazione dell’area'],['Movimentazione e sollevamento carichi','Schiacciamento, ribaltamento del carico, movimentazione manuale','Mezzi di sollevamento verificati, formazione degli addetti, ausili, segnaletica'],['Uso di utensili elettrici portatili','Elettrocuzione, tagli, rumore','Utensili a norma e controllati, prolunghe integre, quadri con differenziale'],['Verniciatura e trattamenti superficiali','Inalazione di vapori, incendio, contatto con sostanze','Schede di sicurezza, ventilazione, DPI respiratori e guanti, stoccaggio corretto']];
+const SIC_DOCS=[['POS','Piano Operativo di Sicurezza (POS)'],['FASC','Fascicolo idoneità tecnico-professionale'],['VDPI','Verbale di consegna DPI'],['VRIU','Verbale di riunione di coordinamento'],['VFOR','Verbale di formazione / informazione'],['VING','Verbale di ingresso in cantiere'],['LIB','Documento libero']];
+const SIC_WARN=60;
+let SICQ={swq:'',smq:'',scq:'',swf:'',dq:''};
+let SW=null,SM=null,SC=null,SDOC=null;
+const sicDays=sc=>Math.round((new Date(sc+'T12:00:00')-new Date(TODAY+'T12:00:00'))/864e5);
+const sicSt=sc=>{if(!sc)return '';const d=sicDays(sc);return d<0?'scaduto':d<=SIC_WARN?'in scadenza':'ok'};
+const sicTagS=s=>s=='ok'?'<span class="tag" style="background:#d3f9d8;color:#2b8a3e">in regola</span>':s=='scaduto'?'<span class="tag late">scadenze superate</span>':s?'<span class="tag" style="background:#fff3bf;color:#8a5a00">in scadenza</span>':'<span class="mut">—</span>';
+const sicTag=sc=>{const s=sicSt(sc);return s=='ok'?'<span class="tag" style="background:#d3f9d8;color:#2b8a3e">in regola</span>':s=='scaduto'?'<span class="tag late">scaduto</span>':s?'<span class="tag" style="background:#fff3bf;color:#8a5a00">in scadenza</span>':'<span class="mut">senza scadenza</span>'};
+const sicAddM=(iso,m)=>{if(!iso)return '';const d=new Date(iso+'T12:00:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const sicCfg=()=>{D.scf=D.scf||[];if(!D.scf.length){const c={id:'main',cat:SIC_CAT0.map(x=>({t:x[0],y:x[1]})),dpi:SIC_DPI0.slice(),lav:SIC_LAV0.map(x=>({n:x[0],r:x[1],m:x[2]})),dl:'',rspp:'',rls:'',mc:'',asl:'',inail:'',ccnl:'',org:'',osp:'',dvr:''};if(ME&&lv('sic')>=2){D.scf.push(c);save()}else return c}return D.scf[0]};
+const sicCat=()=>sicCfg().cat||[];
+const sicYears=t=>{const c=sicCat().find(x=>x.t==t);return c?+c.y||0:0};
+const sicWk=()=>(D.sw||[]).filter(w=>w.on!==0);
+const wName=id=>((D.sw||[]).find(w=>w.id==id)||{}).n||'—';
+// ultimo corso per ogni tipo
+const sicLatest=w=>{const m={};(w.cr||[]).forEach(c=>{if(!c.t)return;const p=m[c.t];if(!p||(c.d||'')>(p.d||''))m[c.t]=c});return Object.values(m)};
+const sicLastVisit=w=>(w.vi||[]).slice().sort((a,b)=>(b.d||'').localeCompare(a.d||''))[0]||null;
+const sicRank={'':0,ok:1,'in scadenza':2,scaduto:3};
+function sicWState(w){let s='',n=0;const f=sc=>{const x=sicSt(sc);if(sicRank[x]>sicRank[s])s=x};
+  sicLatest(w).forEach(c=>f(c.sc));const v=sicLastVisit(w);if(v)f(v.sc);return s}
+// avvisi: corsi, visite, verifiche macchine, ruoli senza nomina valida
+function sicAlerts(){
+  const out=[];
+  sicWk().forEach(w=>{
+    sicLatest(w).forEach(c=>{const s=sicSt(c.sc);if(s=='scaduto'||s=='in scadenza')out.push({k:'Corso',who:w.n,what:c.t,sc:c.sc,st:s,v:'swk',id:w.id})});
+    const v=sicLastVisit(w);if(v){const s=sicSt(v.sc);if(s=='scaduto'||s=='in scadenza')out.push({k:'Visita medica',who:w.n,what:'Idoneità sanitaria',sc:v.sc,st:s,v:'swk',id:w.id})}
+    else out.push({k:'Visita medica',who:w.n,what:'Nessuna visita registrata',sc:'',st:'manca',v:'swk',id:w.id});
+  });
+  (D.smc||[]).filter(m=>m.on!==0).forEach(m=>{
+    const last={};(m.ver||[]).forEach(x=>{if(!x.t)return;const p=last[x.t];if(!p||(x.d||'')>(p.d||''))last[x.t]=x});
+    Object.values(last).forEach(x=>{const s=sicSt(x.sc);if(s=='scaduto'||s=='in scadenza')out.push({k:'Macchina',who:m.n,what:x.t,sc:x.sc,st:s,v:'smac',id:m.id})})});
+  return out.sort((a,b)=>(a.sc||'0').localeCompare(b.sc||'0'));
+}
+const sicDue=()=>{try{return sicAlerts().filter(a=>a.st=='scaduto'||a.st=='in scadenza').length}catch(e){return 0}};
+function sicNotify(){const a=sicAlerts(),late=a.filter(x=>x.st=='scaduto').length,soon=a.filter(x=>x.st=='in scadenza').length;if(!late&&!soon)return;
+  toast('Sicurezza: '+(late?late+(late==1?' scadenza superata':' scadenze superate'):'')+(late&&soon?' e ':'')+(soon?soon+(soon==1?' in scadenza':' in scadenza')+' entro '+SIC_WARN+' giorni':'')+'. Apri la sezione Sicurezza.')}
+const sicKpi=(t,n,s,v,c)=>`<div class="kpi ${c||''}" style="cursor:pointer" onclick="goView('${v}')"><span>${t}</span><b>${n}</b><span>${s}</span></div>`;
+// ---------- cruscotto
+function sicDash(){
+  const al=sicAlerts(),late=al.filter(a=>a.st=='scaduto'),soon=al.filter(a=>a.st=='in scadenza'),nov=al.filter(a=>a.st=='manca');
+  const wk=sicWk(),mc=(D.smc||[]).filter(m=>m.on!==0),cn=(D.scs||[]).filter(c=>c.st!='Chiuso');
+  const roleCov=['Addetto primo soccorso','Addetto antincendio / emergenze','RLS','RSPP'].map(r=>{const n=wk.filter(w=>(w.ro||[]).some(x=>x.r==r)).length;return [r,n]});
+  const row=a=>`<tr class="row" onclick="goView('${a.v}');${a.v=='swk'?`sicWopen(${a.id})`:`sicMopen(${a.id})`}"><td>${esc(a.k)}</td><td><b>${esc(a.who)}</b></td><td>${esc(a.what)}</td><td>${a.sc?dt(a.sc):'—'}</td><td>${a.st=='scaduto'?'<span class="tag late">scaduto da '+(-sicDays(a.sc))+' gg</span>':a.st=='manca'?'<span class="mut">da registrare</span>':'<span class="tag" style="background:#fff3bf;color:#8a5a00">tra '+sicDays(a.sc)+' gg</span>'}</td></tr>`;
+  return `<div class="kpis">${sicKpi('Scadenze superate',late.length,late.length?'da regolarizzare':'nessuna','swk',late.length?'late':'')}${sicKpi('In scadenza entro '+SIC_WARN+' gg',soon.length,'corsi, visite, macchine','swk')}${sicKpi('Lavoratori',wk.length,nov.length?nov.length+' senza visita medica':'in organico','swk')}${sicKpi('Macchine e attrezzature',mc.length,'registrate','smac')}${sicKpi('Cantieri aperti',cn.length,'con documenti di sicurezza','scan')}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
+   <div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:#fff"><h3 style="margin:0 0 6px">Squadra di emergenza</h3>${roleCov.map(([r,n])=>`<div class="ph" style="display:flex;justify-content:space-between;gap:10px"><span>${esc(r)}</span><b ${n?'':'style="color:var(--bad)"'}>${n?n+(n==1?' nominato':' nominati'):'nessuno'}</b></div>`).join('')}<div class="mut" style="margin-top:6px">Dettaglio in «Squadre di emergenza».</div></div>
+   <div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:#fff;grid-column:span 2;min-width:0"><h3 style="margin:0 0 6px">Scadenze da gestire</h3><div class="tw"><table style="min-width:0"><thead><tr><th>Tipo</th><th>Chi / cosa</th><th>Dettaglio</th><th>Scadenza</th><th>Stato</th></tr></thead><tbody>${al.filter(a=>a.st!='manca').slice(0,15).map(row).join('')||'<tr><td colspan="5" class="empty">Nessuna scadenza superata o in arrivo.</td></tr>'}</tbody></table></div></div>
+  </div>`;
+}
+// ---------- lavoratori
+function sicWorkers(){
+  const q=SICQ.swq.toLowerCase(),l=(D.sw||[]).filter(w=>(!q||(w.n+' '+(w.mans||'')).toLowerCase().includes(q))&&(!SICQ.swf||sicWState(w)==SICQ.swf)).sort((a,b)=>a.n.localeCompare(b.n));
+  return `<div class="tools"><input placeholder="Cerca lavoratore" value="${esc(SICQ.swq)}" oninput="SICQ.swq=this.value;$('#swrows').innerHTML=sicWRows()" style="flex:1;min-width:200px"><select onchange="SICQ.swf=this.value;$('#swrows').innerHTML=sicWRows()"><option value="">Tutti gli stati</option>${['scaduto','in scadenza','ok'].map(s=>`<option ${SICQ.swf==s?'selected':''}>${s}</option>`).join('')}</select>${lv('chr')>0&&lv('sic')>1?`<button class="b" onclick="sicWimport()">Importa dal Personale</button>`:''}<button class="b pri" onclick="sicWopen(0)">+ Nuovo lavoratore</button></div><div id="swrows">${sicWRows()}</div>`;
+}
+function sicWRows(){
+  const q=SICQ.swq.toLowerCase(),l=(D.sw||[]).filter(w=>(!q||(w.n+' '+(w.mans||'')).toLowerCase().includes(q))&&(!SICQ.swf||sicWState(w)==SICQ.swf)).sort((a,b)=>a.n.localeCompare(b.n));
+  if(!l.length)return `<div class="tw"><table><tbody><tr><td class="empty">Nessun lavoratore. Aggiungili con «Nuovo lavoratore»${lv('chr')>0?' o «Importa dal Personale»':''}.</td></tr></tbody></table></div>`;
+  return `<div class="tw"><table><thead><tr><th>Lavoratore</th><th>Mansione</th><th>Ruoli</th><th class="n">Corsi</th><th>Idoneità sanitaria</th><th>Stato</th></tr></thead><tbody>${l.map(w=>{const v=sicLastVisit(w);return `<tr class="row" onclick="sicWopen(${w.id})" ${w.on===0?'style="opacity:.55"':''}><td><b>${esc(w.n)}</b>${w.on===0?' <span class="mut">(non più in organico)</span>':''}</td><td>${esc(w.mans||'')}</td><td>${(w.ro||[]).map(x=>`<span class="tag">${esc(x.r.replace('Addetto ','Add. '))}</span>`).join(' ')}</td><td class="n">${sicLatest(w).length}</td><td>${v?(v.esito?esc(v.esito)+' · ':'')+'fino al '+(v.sc?dt(v.sc):'—'):'<span class="mut">non registrata</span>'}</td><td>${w.on===0?'':sicTagS(sicWState(w))}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+function sicWimport(){
+  if(lv('sic')<2)return;const have=new Set((D.sw||[]).map(w=>w.hre).filter(Boolean)),nameHave=new Set((D.sw||[]).map(w=>w.n.toLowerCase()));
+  const add=(D.hre||[]).filter(e=>!have.has(e.id)&&!nameHave.has((e.n||'').toLowerCase()));
+  if(!add.length)return toast('Tutto il personale è già presente.');
+  D.sw=D.sw||[];add.forEach(e=>D.sw.push({id:aId(),n:e.n,mans:e.qual||'',cf:e.cf||'',hre:e.id,on:(e.to&&e.to<TODAY)?0:1,ro:[],cr:[],vi:[],note:''}));
+  addLog('Sicurezza: importati '+add.length+' lavoratori dal Personale');save();render();toast('Importati '+add.length+' lavoratori.');
+}
+function sicWopen(id){
+  const o=id&&(D.sw||[]).find(x=>x.id==id);
+  SW=o?JSON.parse(JSON.stringify(o)):{id:0,n:'',mans:'',cf:'',hre:0,on:1,ro:[],cr:[],vi:[],note:''};
+  const d=$('#dlg');d.oninput=null;d.onchange=null;d.classList.add('wide');
+  d.innerHTML=`<div class="dh"><h2>${id?esc(SW.n):'Nuovo lavoratore'}</h2></div><div class="db">
+   ${F('sw_n','Nome e cognome',SW.n)}${F('sw_m','Mansione',SW.mans)}${F('sw_cf','Codice fiscale',SW.cf)}${S('sw_on','In organico',[{v:1,t:'Sì'},{v:0,t:'No (ex dipendente)'}],SW.on===0?0:1)}
+   <div class="full"><b>Ruoli nella sicurezza</b><div id="sw_ro" style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0"></div></div>
+   <div class="full"><b>Corsi e attestati</b><div id="sw_cr"></div><button class="b" type="button" onclick="sicWcr()">+ Aggiungi corso</button></div>
+   <div class="full"><b>Idoneità sanitaria (visite mediche)</b><div id="sw_vi"></div><button class="b" type="button" onclick="sicWvi()">+ Aggiungi visita</button></div>
+   <label class="full">Note<textarea id="sw_note" rows="2">${esc(SW.note||'')}</textarea></label>
+  </div><div class="df">${id?`<button class="b dng l" onclick="sicDelW(${id})">Elimina</button>`:''}<button class="b" onclick="$('#dlg').close()">Chiudi</button><button class="b pri" onclick="sicSaveW()">Salva</button></div>`;
+  sicWdraw();if(!d.open)d.showModal();
+}
+function sicWdraw(){
+  $('#sw_ro').innerHTML=SIC_RUOLI.map(r=>`<label style="display:flex;gap:6px;align-items:center;flex-direction:row;white-space:nowrap"><input type="checkbox" style="width:auto" ${SW.ro.some(x=>x.r==r)?'checked':''} onchange="sicWro('${r.replace(/'/g,"\\'")}',this.checked)"> ${r}</label>`).join('');
+  const cats=sicCat().map(c=>c.t);
+  $('#sw_cr').innerHTML=SW.cr.length?`<div class="tw"><table style="min-width:620px"><thead><tr><th>Corso</th><th>Data</th><th>Scadenza</th><th>Ente</th><th></th><th></th></tr></thead><tbody>${SW.cr.map((c,i)=>`<tr><td><input list="sw_cl" value="${esc(c.t||'')}" onchange="sicWcrSet(${i},'t',this.value)" placeholder="Tipo di corso"></td><td><input type="date" value="${esc(c.d||'')}" onchange="sicWcrSet(${i},'d',this.value)"></td><td><input type="date" value="${esc(c.sc||'')}" onchange="sicWcrSet(${i},'sc',this.value)"></td><td><input value="${esc(c.ente||'')}" onchange="sicWcrSet(${i},'ente',this.value)" placeholder="Ente / ore"></td><td>${sicTag(c.sc)}</td><td><button class="b" type="button" onclick="SW.cr.splice(${i},1);sicWdraw()">×</button></td></tr>`).join('')}</tbody></table></div><datalist id="sw_cl">${cats.map(c=>`<option>${esc(c)}`).join('')}</datalist>`:'<div class="mut" style="margin:4px 0">Nessun corso registrato.</div>';
+  $('#sw_vi').innerHTML=SW.vi.length?`<div class="tw"><table style="min-width:560px"><thead><tr><th>Data visita</th><th>Esito</th><th>Scadenza</th><th>Note</th><th></th><th></th></tr></thead><tbody>${SW.vi.map((v,i)=>`<tr><td><input type="date" value="${esc(v.d||'')}" onchange="sicWviSet(${i},'d',this.value)"></td><td><select onchange="sicWviSet(${i},'esito',this.value)">${['Idoneo','Idoneo con prescrizioni/limitazioni','Non idoneo temporaneamente','Non idoneo'].map(e=>`<option ${v.esito==e?'selected':''}>${e}</option>`).join('')}</select></td><td><input type="date" value="${esc(v.sc||'')}" onchange="sicWviSet(${i},'sc',this.value)"></td><td><input value="${esc(v.note||'')}" onchange="sicWviSet(${i},'note',this.value)"></td><td>${sicTag(v.sc)}</td><td><button class="b" type="button" onclick="SW.vi.splice(${i},1);sicWdraw()">×</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="mut" style="margin:4px 0">Nessuna visita registrata.</div>';
+}
+const sicWro=(r,on)=>{SW.ro=SW.ro.filter(x=>x.r!=r);if(on)SW.ro.push({r,from:TODAY})};
+const sicWcr=()=>{SW.cr.push({id:aId(),t:'',d:TODAY,sc:'',ente:''});sicWdraw()};
+function sicWcrSet(i,k,v){const c=SW.cr[i];c[k]=v;if((k=='t'||k=='d')&&c.t&&c.d){const y=sicYears(c.t);if(y&&!c._m)c.sc=sicAddM(c.d,y*12)}if(k=='sc')c._m=1;sicWdraw()}
+const sicWvi=()=>{SW.vi.push({id:aId(),d:TODAY,esito:'Idoneo',sc:sicAddM(TODAY,12),note:''});sicWdraw()};
+const sicWviSet=(i,k,v)=>{SW.vi[i][k]=v;if(k=='d'&&v)SW.vi[i].sc=sicAddM(v,12);sicWdraw()};
+function sicSaveW(){if(lv('sic')<2)return toast('Non hai il permesso di modificare la sezione Sicurezza.');
+  const v=k=>$('#sw_'+k).value;SW.n=v('n').trim();if(!SW.n)return toast('Scrivi il nome del lavoratore.');
+  Object.assign(SW,{mans:v('m').trim(),cf:v('cf').trim().toUpperCase(),on:+v('on')?1:0,note:v('note').trim()});
+  SW.cr.forEach(c=>delete c._m);SW.cr=SW.cr.filter(c=>c.t);
+  D.sw=D.sw||[];let r=SW.id?D.sw.find(x=>x.id==SW.id):null;if(!r){r={id:aId()};D.sw.push(r);addLog('Sicurezza: nuovo lavoratore '+SW.n)}
+  Object.assign(r,SW,{id:r.id});save();$('#dlg').close();render();
+}
+function sicDelW(id){const w=D.sw.find(x=>x.id==id);if(!w)return;askConfirm('Eliminare «'+w.n+'» e tutti i suoi corsi e visite? Se non lavora più qui è meglio impostarlo «non più in organico».',()=>{D.sw=D.sw.filter(x=>x.id!=id);(D.scs||[]).forEach(c=>c.lav=(c.lav||[]).filter(x=>x!=id));addLog('Sicurezza: eliminato lavoratore '+w.n);save();$('#dlg').close();render()})}
+// ---------- squadre di emergenza
+function sicEmerg(){
+  const need={'Addetto primo soccorso':'Addetto primo soccorso','Addetto antincendio / emergenze':'Addetto antincendio','Preposto':'Preposto','Dirigente':'Dirigente','RLS':'RLS (aggiornamento)'};
+  const blocks=SIC_RUOLI.map(r=>{const ws=sicWk().filter(w=>(w.ro||[]).some(x=>x.r==r));
+    const rows=ws.map(w=>{const ct=need[r],c=ct?sicLatest(w).find(x=>x.t==ct):null;return `<tr class="row" onclick="goView('swk');sicWopen(${w.id})"><td><b>${esc(w.n)}</b></td><td>${esc(w.mans||'')}</td><td>${dt((w.ro.find(x=>x.r==r)||{}).from)}</td><td>${ct?(c?esc(ct)+' · '+(c.sc?'scade '+dt(c.sc):'senza scadenza'):'<span class="neg">corso non registrato</span>'):'—'}</td><td>${ct?(c?sicTag(c.sc):'<span class="tag late">manca</span>'):''}</td></tr>`}).join('');
+    return `<div style="margin-bottom:14px"><h3 style="margin:0 0 4px">${esc(r)} <span class="mut" style="font-weight:400;font-size:13px">· ${ws.length?ws.length+(ws.length==1?' nominato':' nominati'):'<span class="neg">nessuno nominato</span>'}</span></h3>${ws.length?`<div class="tw"><table><thead><tr><th>Nome</th><th>Mansione</th><th>Nominato dal</th><th>Corso collegato</th><th>Stato</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}</div>`}).join('');
+  const cfg=sicCfg();
+  return `<div class="mut" style="margin:0 0 10px">I ruoli si assegnano nella scheda di ciascun lavoratore. Qui vedi chi copre ogni ruolo e se il corso collegato è in regola.</div>
+  <div class="tw" style="padding:10px 14px;margin-bottom:14px"><b>Figure esterne e dati aziendali</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 18px;margin-top:6px">${[['Datore di lavoro',cfg.dl],['RSPP',cfg.rspp],['RLS',cfg.rls],['Medico competente',cfg.mc],['Ospedale / pronto soccorso più vicino',cfg.osp]].map(([k,v])=>`<div><span class="mut">${k}</span><br><b>${esc(v||'— da inserire')}</b></div>`).join('')}</div><div style="margin-top:6px"><button class="b" onclick="goView('scfg')">Modifica dati sicurezza aziendale</button></div></div>${blocks}`;
+}
+// ---------- macchine e attrezzature
+function sicMach(){
+  const q=SICQ.smq.toLowerCase(),l=(D.smc||[]).filter(m=>!q||(m.n+' '+(m.tipo||'')+' '+(m.mat||'')+' '+(m.marca||'')).toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n));
+  return `<div class="tools"><input placeholder="Cerca macchina o matricola" value="${esc(SICQ.smq)}" oninput="SICQ.smq=this.value;render()" style="flex:1;min-width:200px"><button class="b pri" onclick="sicMopen(0)">+ Nuova macchina</button></div>
+  <div class="tw"><table><thead><tr><th>Macchina / attrezzatura</th><th>Tipo</th><th>Matricola</th><th>Operatori autorizzati</th><th>Prossima verifica</th><th>Stato</th></tr></thead><tbody>${l.map(m=>{const last={};(m.ver||[]).forEach(x=>{if(!x.t)return;const p=last[x.t];if(!p||(x.d||'')>(p.d||''))last[x.t]=x});const nx=Object.values(last).filter(x=>x.sc).sort((a,b)=>a.sc.localeCompare(b.sc))[0];
+   return `<tr class="row" onclick="sicMopen(${m.id})" ${m.on===0?'style="opacity:.55"':''}><td><b>${esc(m.n)}</b><br><small class="mut">${esc([m.marca,m.anno].filter(Boolean).join(' · '))}</small></td><td>${esc(m.tipo||'')}</td><td>${esc(m.mat||'')}</td><td>${(m.ass||[]).map(wName).map(esc).join(', ')||'<span class="mut">—</span>'}</td><td>${nx?esc(nx.t)+'<br><small>'+dt(nx.sc)+'</small>':'<span class="mut">—</span>'}</td><td>${nx?sicTag(nx.sc):'<span class="mut">nessuna verifica</span>'}</td></tr>`}).join('')||'<tr><td colspan="6" class="empty">Nessuna macchina registrata.</td></tr>'}</tbody></table></div>`;
+}
+function sicMopen(id){
+  const o=id&&(D.smc||[]).find(x=>x.id==id);
+  SM=o?JSON.parse(JSON.stringify(o)):{id:0,n:'',tipo:'',marca:'',mat:'',anno:'',ce:1,ubic:'',ass:[],ver:[],on:1,note:''};
+  const d=$('#dlg');d.oninput=null;d.onchange=null;d.classList.add('wide');
+  d.innerHTML=`<div class="dh"><h2>${id?esc(SM.n):'Nuova macchina o attrezzatura'}</h2></div><div class="db">
+   ${F('sm_n','Descrizione',SM.n)}${F('sm_t','Tipo (es. saldatrice, sega a nastro, PLE)',SM.tipo)}${F('sm_ma','Marca e modello',SM.marca)}${F('sm_mt','Matricola',SM.mat)}${F('sm_a','Anno di costruzione',SM.anno)}${S('sm_ce','Marcatura CE / dichiarazione di conformità',[{v:1,t:'Presente'},{v:0,t:'Non presente / da verificare'}],SM.ce===0?0:1)}${F('sm_u','Dove si trova',SM.ubic)}${S('sm_on','In uso',[{v:1,t:'Sì'},{v:0,t:'No (dismessa)'}],SM.on===0?0:1)}
+   <div class="full"><b>Operatori autorizzati all’uso</b><div id="sm_ass" style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0"></div></div>
+   <div class="full"><b>Manutenzioni e verifiche</b><div id="sm_ver"></div><button class="b" type="button" onclick="sicMver()">+ Aggiungi verifica / manutenzione</button></div>
+   <label class="full">Note<textarea id="sm_note" rows="2">${esc(SM.note||'')}</textarea></label>
+  </div><div class="df">${id?`<button class="b dng l" onclick="sicDelM(${id})">Elimina</button>`:''}<button class="b" onclick="$('#dlg').close()">Chiudi</button><button class="b pri" onclick="sicSaveM()">Salva</button></div>`;
+  sicMdraw();if(!d.open)d.showModal();
+}
+const SIC_VT=['Manutenzione periodica','Verifica periodica (INAIL / ASL / ente abilitato)','Controllo funi e catene','Controllo estintore','Verifica impianto di terra','Taratura / controllo strumenti'];
+function sicMdraw(){
+  $('#sm_ass').innerHTML=sicWk().map(w=>`<label style="display:flex;gap:6px;align-items:center;flex-direction:row;white-space:nowrap"><input type="checkbox" style="width:auto" ${SM.ass.includes(w.id)?'checked':''} onchange="sicMass(${w.id},this.checked)"> ${esc(w.n)}</label>`).join('')||'<span class="mut">Inserisci prima i lavoratori.</span>';
+  $('#sm_ver').innerHTML=SM.ver.length?`<div class="tw"><table style="min-width:640px"><thead><tr><th>Tipo</th><th>Ultima eseguita</th><th>Ogni (mesi)</th><th>Scadenza</th><th>Note</th><th></th><th></th></tr></thead><tbody>${SM.ver.map((v,i)=>`<tr><td><input list="sm_vl" value="${esc(v.t||'')}" onchange="sicMverSet(${i},'t',this.value)"></td><td><input type="date" value="${esc(v.d||'')}" onchange="sicMverSet(${i},'d',this.value)"></td><td><input type="number" min="0" style="width:70px" value="${esc(v.per||'')}" onchange="sicMverSet(${i},'per',this.value)"></td><td><input type="date" value="${esc(v.sc||'')}" onchange="sicMverSet(${i},'sc',this.value)"></td><td><input value="${esc(v.note||'')}" onchange="sicMverSet(${i},'note',this.value)"></td><td>${sicTag(v.sc)}</td><td><button class="b" type="button" onclick="SM.ver.splice(${i},1);sicMdraw()">×</button></td></tr>`).join('')}</tbody></table></div><datalist id="sm_vl">${SIC_VT.map(t=>`<option>${t}`).join('')}</datalist>`:'<div class="mut" style="margin:4px 0">Nessuna verifica registrata.</div>';
+}
+const sicMass=(id,on)=>{SM.ass=SM.ass.filter(x=>x!=id);if(on)SM.ass.push(id)};
+const sicMver=()=>{SM.ver.push({id:aId(),t:'',d:TODAY,per:12,sc:sicAddM(TODAY,12),note:''});sicMdraw()};
+function sicMverSet(i,k,v){const x=SM.ver[i];x[k]=v;if((k=='d'||k=='per')&&x.d&&+x.per>0&&!x._m)x.sc=sicAddM(x.d,+x.per);if(k=='sc')x._m=1;sicMdraw()}
+function sicSaveM(){if(lv('sic')<2)return toast('Non hai il permesso di modificare la sezione Sicurezza.');
+  const v=k=>$('#sm_'+k).value;SM.n=v('n').trim();if(!SM.n)return toast('Scrivi la descrizione della macchina.');
+  Object.assign(SM,{tipo:v('t').trim(),marca:v('ma').trim(),mat:v('mt').trim(),anno:v('a').trim(),ce:+v('ce')?1:0,ubic:v('u').trim(),on:+v('on')?1:0,note:v('note').trim()});
+  SM.ver.forEach(x=>delete x._m);SM.ver=SM.ver.filter(x=>x.t);
+  D.smc=D.smc||[];let r=SM.id?D.smc.find(x=>x.id==SM.id):null;if(!r){r={id:aId()};D.smc.push(r);addLog('Sicurezza: nuova macchina '+SM.n)}
+  Object.assign(r,SM,{id:r.id});save();$('#dlg').close();render();
+}
+function sicDelM(id){const m=D.smc.find(x=>x.id==id);if(!m)return;askConfirm('Eliminare la macchina «'+m.n+'»?',()=>{D.smc=D.smc.filter(x=>x.id!=id);(D.scs||[]).forEach(c=>c.mac=(c.mac||[]).filter(x=>x!=id));addLog('Sicurezza: eliminata macchina '+m.n);save();$('#dlg').close();render()})}
+// ---------- impostazioni sicurezza
+function sicSettings(){
+  const c=sicCfg(),ro=lv('sic')<2;
+  return `<div class="tw" style="padding:14px 16px;margin-bottom:14px"><h3 style="margin:0 0 4px">Dati aziendali per i documenti di sicurezza</h3><div class="mut" style="margin-bottom:8px">Vengono inseriti automaticamente nel POS e negli altri documenti. I dati dell’azienda (ragione sociale, partita IVA…) si prendono dalle Impostazioni.</div>
+  <div class="db" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">${[['dl','Datore di lavoro'],['rspp','RSPP (responsabile servizio prevenzione)'],['rls','RLS (rappresentante dei lavoratori)'],['mc','Medico competente'],['asl','ASL di riferimento'],['inail','Posizione INAIL'],['ccnl','Contratto collettivo applicato'],['org','Organico medio annuo'],['osp','Ospedale / pronto soccorso più vicino'],['dvr','Data ultimo aggiornamento DVR']].map(([k,l])=>F('sc_'+k,l,c[k]||'',k=='dvr'?'date':'text')).join('')}</div>
+  ${ro?'':`<div style="margin-top:10px"><button class="b pri" onclick="sicSaveCfg()">Salva dati</button></div>`}</div>
+  <div class="tw" style="padding:14px 16px;margin-bottom:14px"><h3 style="margin:0 0 4px">Catalogo corsi e validità</h3><div class="mut" style="margin-bottom:8px">Anni di validità usati per calcolare la scadenza (0 = senza scadenza). I valori sono indicativi: verificali con il tuo RSPP o con l’accordo Stato-Regioni.</div>
+  <div class="tw"><table style="min-width:420px"><thead><tr><th>Corso</th><th style="width:110px">Validità (anni)</th><th></th></tr></thead><tbody>${c.cat.map((x,i)=>`<tr><td><input value="${esc(x.t)}" ${ro?'disabled':''} onchange="sicCatSet(${i},'t',this.value)"></td><td><input type="number" min="0" step="0.5" value="${x.y}" ${ro?'disabled':''} onchange="sicCatSet(${i},'y',this.value)"></td><td>${ro?'':`<button class="b" onclick="sicCatDel(${i})">×</button>`}</td></tr>`).join('')}</tbody></table></div>${ro?'':`<button class="b" style="margin-top:6px" onclick="sicCatAdd()">+ Aggiungi corso</button>`}</div>
+  <div class="tw" style="padding:14px 16px;margin-bottom:14px"><h3 style="margin:0 0 4px">DPI e lavorazioni modello</h3><div class="mut" style="margin-bottom:8px">Una voce per riga. Le lavorazioni sono nel formato «Lavorazione | Rischi | Misure di prevenzione». Si propongono quando crei il POS di un cantiere.</div>
+  <div class="db" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px"><label>DPI<textarea id="sc_dpi" rows="8" ${ro?'disabled':''}>${esc(c.dpi.join('\n'))}</textarea></label><label>Lavorazioni<textarea id="sc_lav" rows="8" ${ro?'disabled':''}>${esc(c.lav.map(x=>[x.n,x.r,x.m].join(' | ')).join('\n'))}</textarea></label></div>${ro?'':`<div style="margin-top:10px"><button class="b pri" onclick="sicSaveCfg()">Salva</button></div>`}</div>`;
+}
+function sicCfgW(){const c=sicCfg();if(!D.scf.length)D.scf.push(c);return c}
+function sicSaveCfg(){if(lv('sic')<2)return toast('Non hai il permesso di modificare la sezione Sicurezza.');
+  const c=sicCfgW();['dl','rspp','rls','mc','asl','inail','ccnl','org','osp','dvr'].forEach(k=>{const e=$('#sc_'+k);if(e)c[k]=e.value.trim()});
+  const dp=$('#sc_dpi'),lv_=$('#sc_lav');if(dp)c.dpi=dp.value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(lv_)c.lav=lv_.value.split('\n').map(x=>x.split('|').map(y=>y.trim())).filter(a=>a[0]).map(a=>({n:a[0],r:a[1]||'',m:a[2]||''}));
+  addLog('Sicurezza: dati aziendali aggiornati');save();toast('Dati salvati.');
+}
+function sicCatSet(i,k,v){if(lv('sic')<2)return;const c=sicCfgW();c.cat[i][k]=k=='y'?Math.max(0,+v||0):v.trim();save()}
+function sicCatAdd(){if(lv('sic')<2)return;const c=sicCfgW();c.cat.push({t:'Nuovo corso',y:5});save();render()}
+function sicCatDel(i){if(lv('sic')<2)return;const c=sicCfgW();c.cat.splice(i,1);save();render()}
+
+// ---------- cantieri e documenti di sicurezza
+const sicBl=v=>(v&&String(v).trim())||'________________';
+const sicCn=c=>c.client?((D.cl.find(x=>x.id==c.client)||{}).n||''):(c.cname||'');
+function sicSnum(){const y=new Date().getFullYear(),re=new RegExp('^CAN-'+y+'-(\\d+)$');return 'CAN-'+y+'-'+String(Math.max(0,...(D.scs||[]).map(r=>{const m=re.exec(r.num||'');return m?+m[1]:0}))+1).padStart(3,'0')}
+function sicSites(){
+  const q=SICQ.scq.toLowerCase(),l=(D.scs||[]).filter(c=>!q||[c.num,c.t,c.addr,sicCn(c),c.com].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||b.num.localeCompare(a.num));
+  return `<div class="tools"><input placeholder="Cerca cantiere, cliente o indirizzo" value="${esc(SICQ.scq)}" oninput="SICQ.scq=this.value;render()" style="flex:1;min-width:200px"><button class="b pri" onclick="sicSopen(0)">+ Nuovo cantiere</button></div>
+  <div class="mut" style="margin:0 0 10px">Per ogni cantiere scegli lavoratori, macchine e lavorazioni e genera POS, fascicolo di idoneità, verbali e documenti liberi con i dati già compilati.</div>
+  <div class="tw"><table><thead><tr><th>Cantiere</th><th>Cliente e luogo</th><th>Committente</th><th class="n">Lavoratori</th><th>Documenti</th><th>Stato</th></tr></thead><tbody>${l.map(c=>`<tr class="row" onclick="sicSopen(${c.id})"><td><b>${esc(c.num)}</b><br><small class="mut">${dt(c.date)}</small></td><td>${esc(sicCn(c))}<br><small class="mut">${esc([c.t,c.addr].filter(Boolean).join(' - '))}</small></td><td>${esc(c.com||'')}</td><td class="n">${(c.lav||[]).length||''}</td><td>${[...new Set((c.docs||[]).map(d=>d.k))].map(k=>`<span class="tag">${esc(k)}</span>`).join(' ')||'<span class="mut">—</span>'}</td><td>${esc(c.st||'Aperto')}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nessun cantiere. Creane uno per preparare il POS e gli altri documenti.</td></tr>'}</tbody></table></div>`;
+}
+function sicSopen(id,tab){
+  const o=id&&(D.scs||[]).find(x=>x.id==id);
+  SC=o?JSON.parse(JSON.stringify(o)):{id:0,num:sicSnum(),date:TODAY,st:'Aperto',client:0,cname:'',t:'',addr:'',job:0,com:'',rl:'',csp:'',cse:'',start:'',end:'',lav:[],mac:[],lvz:[],lvx:'',dpi:sicCfg().dpi.slice(0,6),note:'',docs:[]};
+  const d=$('#dlg');d.oninput=null;d.onchange=null;d.classList.add('wide');
+  const cf=sicCfg();
+  d.innerHTML=`<div class="dh"><h2>${id?'Cantiere '+esc(SC.num):'Nuovo cantiere'}</h2></div><div class="db">
+   ${F('sc_num','N. cantiere',SC.num)}${F('sc_date','Data',SC.date,'date')}${S('sc_cl','Cliente',[{v:0,t:'— scrivi il nome a mano —'},...D.cl.map(c=>({v:c.id,t:c.n}))],SC.client||0).replace('<select ','<select onchange="$(\'#sc_cnw\').style.display=+this.value?\'none\':\'\'" ')}${S('sc_st','Stato',['Aperto','Chiuso'],SC.st||'Aperto')}
+   <label class="full" id="sc_cnw" style="${SC.client?'display:none':''}">Nome cliente (scritto a mano)<input id="sc_cn" value="${esc(SC.cname||'')}"></label>
+   ${F('sc_t','Nome del cantiere / lavoro',SC.t,'text','class="full"')}${F('sc_addr','Indirizzo del cantiere',SC.addr,'text','class="full"')}
+   ${S('sc_job','Commessa collegata',[{v:0,t:'— nessuna —'},...D.jobs.map(j=>({v:j.id,t:j.code+' · '+(j.desc||'')}))],SC.job||0)}${F('sc_com','Committente',SC.com)}${F('sc_rl','Responsabile dei lavori',SC.rl)}${F('sc_csp','Coordinatore sicurezza progettazione (CSP)',SC.csp)}${F('sc_cse','Coordinatore sicurezza esecuzione (CSE)',SC.cse)}${F('sc_start','Inizio lavori',SC.start,'date')}${F('sc_end','Fine prevista',SC.end,'date')}
+   <div class="full"><b>Lavoratori in cantiere</b><div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0">${sicWk().map(w=>`<label style="display:flex;gap:6px;align-items:center;flex-direction:row;white-space:nowrap"><input type="checkbox" style="width:auto" ${SC.lav.includes(w.id)?'checked':''} onchange="sicSpick('lav',${w.id},this.checked)"> ${esc(w.n)} ${sicWState(w)=='scaduto'?'<span class="tag late">scadenze</span>':''}</label>`).join('')||'<span class="mut">Nessun lavoratore: aggiungili in «Lavoratori e corsi».</span>'}</div></div>
+   <div class="full"><b>Macchine e attrezzature</b><div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0">${(D.smc||[]).filter(m=>m.on!==0).map(m=>`<label style="display:flex;gap:6px;align-items:center;flex-direction:row;white-space:nowrap"><input type="checkbox" style="width:auto" ${SC.mac.includes(m.id)?'checked':''} onchange="sicSpick('mac',${m.id},this.checked)"> ${esc(m.n)}</label>`).join('')||'<span class="mut">Nessuna macchina registrata.</span>'}</div></div>
+   <div class="full"><b>Lavorazioni previste</b><div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0">${cf.lav.map(x=>`<label style="display:flex;gap:6px;align-items:center;flex-direction:row;white-space:nowrap"><input type="checkbox" style="width:auto" ${SC.lvz.includes(x.n)?'checked':''} onchange="sicSpick('lvz','${x.n.replace(/'/g,"\\'")}',this.checked)"> ${esc(x.n)}</label>`).join('')}</div><label>Altre lavorazioni (una per riga: Lavorazione | Rischi | Misure)<textarea id="sc_lvx" rows="2">${esc(SC.lvx||'')}</textarea></label></div>
+   <div class="full"><b>DPI previsti</b><div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0">${cf.dpi.map(x=>`<label style="display:flex;gap:6px;align-items:center;flex-direction:row;white-space:nowrap"><input type="checkbox" style="width:auto" ${SC.dpi.includes(x)?'checked':''} onchange="sicSpick('dpi','${x.replace(/'/g,"\\'")}',this.checked)"> ${esc(x)}</label>`).join('')}</div></div>
+   <label class="full">Note<textarea id="sc_note" rows="2">${esc(SC.note||'')}</textarea></label>
+   <div class="full" id="sc_docs"></div>
+  </div><div class="df">${id?`<button class="b dng l" onclick="sicDelS(${id})">Elimina</button>`:''}<button class="b" onclick="$('#dlg').close()">Chiudi</button><button class="b pri" onclick="sicSaveS(0)">Salva</button>${id?'':`<button class="b pri" onclick="sicSaveS(1)">Salva e crea documenti</button>`}</div>`;
+  sicSdocs();if(!d.open)d.showModal();
+}
+function sicSpick(k,v,on){SC[k]=(SC[k]||[]).filter(x=>x!=v);if(on)SC[k].push(v)}
+function sicSdocs(){
+  const box=$('#sc_docs');if(!box)return;
+  if(!SC.id){box.innerHTML='<div class="mut"><b>Documenti</b> · salva il cantiere per creare POS, fascicolo e verbali.</div>';return}
+  box.innerHTML=`<b>Documenti di sicurezza</b><div class="tw" style="margin:6px 0"><table style="min-width:520px"><thead><tr><th>Documento</th><th>Creato il</th><th></th></tr></thead><tbody>${(SC.docs||[]).map(x=>`<tr><td><b>${esc(x.t)}</b><br><small class="mut">${esc((SIC_DOCS.find(d=>d[0]==x.k)||[0,x.k])[1])}</small></td><td>${dt(x.date)}</td><td style="white-space:nowrap"><button class="b" onclick="sicDocOpen(${x.id})">Apri / modifica</button> <button class="b" onclick="sicDocPdf(${x.id})">PDF</button> <button class="b dng" onclick="sicDocDel(${x.id})">×</button></td></tr>`).join('')||'<tr><td colspan="3" class="empty">Nessun documento ancora.</td></tr>'}</tbody></table></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="sc_dk">${SIC_DOCS.map(d=>`<option value="${d[0]}">${d[1]}</option>`).join('')}</select><button class="b pri" onclick="sicDocNew()">+ Crea documento</button></div>`;
+}
+function sicSread(){
+  const v=k=>$('#sc_'+k).value;
+  Object.assign(SC,{num:v('num').trim()||SC.num,date:v('date')||TODAY,client:+v('cl')||0,cname:+v('cl')?'':v('cn').trim(),st:v('st'),t:v('t').trim(),addr:v('addr').trim(),job:+v('job')||0,com:v('com').trim(),rl:v('rl').trim(),csp:v('csp').trim(),cse:v('cse').trim(),start:v('start'),end:v('end'),lvx:v('lvx').trim(),note:v('note').trim()});
+}
+function sicSstore(){if(lv('sic')<2)return toast('Non hai il permesso di modificare la sezione Sicurezza.');D.scs=D.scs||[];let r=SC.id?D.scs.find(x=>x.id==SC.id):null;if(!r){r={id:aId()};D.scs.push(r);addLog('Sicurezza: nuovo cantiere '+SC.num)}Object.assign(r,SC,{id:r.id});SC.id=r.id;save()}
+function sicSaveS(more){
+  sicSread();if(!SC.t&&!SC.addr)return toast('Scrivi il nome o l’indirizzo del cantiere.');
+  sicSstore();if(more){sicSopen(SC.id);setTimeout(()=>{const b=$('#sc_docs');if(b)b.scrollIntoView()},50);return}
+  $('#dlg').close();render();
+}
+function sicDelS(id){const c=D.scs.find(x=>x.id==id);if(!c)return;askConfirm('Eliminare il cantiere '+c.num+' e i suoi documenti?',()=>{D.scs=D.scs.filter(x=>x.id!=id);addLog('Sicurezza: eliminato cantiere '+c.num);save();$('#dlg').close();render()})}
+// ---------- modelli dei documenti
+const sicRowT=(...a)=>'| '+a.map(x=>String(x??'').replace(/\|/g,'/').replace(/\n/g,' ')).join(' | ')+' |';
+const sicHdT=(...a)=>'|'+sicRowT(...a);
+function sicWStatus(w){
+  const cr=sicLatest(w),bad=cr.filter(c=>sicSt(c.sc)=='scaduto'),soon=cr.filter(c=>sicSt(c.sc)=='in scadenza');
+  const f=!cr.length?'nessun corso registrato':bad.length?'SCADUTI: '+bad.map(c=>c.t).join(', '):soon.length?'in scadenza: '+soon.map(c=>c.t).join(', '):'in regola ('+cr.length+' corsi)';
+  const v=sicLastVisit(w),i=!v?'non registrata':sicSt(v.sc)=='scaduto'?'SCADUTA il '+dt(v.sc):(v.esito||'Idoneo')+(v.sc?' fino al '+dt(v.sc):'');
+  return [f,i];
+}
+function sicTpl(k,c){
+  const co=coInfo(),C=CO(),cf=sicCfg(),cli=sicCn(c),ws=(c.lav||[]).map(id=>(D.sw||[]).find(w=>w.id==id)).filter(Boolean),ms=(c.mac||[]).map(id=>(D.smc||[]).find(m=>m.id==id)).filter(Boolean);
+  const names=r=>{const a=ws.filter(w=>(w.ro||[]).some(x=>x.r==r)).map(w=>w.n);return a.length?a.join(', '):'—'};
+  const L=[];const P=(...a)=>a.forEach(x=>L.push(x));
+  const ident=()=>[sicRowT('Ragione sociale',sicBl(co.name)),sicRowT('Sede legale',sicBl(co.addr)),sicRowT('Partita IVA / Codice fiscale',sicBl(co.fisc.replace(/P\.IVA |C\.F\. /g,''))),sicRowT('Telefono / email / PEC',sicBl(co.cont)),sicRowT('Posizione INAIL',sicBl(cf.inail)),sicRowT('Contratto applicato',sicBl(cf.ccnl)),sicRowT('Datore di lavoro',sicBl(cf.dl)),sicRowT('RSPP',sicBl(cf.rspp)),sicRowT('RLS',sicBl(cf.rls)),sicRowT('Medico competente',sicBl(cf.mc))];
+  const site=()=>[sicRowT('Cantiere',sicBl(c.t)),sicRowT('Indirizzo',sicBl(c.addr)),sicRowT('Committente',sicBl(c.com||cli)),sicRowT('Cliente',sicBl(cli)),sicRowT('Responsabile dei lavori',sicBl(c.rl)),sicRowT('CSP',sicBl(c.csp)),sicRowT('CSE',sicBl(c.cse)),sicRowT('Inizio lavori',c.start?dt(c.start):sicBl('')),sicRowT('Fine prevista',c.end?dt(c.end):sicBl(''))];
+  const noteEnd='Documento predisposto con il gestionale a partire dai dati inseriti: va controllato, completato e firmato dal datore di lavoro e dal RSPP prima dell’uso.';
+  if(k=='POS'){
+    P('# Premessa','Il presente Piano Operativo di Sicurezza (POS) è redatto ai sensi del D.Lgs. 81/2008 (art. 96 e Allegato XV) dall’impresa esecutrice per il cantiere indicato e riguarda le lavorazioni di propria competenza.','',
+      '# 1. Dati identificativi dell’impresa esecutrice',...ident(),'',
+      '# 2. Dati del cantiere',...site(),'',
+      '# 3. Lavoratori impiegati in cantiere',sicHdT('Nome','Mansione','Formazione','Idoneità sanitaria'),...ws.map(w=>{const s=sicWStatus(w);return sicRowT(w.n,w.mans||'',s[0],s[1])}));
+    if(!ws.length)P(sicRowT('(nessun lavoratore selezionato)','','',''));
+    P('','# 4. Organizzazione delle emergenze',sicRowT('Addetti al primo soccorso',names('Addetto primo soccorso')),sicRowT('Addetti antincendio ed evacuazione',names('Addetto antincendio / emergenze')),sicRowT('Preposto in cantiere',names('Preposto')),sicRowT('Ospedale / pronto soccorso più vicino',sicBl(cf.osp)),sicRowT('Numeri di emergenza','112 numero unico emergenze · 115 Vigili del fuoco · 118 emergenza sanitaria'),'',
+      '# 5. Lavorazioni, rischi e misure di prevenzione',sicHdT('Lavorazione','Rischi principali','Misure di prevenzione e protezione'));
+    const lav=cf.lav.filter(x=>(c.lvz||[]).includes(x.n)).map(x=>[x.n,x.r,x.m]);
+    (c.lvx||'').split('\n').map(x=>x.split('|').map(y=>y.trim())).filter(a=>a[0]).forEach(a=>lav.push([a[0],a[1]||'',a[2]||'']));
+    lav.forEach(a=>P(sicRowT(...a)));if(!lav.length)P(sicRowT('(nessuna lavorazione selezionata)','',''));
+    P('','# 6. Macchine e attrezzature utilizzate',sicHdT('Macchina / attrezzatura','Matricola','Prossima verifica','Operatori autorizzati'));
+    ms.forEach(m=>{const nx=(m.ver||[]).filter(x=>x.sc).sort((a,b)=>a.sc.localeCompare(b.sc))[0];P(sicRowT(m.n+(m.marca?' ('+m.marca+')':''),m.mat||'',nx?nx.t+' - '+dt(nx.sc)+(sicSt(nx.sc)=='scaduto'?' SCADUTA':''):'—',(m.ass||[]).map(wName).join(', ')||'—'))});
+    if(!ms.length)P(sicRowT('(nessuna macchina selezionata)','','',''));
+    P('','# 7. Dispositivi di protezione individuale (DPI)',...(c.dpi||[]).map(x=>'- '+x),'',
+      '# 8. Sostanze e preparati pericolosi','Le schede di dati di sicurezza dei prodotti utilizzati sono a disposizione in cantiere. I prodotti sono conservati nei contenitori originali e usati secondo le indicazioni delle schede.','',
+      '# 9. Rumore, vibrazioni e movimentazione dei carichi','Le valutazioni specifiche sono contenute nel Documento di Valutazione dei Rischi dell’impresa'+(cf.dvr?' (ultimo aggiornamento '+dt(cf.dvr)+')':'')+'. Per i carichi si usano ausili meccanici e si rispettano i limiti di movimentazione manuale.','',
+      '# 10. Coordinamento e interferenze','- L’impresa partecipa alle riunioni di coordinamento indette dal CSE e ne rispetta le disposizioni.','- Le lavorazioni interferenti con altre imprese vengono concordate prima dell’inizio con il preposto e il CSE.','- L’area di lavoro è delimitata e segnalata; ogni modifica rilevante dei lavori viene comunicata al CSE.','',
+      '# 11. Documentazione presente in cantiere','- Documento di valutazione dei rischi (o autocertificazione)','- Attestati di formazione e idoneità sanitarie dei lavoratori','- Libretti d’uso, manutenzione e verifiche delle macchine','- Schede di sicurezza dei prodotti','- DURC in corso di validità','','# Firme',sicHdT('Datore di lavoro','RSPP','RLS','Per presa visione (CSE)'),sicRowT(sicBl(cf.dl),sicBl(cf.rspp),sicBl(cf.rls),sicBl(c.cse)),sicRowT('Firma:','Firma:','Firma:','Firma:'),'',noteEnd);
+  }else if(k=='FASC'){
+    const ok=ws.filter(w=>sicWState(w)!='scaduto'&&sicLatest(w).length&&sicLastVisit(w)).length,mbad=ms.filter(m=>(m.ver||[]).some(x=>sicSt(x.sc)=='scaduto')).length;
+    P('# Fascicolo di idoneità tecnico-professionale','Documenti dell’impresa esecutrice per la verifica dell’idoneità tecnico-professionale (art. 90 e Allegato XVII del D.Lgs. 81/2008).','','# Impresa',...ident().slice(0,2),'','# Cantiere',...site().slice(0,4),'',
+      '# Elenco documenti',sicHdT('Documento','Riferimento / situazione','Presente'),
+      sicRowT('Iscrizione alla Camera di Commercio (visura)',co.fisc||'da allegare','Da verificare'),
+      sicRowT('Documento di valutazione dei rischi (DVR)',cf.dvr?'aggiornato al '+dt(cf.dvr):'data da indicare','Da verificare'),
+      sicRowT('Nomina del RSPP',sicBl(cf.rspp),cf.rspp?'Sì':'No'),
+      sicRowT('Nomina del medico competente',sicBl(cf.mc),cf.mc?'Sì':'No'),
+      sicRowT('Nomina addetti primo soccorso e antincendio',names('Addetto primo soccorso')+' / '+names('Addetto antincendio / emergenze'),'Da verificare'),
+      sicRowT('Elenco dei lavoratori e idoneità sanitarie',ws.length+' lavoratori, '+ok+' con corsi e visita in regola',ws.length&&ok==ws.length?'Sì':'Da verificare'),
+      sicRowT('Attestati di formazione dei lavoratori',ws.length?ws.filter(w=>sicLatest(w).length&&sicWState(w)!='scaduto').length+' su '+ws.length+' in regola':'—','Da verificare'),
+      sicRowT('Elenco macchine e attrezzature con libretti e verifiche',ms.length+' macchine'+(mbad?', '+mbad+' con verifiche scadute':''),ms.length&&!mbad?'Sì':'Da verificare'),
+      sicRowT('Elenco dei DPI forniti ai lavoratori',(c.dpi||[]).length+' tipi di DPI previsti','Da verificare'),
+      sicRowT('DURC in corso di validità','da allegare','Da verificare'),
+      sicRowT('Dichiarazione dell’organico medio annuo e del contratto applicato',[cf.org?'organico '+cf.org:'',cf.ccnl].filter(Boolean).join(' · ')||'da compilare','Da verificare'),
+      sicRowT('Dichiarazione di assenza di provvedimenti di sospensione o interdittivi','da firmare','Da verificare'),'',
+      '# Firma',sicRowT('Data e luogo',sicBl('')),sicRowT('Il datore di lavoro',sicBl(cf.dl)),sicRowT('Firma',''),'',noteEnd);
+  }else if(k=='VDPI'){
+    P('# Verbale di consegna dei dispositivi di protezione individuale','Ai sensi dell’art. 77 del D.Lgs. 81/2008 si dichiara la consegna dei DPI ai lavoratori indicati, con informazione sul corretto uso e sulla manutenzione.','','# Dati',...site().slice(0,3),sicRowT('Data di consegna',dt(TODAY)),'','# DPI consegnati',sicHdT('Lavoratore','DPI consegnati','Firma per ricevuta'),...ws.map(w=>sicRowT(w.n,(c.dpi||[]).join(', '),'')),...(ws.length?[]:[sicRowT('','','')]),'','Il datore di lavoro / preposto: '+sicBl(cf.dl)+'        Firma: ________________');
+  }else if(k=='VRIU'){
+    P('# Verbale di riunione di coordinamento','# Dati della riunione',...site().slice(0,3),sicRowT('Data e ora',sicBl('')),sicRowT('Luogo',sicBl('')),'','# Partecipanti',sicHdT('Nome e cognome','Impresa / ruolo','Firma'),...ws.map(w=>sicRowT(w.n,(co.name||'')+' - '+(w.mans||''),'')),sicRowT('','',''),sicRowT('','',''),'','# Argomenti trattati','- ','- ','- ','','# Decisioni e azioni da intraprendere',sicHdT('Azione','Responsabile','Entro il'),sicRowT('','',''),sicRowT('','',''),'','Verbale redatto da: ________________        Firma: ________________');
+  }else if(k=='VFOR'){
+    P('# Verbale di formazione / informazione dei lavoratori','# Dati dell’incontro',sicRowT('Argomento',sicBl('')),sicRowT('Docente / relatore',sicBl(cf.rspp)),sicRowT('Data e durata',sicBl('')),sicRowT('Luogo',sicBl(c.addr)),'','# Partecipanti',sicHdT('Nome e cognome','Mansione','Firma'),...ws.map(w=>sicRowT(w.n,w.mans||'','')),sicRowT('','',''),'','Il docente: ________________        Il datore di lavoro: ________________');
+  }else if(k=='VING'){
+    P('# Verbale di ingresso in cantiere','L’impresa dichiara di aver preso visione delle condizioni del cantiere, delle misure di sicurezza e di essere stata informata sui rischi specifici dell’area.','','# Cantiere',...site(),'','# Personale che accede al cantiere',sicHdT('Nome','Mansione','Firma'),...ws.map(w=>sicRowT(w.n,w.mans||'','')),sicRowT('','',''),'','# Mezzi e attrezzature introdotti',sicHdT('Macchina','Matricola'),...ms.map(m=>sicRowT(m.n,m.mat||'')),sicRowT('',''),'',sicRowT('Data',dt(TODAY)),'Per l’impresa: '+sicBl(cf.dl)+'        Firma: ________________','Per il committente / CSE: ________________        Firma: ________________');
+  }else{
+    P('# '+(c.t||'Documento'),'',...site().slice(0,3),'','Scrivi qui il testo del documento.','','Data: '+dt(TODAY)+'        Firma: ________________');
+  }
+  return L.join('\n');
+}
+// ---------- editor documento
+function sicDocNew(){if(lv('sic')<2)return toast('Non hai il permesso di modificare la sezione Sicurezza.');
+  sicSread();sicSstore();const k=$('#sc_dk').value,t=(SIC_DOCS.find(d=>d[0]==k)||[0,k])[1];
+  const x={id:aId(),k,t:t+' - '+(SC.t||SC.addr||SC.num),date:TODAY,txt:sicTpl(k,SC)};
+  SC.docs=SC.docs||[];SC.docs.push(x);sicSstore();addLog('Sicurezza: creato '+t+' per '+SC.num);sicDocOpen(x.id);
+}
+function sicDocOpen(id){
+  SDOC=(SC.docs||[]).find(x=>x.id==id);if(!SDOC)return;
+  const d=$('#dlg');d.oninput=null;d.onchange=null;d.classList.add('wide');
+  d.innerHTML=`<div class="dh"><h2>${esc((SIC_DOCS.find(x=>x[0]==SDOC.k)||[0,SDOC.k])[1])}</h2><div class="mut">Modifica il testo. Righe «# Titolo» = titoli · «- voce» = elenchi · «| a | b |» = righe di tabella (la riga «||» in apertura è l’intestazione).</div></div><div class="db">
+   <label class="full">Titolo del documento<input id="sd_t" value="${esc(SDOC.t)}"></label>
+   <label class="full">Testo<textarea id="sd_x" rows="24" style="font:13px/1.45 Consolas,monospace;white-space:pre">${esc(SDOC.txt)}</textarea></label></div>
+  <div class="df"><button class="b" onclick="sicDocBack()">‹ Torna al cantiere</button><button class="b" onclick="sicDocRegen()">Rigenera dai dati</button><button class="b" onclick="sicDocSave(0)">Salva</button><button class="b pri" onclick="sicDocSave(1)">Salva e crea PDF</button></div>`;
+  if(!d.open)d.showModal();
+}
+function sicDocSave(pdf){if(lv('sic')<2)return toast('Non hai il permesso di modificare la sezione Sicurezza.');SDOC.t=$('#sd_t').value.trim()||SDOC.t;SDOC.txt=$('#sd_x').value;sicSstore();toast('Documento salvato.');if(pdf)sicDocPdf(SDOC.id)}
+function sicDocBack(){if($('#sd_x')){SDOC.t=$('#sd_t').value.trim()||SDOC.t;SDOC.txt=$('#sd_x').value;sicSstore()}sicSopen(SC.id)}
+function sicDocRegen(){askConfirm('Rigenerare il testo dai dati attuali? Le modifiche fatte a mano a questo documento andranno perse.',()=>{SDOC.txt=sicTpl(SDOC.k,SC);sicSstore();sicDocOpen(SDOC.id)})}
+function sicDocDel(id){const x=(SC.docs||[]).find(d=>d.id==id);if(!x)return;askConfirm('Eliminare il documento «'+x.t+'»?',()=>{SC.docs=SC.docs.filter(d=>d.id!=id);sicSstore();sicSopen(SC.id)})}
+// ---------- PDF del documento (testo con titoli, elenchi e tabelle)
+async function sicDocPdf(id){
+  const x=(SC.docs||[]).find(d=>d.id==id);if(!x||!pdfReady())return;
+  const doc=pdfDoc(x.t,'Cantiere '+SC.num+(SC.t?' · '+SC.t:'')+' · '+dt(x.date));
+  const PWm=doc.pw-28,H=doc.internal.pageSize.getHeight();
+  const room=h=>{if(doc.y+h>H-18){doc.addPage();doc.y=18}};
+  const lines=String(x.txt||'').split('\n');let i=0;
+  while(i<lines.length){
+    const l=lines[i];
+    if(/^\|/.test(l)){
+      const rows=[];let head=null;
+      while(i<lines.length&&/^\|/.test(lines[i])){const t=lines[i];const hd=/^\|\|/.test(t);const cells=t.replace(/^\|\|?/,'').replace(/\|\s*$/,'').split('|').map(c=>c.trim());if(hd)head=cells;else rows.push(cells);i++}
+      const n=Math.max(head?head.length:0,...rows.map(r=>r.length));
+      room(20);pdfTbl(doc,head,rows.map(r=>{const a=r.slice();while(a.length<n)a.push('');return a}),head?{}:{columnStyles:{0:{fontStyle:'bold',cellWidth:55}}});doc.y-=2;continue;
+    }
+    if(/^#\s/.test(l)){room(14);doc.y+=3;doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(0,0,0);doc.text(l.replace(/^#\s+/,''),14,doc.y);doc.y+=6;i++;continue}
+    if(/^-\s/.test(l)){const t=doc.splitTextToSize(l.replace(/^-\s*/,''),PWm-6);room(t.length*5+1);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(0,0,0);doc.text('•',16,doc.y);doc.text(t,21,doc.y);doc.y+=t.length*5+1;i++;continue}
+    if(!l.trim()){doc.y+=3;i++;continue}
+    const t=doc.splitTextToSize(l,PWm);room(t.length*5+1);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(0,0,0);doc.text(t,14,doc.y);doc.y+=t.length*5+1;i++;
+  }
+  await pdfSave(doc,x.t.replace(/[^\w]+/g,'_')+'_'+TODAY+'.pdf');
+}
+
 // ---- vista principale
 function accView(){
-  accEnsure();return view=='adash'?cAdash():view=='ril'?rilView_():view=='asc'?cAsc():view=='cdash'?cDash():view=='cinv'?cInv():view=='cscad'?cScadV():view=='cpn'?cPn():view=='cgio'?cGio():view=='cmas'?cMas():view=='cbil'?cBil():view=='cimp'?cImp():view=='chr'?cHr():view=='canf'?cAnf():view=='cces'?cCes():view=='csim'?cSim():cIva();
+  accEnsure();return view=='sdash'?sicDash():view=='swk'?sicWorkers():view=='sem'?sicEmerg():view=='smac'?sicMach():view=='scan'?sicSites():view=='scfg'?sicSettings():view=='adash'?cAdash():view=='ril'?rilView_():view=='asc'?cAsc():view=='cdash'?cDash():view=='cinv'?cInv():view=='cscad'?cScadV():view=='cpn'?cPn():view=='cgio'?cGio():view=='cmas'?cMas():view=='cbil'?cBil():view=='cimp'?cImp():view=='chr'?cHr():view=='canf'?cAnf():view=='cces'?cCes():view=='csim'?cSim():cIva();
 }
 function cDash(){
   const E_=D.inv.filter(i=>i.dir=='E'&&aSt(i)!='ok'),R_=D.inv.filter(i=>i.dir=='R'&&aSt(i)!='ok');
@@ -5996,7 +6334,7 @@ function cIva(){
   ${reg(c.V,'Registro vendite')}${reg(c.A,'Registro acquisti')}`;
 }
 // ---- esportazioni
-async function aPdf(title,sub,head,body,name,o){if(!pdfReady())return;const doc=pdfDoc(title,sub,true);pdfTbl(doc,head,body,o||{});await pdfSave(doc,name+'_'+new Date().toISOString().slice(0,10)+'.pdf')}
+async function aPdf(title,sub,head,body,name,o){if(!pdfReady())return;const doc=pdfDoc(title,sub,true);pdfTbl(doc,head,body,o||{});await pdfSave(doc,name+'_'+TODAY+'.pdf')}
 const aRO=n=>({columnStyles:Object.fromEntries(n.map(k=>[k,{halign:'right'}]))});
 function pdfInv(){
   const a=D.inv.filter(i=>i.dir==cDir&&aInYr(i.date)).sort((x,y)=>(x.date||'').localeCompare(y.date||''));
@@ -6019,7 +6357,7 @@ function pdfIva(){
 }
 function aCsv(name,head,rows){
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',csv='﻿'+[head,...rows].map(r=>r.map(q).join(';')).join('\r\n');
-  const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));sfSaveAs(u,name+'_'+new Date().toISOString().slice(0,10)+'.csv');setTimeout(()=>URL.revokeObjectURL(u),60000);
+  const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));sfSaveAs(u,name+'_'+TODAY+'.csv');setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
 const aF=n=>String(r2(n)).replace('.',',');
 function csvInv(){const a=D.inv.filter(i=>aInYr(i.date)).sort((x,y)=>(x.date||'').localeCompare(y.date||''));
@@ -7475,7 +7813,7 @@ async function anPdf(id){
 (function(){
 const C=window.GC_CLOUD;if(!C)return;
 const API=C.url.replace(/\/+$/,''),PK=C.key,SK='gc_cloud_session',DOM='@gc-gremo.app';
-const COLL=['cl','sup','items','jobs','quotes','orders','moves','hours','rcv','xsheets','sl','nt','inv','cmov','cset','pdc','reg','ces','hre','hrd','anf','asc','ril'];
+const COLL=['cl','sup','items','jobs','quotes','orders','moves','hours','rcv','xsheets','sl','nt','inv','cmov','cset','pdc','reg','ces','hre','hrd','anf','asc','ril','sw','smc','scs','scf'];
 const NOCONF=new Set([...COLL,'users','roles','log']);
 let SES=null,SYNC={},CONFV=null,WM='',PEND=[],pushing=0,again=0,pushT=null,pollT=null,authT=null,online=true,errCnt=0,LOADED=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -7674,7 +8012,7 @@ async function cDoLogin(){
   $('#lgb').disabled=true;er('');
   try{
     const j=await http('/auth/v1/token?grant_type=password',{method:'POST',auth:false,json:{email:emailOf(u),password:p}});
-    setSes(j);await enterCloud();
+    setSes(j);await enterCloud();try{lgRemember(u)}catch(e){}
   }catch(e){
     SES=null;saveSes();
     er(e.status===0?e.message:(e.status==400||e.status==401||/invalid/i.test(e.message))?'Nome utente o password non validi.':e.message);
@@ -7686,7 +8024,7 @@ function showLoginCloud(){
   try{sessionStorage.removeItem('carp_sess')}catch(e){}
   lockUI(true);ddClose();const dl=$('#dlg');if(dl&&dl.open)dl.close();
   $('#lg').innerHTML=`<div class="lgc"><div style="display:flex;gap:12px;align-items:center">${typeof brandHtml=='function'?brandHtml(1):''}</div><p class="mut">Accedi con il tuo nome utente (o la tua email) e la tua password.</p>
-  <label>Utente o email<input id="lgu" autocomplete="username" autocapitalize="off"></label>
+  ${lgSelHtml()}<label id="lguw">Utente o email<input id="lgu" autocomplete="username" autocapitalize="off"></label>
   <label>Password<input id="lgp" type="password" autocomplete="current-password"></label>
   <label style="display:flex;gap:8px;align-items:center;font-size:13px;flex-direction:row"><input type="checkbox" id="lgs" style="width:auto" onchange="$('#lgp').type=this.checked?'text':'password'"> Mostra password</label>
   <div id="lge" class="neg" style="min-height:20px"></div>
@@ -7696,8 +8034,16 @@ function showLoginCloud(){
   $('#lgb').onclick=cDoLogin;$('#lgr').onclick=()=>showRecover($('#lgu').value);$('#lg').onkeydown=e=>{if(e.key=='Enter')cDoLogin()};
   pill('', 'ok');stat();
   const lu=(()=>{try{return localStorage.getItem('carp_lastuser')||''}catch(e){return ''}})();if(lu)$('#lgu').value=lu;
-  setTimeout(()=>{const f=$(lu?'#lgp':'#lgu');if(f)f.focus()},50);
+  if($('#lgsel')){const k=lgKnown();$('#lgsel').value=k.some(x=>x.u==lu)?lu:(k[0]?k[0].u:'');lgSel()}
+  setTimeout(()=>{const f=$(lu||($('#lgsel')&&$('#lgsel').value)?'#lgp':'#lgu');if(f)f.focus()},50);
 }
+// elenco degli utenti che hanno già acceduto da questo computer, scelti con una tendina
+const lgKnown=()=>{try{let a=JSON.parse(localStorage.getItem('gc_lgusers')||'[]');a=Array.isArray(a)?a.filter(x=>x&&x.u):[];const lu=localStorage.getItem('carp_lastuser')||'';if(!a.length&&lu)a=[{u:lu,name:''}];return a}catch(e){return []}};
+function lgRemember(u){const k=lgKnown().filter(x=>x.u!=u);k.unshift({u,name:(ME&&ME.name)||''});try{localStorage.setItem('gc_lgusers',JSON.stringify(k.slice(0,12)))}catch(e){}}
+function lgSelHtml(){const k=lgKnown();if(!k.length)return '';
+  return `<label>Utente<select id="lgsel" onchange="lgSel()">${k.map(x=>`<option value="${esc(x.u)}">${esc(x.name?x.name+' ('+x.u+')':x.u)}</option>`).join('')}<option value="">Altro utente…</option></select></label>`}
+function lgSel(){const s=$('#lgsel');if(!s)return;const v=s.value,w=$('#lguw');if(v){$('#lgu').value=v;w.style.display='none'}else{$('#lgu').value='';w.style.display='';$('#lgu').focus()}const p=$('#lgp');if(p&&v)p.focus()}
+window.lgSel=lgSel;
 
 /* ---------- recupero password con codice via email ---------- */
 function showRecover(em,step,msg){
@@ -7924,10 +8270,11 @@ setInterval(()=>{if(ME)stat()},4000);
 <script>
 /* ===== VARIANTE UFFICIO · barra multifunzione, barra di stato, scorciatoie ===== */
 (function(){
-const IC={dash:'M3 12l9-8 9 8M5 10v10h14V10',jobs:'M4 6h16M4 12h16M4 18h10',quotes:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',ordc:'M5 4h14v16H5zM9 9h6M9 13h6',sheets:'M4 4h16v16H4zM4 12h16M12 4v16',fatt:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',items:'M3 8l9-5 9 5v12H3zM9 20v-7h6v7',prod:'M12 3l9 5v8l-9 5-9-5V8zM12 12l9-4M12 12v9M12 12L3 8',orders:'M3 5h3l2 11h10l2-8H7',hours:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z',cl:'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c1-4 4-6 8-6s7 2 8 6',sup:'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',imp:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',usr:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',nuovo:'M12 5v14M5 12h14',pdf:'M6 3h9l4 4v14H6zM14 3v5h5',stats:'M4 20V10M10 20V4M16 20v-8M22 20H2',cdash:'M4 20V10M10 20V4M16 20v-8M22 20H2',cinv:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',cscad:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',cpn:'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4',cces:'M3 8l9-5 9 5v12H3zM9 20v-7h6v7',cgio:'M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM9 9h6M9 13h6',canf:'M4 5h16v14H4zM4 10h16M8 15h3',chr:'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',cmas:'M4 4h16v16H4zM4 12h16M12 4v16',cbil:'M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3',civa:'M5 19L19 5M7 8a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',csim:'M4 4h16v16H4zM8 8h8M8 12h3M13 12h3M8 16h3M13 16h3',cimp:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',cerca:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4'};
+const IC={sdash:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',swk:'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c1-4 4-6 8-6s7 2 8 6',sem:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 9v6M9 12h6',smac:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3',scan:'M3 21V9l9-6 9 6v12zM9 21v-6h6v6',scfg:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1',dash:'M3 12l9-8 9 8M5 10v10h14V10',jobs:'M4 6h16M4 12h16M4 18h10',quotes:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',ordc:'M5 4h14v16H5zM9 9h6M9 13h6',sheets:'M4 4h16v16H4zM4 12h16M12 4v16',fatt:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',items:'M3 8l9-5 9 5v12H3zM9 20v-7h6v7',prod:'M12 3l9 5v8l-9 5-9-5V8zM12 12l9-4M12 12v9M12 12L3 8',orders:'M3 5h3l2 11h10l2-8H7',hours:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z',cl:'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c1-4 4-6 8-6s7 2 8 6',sup:'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',imp:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',usr:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',nuovo:'M12 5v14M5 12h14',pdf:'M6 3h9l4 4v14H6zM14 3v5h5',stats:'M4 20V10M10 20V4M16 20v-8M22 20H2',cdash:'M4 20V10M10 20V4M16 20v-8M22 20H2',cinv:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',cscad:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',cpn:'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4',cces:'M3 8l9-5 9 5v12H3zM9 20v-7h6v7',cgio:'M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM9 9h6M9 13h6',canf:'M4 5h16v14H4zM4 10h16M8 15h3',chr:'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',cmas:'M4 4h16v16H4zM4 12h16M12 4v16',cbil:'M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3',civa:'M5 19L19 5M7 8a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',csim:'M4 4h16v16H4zM8 8h8M8 12h3M13 12h3M8 16h3M13 16h3',cimp:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',cerca:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4'};
 const G=[['Cruscotto',[['dash','Cruscotto'],['stats','Statistiche']]],['Commesse',[['jobs','Commesse'],['sheets','Schede']]],['Magazzino',[['items','Inventario'],['prod','Prodotti'],['orders','Ordini']]],['Personale',[['hours','Ore']]]];
 const GA=[['Anagrafiche',[['cl','Clienti'],['sup','Fornitori']]],['Personale',[['chr','Personale']]],['Vendite',[['quotes','Preventivi'],['ordc','Ordini cl.']]]];
-const GM=()=>MOD=='cont'?GC:MOD=='amm'?GA:G;
+const GS=[['Sicurezza',[['sdash','Cruscotto'],['swk','Lavoratori'],['sem','Emergenze'],['smac','Macchine'],['scan','Cantieri'],['scfg','Impostaz.']]]];
+const GM=()=>MOD=='cont'?GC:MOD=='amm'?GA:MOD=='sic'?GS:G;
 const GC=[['Contabilità',[['cdash','Cruscotto'],['cinv','Fatture'],['cscad','Scadenze'],['canf','Anticipo FT']]],['Registrazioni',[['cpn','Prima nota'],['cces','Cespiti'],['cgio','Giornale'],['cmas','Mastro'],['cbil','Bilancio']]],['Fiscale',[['civa','IVA'],['csim','Simulazione']]]];
 const ico=(d,c)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 function first(sel,rx){const l=[...document.querySelectorAll(sel)];return rx?l.find(b=>rx.test(b.textContent)):l[0]}
