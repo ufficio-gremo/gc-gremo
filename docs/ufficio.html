@@ -183,6 +183,36 @@ footer{max-width:none;padding:0 12px 10px}
 #sb .sync.off,#sb .sync.err{font-weight:700;background:#b3392f;padding:1px 10px;border-radius:3px}
 body.lock #sb,body.lock #rb{display:none}
 @media(max-width:820px){#rb button{width:54px}#rb .g small{display:none}#sb .hide{display:none}}
+
+/* menu unico */
+#nav{display:flex;gap:2px;padding:0 6px!important}
+.mn{position:relative}
+.mn>button.mt{display:flex;align-items:center;gap:6px;padding:6px 14px!important;font:600 13px "Segoe UI",sans-serif!important;color:#1b1b1b!important}
+.mn>button.mt svg{width:18px;height:18px;stroke:#0067c0;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mn>button.mt .cr{font-size:10px;opacity:.7}
+.mn>button.mt.on{background:#dbe9f7!important;color:#003e73!important}
+.mp{position:absolute;top:100%;left:0;z-index:40;background:#fff;border:1px solid #c8c8c8;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;padding:6px 4px;min-width:200px}
+.mp[hidden]{display:none}
+.mp .col{min-width:175px;padding:0 4px;border-right:1px solid #ececec}.mp .col:last-child{border:0}
+.mp .hd{font:600 11px "Segoe UI",sans-serif;color:#0067c0;text-transform:uppercase;letter-spacing:.05em;padding:3px 10px 4px}
+.mp button{display:flex!important;width:100%;align-items:center;gap:8px;text-align:left;padding:6px 10px!important;border-radius:3px;background:none;border:0;color:#1b1b1b!important;font:400 13px "Segoe UI",sans-serif!important}
+.mp button:hover{background:#e5f1fb!important}.mp button.on{background:#dbe9f7!important;font-weight:600!important}
+.mp button svg,#spm button svg{width:16px;height:16px;stroke:#0067c0;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#me{display:flex!important;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tbi{display:inline-flex!important;align-items:center;gap:5px;border:1px solid #c8c8c8!important;background:#fdfdfd!important;border-radius:4px;padding:2px 10px!important;font:400 12px "Segoe UI",sans-serif!important;color:#1b1b1b!important;cursor:pointer}
+.tbi:hover{background:#e5f1fb!important}.tbi.on{background:#dbe9f7!important;border-color:#9cc3e8!important}
+.tbi svg{width:15px;height:15px;stroke:#0067c0;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tsep{width:1px;height:18px;background:#c8c8c8}
+/* più usati con tendina */
+#rb .sp{display:flex}
+#rb .sp .m{width:62px;border-top-right-radius:0;border-bottom-right-radius:0}
+#rb .sp .c{width:14px;height:56px;border-radius:0 4px 4px 0;border-left:0;padding:0;justify-content:center}
+#rb .sp .c svg{width:10px;height:10px;stroke:#444}
+#rb .sp:hover .c{border-color:#c5dcf3}
+#spm{position:fixed;z-index:60;background:#fff;border:1px solid #c8c8c8;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:4px;min-width:210px}
+#spm button{display:flex;width:100%;align-items:center;gap:8px;padding:6px 10px;border:0;background:none;text-align:left;font:400 13px "Segoe UI",sans-serif;border-radius:3px;cursor:pointer;color:#1b1b1b}
+#spm button:hover{background:#e5f1fb}
+@media(max-width:820px){.mn>button.mt{padding:6px 8px!important}.mp{flex-direction:column;position:fixed;left:6px;right:6px}}
 </style>
 </head>
 <body>
@@ -206,7 +236,7 @@ body.lock #sb,body.lock #rb{display:none}
 function toast(m){const t=document.getElementById('toast');m=(m==null?'':String(m)).trim();clearTimeout(t._t);try{t.hidePopover()}catch(e){}t.classList.remove('on');if(!m){t.textContent='';return}t.textContent=m;t.classList.add('on');try{t.showPopover()}catch(e){}t._t=setTimeout(()=>{try{t.hidePopover()}catch(e){}t.classList.remove('on')},7000)}
 window.alert=toast;
 function askConfirm(msg,yes){const d=document.getElementById('cfm');document.getElementById('cfmm').textContent=msg;document.getElementById('cfmy').onclick=()=>{d.close();yes()};d.showModal()}
-const APP_VER='2.3.0', KEY='gc_cloud_cache';
+const APP_VER='2.4.0', KEY='gc_cloud_cache';
 // data di oggi nel fuso del computer, sempre aggiornata (anche se il programma resta aperto la notte)
 Object.defineProperty(globalThis,'TODAY',{get(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}});
 const OLDPH=['Taglio','Saldatura','Assemblaggio','Verniciatura/zincatura','Collaudo','Montaggio'], PHMAP=[0,0,0,1,0,2];
@@ -225,7 +255,7 @@ function applyCfg(c){
 }
 // EMPTY_START = true: il programma parte senza dati (solo impostazioni di base); false: parte con dati di esempio
 const EMPTY_START=true;
-const emptyData=()=>({rates:{c:32,s:42,cc:22,cs:30},sl:[],cl:[],sup:[],items:[],jobs:[],quotes:[],orders:[],moves:[],hours:[],rcv:[],inv:[],cmov:[],cset:[],pdc:[],reg:[],ces:[],hre:[],hrd:[],anf:[],asc:[],ril:[],sw:[],smc:[],scs:[],scf:[]});
+const emptyData=()=>({rates:{c:32,s:42,cc:22,cs:30},sl:[],cl:[],sup:[],items:[],jobs:[],quotes:[],orders:[],moves:[],hours:[],rcv:[],inv:[],cmov:[],cset:[],pdc:[],reg:[],ces:[],hre:[],hrd:[],anf:[],asc:[],ril:[],iv:[],sw:[],smc:[],scs:[],scf:[]});
 const seed=()=>{
  if(EMPTY_START)return emptyData();
  const H=(job,op,ph,h,date)=>({job,op,phase:PH[PHMAP[ph]],h,date}), M=(job,item,qty,date)=>({job,item,qty,date});
@@ -313,7 +343,7 @@ const fN=n=>(+n||0).toLocaleString('it-IT',{maximumFractionDigits:1});
 const dt=s=>s?new Date(s).toLocaleDateString('it-IT'):'–';
 const ordName=o=>o.item?itm(o.item).code:(o.code?o.code+' · '+(o.desc||''):(o.desc||'—')), ordUm=o=>(o.item?itm(o.item).um:o.um)||'', ordSup=o=>(o.po&&o.sup)?o.sup:(o.item?itm(o.item).sup:(o.sup||0));
 const nm=(c,id,f='n')=>(D[c].find(x=>x.id==id)||{})[f]||'—';
-const cn=id=>nm('cl',id), jb=id=>id?nm('jobs',id,'code'):'Scorta', itm=id=>D.items.find(i=>i.id==id)||{};
+const cn=id=>nm('cl',id), jb=id=>id?((D.jobs.find(j=>j.id==id)||{}).code||(ivGet(id)||{}).num||'—'):'Scorta', itm=id=>D.items.find(i=>i.id==id)||{};
 // manodopera: costo orario in base alla qualifica dell'operaio
 const opT=name=>(OPS.find(o=>o.n==name)||{t:'C'}).t;
 const rate=name=>opT(name)=='S'?D.rates.cs:D.rates.cc;
@@ -360,7 +390,7 @@ const phZV=i=>/zincat|vernic/i.test(PH[i]||''), phOff=(j,i)=>j.zv===false&&phZV(
 const prog=j=>{const ix=PH.map((_,i)=>i).filter(i=>!phOff(j,i));return ix.length?Math.round(ix.reduce((a,i)=>a+(j.ph[i]||0),0)/(ix.length*2)*100):0};
 const open_=j=>!['Completato','Consegnata','Fatturata'].includes(j.status), late=j=>open_(j)&&j.due<TODAY;
 const mar=j=>j.price-Math.max(cp(j),cc(j)), pct=j=>j.price?Math.round(mar(j)/j.price*100):0;
-const jobsOpt=z=>[...(z?[{v:0,t:'Scorta (nessuna commessa)'}]:[]),...D.jobs.map(j=>({v:j.id,t:j.code+' · '+cn(j.client)}))];
+const jobsOpt=(z,iv)=>[...(z?[{v:0,t:'Scorta (nessuna commessa)'}]:[]),...D.jobs.map(j=>({v:j.id,t:j.code+' · '+cn(j.client)})),...(iv?ivList().filter(v=>v.status!='Annullato'&&v.status!='Fatturato').map(v=>({v:v.id,t:v.num+' · '+cn(v.client)+' (intervento)'})):[])];
 const supOpt=()=>D.sup.map(s=>({v:s.id,t:s.n}));
 
 // giacenza espressa anche in barre / fogli (se si conosce la lunghezza della barra o il formato del foglio) e in kg
@@ -371,9 +401,9 @@ const stkExtra=it=>{const u=nu(it.um),s=+it.stock||0,q=packQ(it),o=[];
   return o};
 const stkTxt=it=>{const e=stkExtra(it);return `${fN(it.stock)} ${esc(it.um)}`+(e.length?` <small class="mut">= ${e.join(' · ')}</small>`:'')};
 const E={
-cl:{c:'cl',nw:'Nuovo cliente',h:['Ragione sociale','P. IVA','Referente','Telefono','Commesse'],req:'n',
+cl:{c:'cl',nw:'Nuovo cliente',h:['Ragione sociale','P. IVA','Referente','Telefono','Commesse / interventi'],req:'n',
  f:[{k:'n',l:'Ragione sociale',full:1},{k:'iva',l:'Partita IVA'},{k:'ref',l:'Referente'},{k:'tel',l:'Telefono'},{k:'cod',l:'Codice cliente (per i documenti)'},{k:'addr',l:'Indirizzo (via e numero)',full:1},{k:'cap',l:'CAP'},{k:'city',l:'Città'},{k:'prov',l:'Provincia'},{k:'naz',l:'Nazione (solo se estero)'},{k:'cf',l:'Codice fiscale'},{k:'email',l:'Email'},{k:'pec',l:'PEC'},{k:'pay',l:'Giorni di pagamento (per le scadenze)',t:'number'},{k:'iban',l:'IBAN'}],
- r:x=>[`<b>${x.n}</b>`,x.iva,x.ref,x.tel,D.jobs.filter(j=>j.client==x.id).length],use:x=>D.jobs.some(j=>j.client==x.id)},
+ r:x=>[`<b>${x.n}</b>`,x.iva,x.ref,x.tel,D.jobs.filter(j=>j.client==x.id).length+((D.iv||[]).filter(v=>v.client==x.id).length?' + '+(D.iv||[]).filter(v=>v.client==x.id).length+' int.':'')],use:x=>D.jobs.some(j=>j.client==x.id)||(D.iv||[]).some(v=>v.client==x.id)},
 sup:{c:'sup',nw:'Nuovo fornitore',h:['Ragione sociale','Categoria','P. IVA','Referente','Telefono'],req:'n',
  f:[{k:'n',l:'Ragione sociale',full:1},{k:'cat',l:'Categoria merceologica'},{k:'iva',l:'Partita IVA'},{k:'ref',l:'Referente'},{k:'tel',l:'Telefono'},{k:'pay',l:'Giorni di pagamento (per le scadenze)',t:'number'},{k:'iban',l:'IBAN'}],
  r:x=>[`<b>${x.n}</b>`,x.cat,x.iva,x.ref,x.tel],use:x=>D.items.some(i=>i.sup==x.id)},
@@ -401,7 +431,7 @@ const oJobs=ls=>[...new Set(ls.flatMap(o=>o.split?Object.keys(o.split).map(Numbe
 const poOrig=()=>{const a=oJobs(PO.lines);return a.length?a.map(j=>j?'Commessa '+jb(j):'Scorta di magazzino').join(' + '):'Scorta di magazzino'};
 const jobSplit=l=>{if(l.split){const k=Object.keys(l.split),t=k.reduce((a,j)=>a+l.split[j],0)||1;return k.map(j=>esc(jb(+j))+': <b>'+fN(l.split[j]/t*(+l.qty||0))+' '+esc(l.um||'')+'</b>').join(' · ')}return l.job?esc(jb(l.job)):'Scorta'};
 const oLate=o=>o.status=='Ordinato'&&o.due<TODAY;
-const tabs=[['dash','Cruscotto'],{g:'com',l:'Commesse',it:[['jobs','Commesse'],['sheets','Schede di lavorazione']]},{g:'mag',l:'Magazzino',it:[['items','Inventario'],['prod','Prodotti'],['orders','Ordini']]},['hours','Ore'],{g:'set',l:'Impostazioni',it:[['imp','Impostazioni'],['usr','Utenti e permessi']]}];
+const tabs=[['dash','Cruscotto'],{g:'com',l:'Commesse',it:[['jobs','Commesse'],['iv','Interventi'],['sheets','Schede di lavorazione']]},{g:'mag',l:'Magazzino',it:[['items','Inventario'],['prod','Prodotti'],['orders','Ordini']]},['hours','Ore'],{g:'set',l:'Impostazioni',it:[['imp','Impostazioni'],['usr','Utenti e permessi']]}];
 const gOf=v=>(v=='rcv'||v=='moves')?'mag':(modTabs().find(t=>t.g&&t.it.some(i=>i[0]==v))||{}).g;
 function goView(v){ddClose();accSync(v);if(view=='imp'&&v!='imp'){if(SD&&sdDirty())sdSave(true);SD=null}view=v;render()}
 let view='dash', q='', fs='', cur, lsq='';
@@ -419,13 +449,14 @@ function render(){
   if(view!='usr'?lv(view)<1:!isAdm())view=firstView();
   lsq='';if(qvw!=view){qvw=view;qfs='';qq=''}
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==view||b.dataset.g==gOf(view)&&!!b.dataset.g));
-  $('#main').innerHTML=CV.includes(view)?accView():view=='dash'?dash():view=='jobs'?jobs():view=='rcv'?rcvList():view=='fatt'?fattView():view=='imp'?settingsView():view=='usr'?usersView():view=='hours'?hoursView():(view=='quotes'||view=='ordc')?quotesView():view=='orders'?ordersView():view=='sheets'?sheetsView():list(view);
+  $('#main').innerHTML=CV.includes(view)?accView():view=='dash'?dash():view=='jobs'?jobs():view=='rcv'?rcvList():view=='fatt'?fattView():view=='imp'?settingsView():view=='usr'?usersView():view=='hours'?hoursView():view=='iv'?ivView():(view=='quotes'||view=='ordc')?quotesView():view=='orders'?ordersView():view=='sheets'?sheetsView():list(view);
   if(view=='imp'&&typeof buInit=='function')buInit();
   if(view=='rcv'||view=='moves')$('#main').insertAdjacentHTML('afterbegin','<div style="margin-bottom:10px"><button class="b" onclick="goView(\'items\')">← Torna all’inventario</button></div>');
   if(view=='jobs'){$('#q').oninput=e=>{q=e.target.value;$('#jl').innerHTML=jobsLists()};$('#fs').onchange=e=>{fs=e.target.value;$('#jl').innerHTML=jobsLists()}}
   else if(view=='sheets'){$('#hq').oninput=e=>{qq=e.target.value;$('#hl').innerHTML=sheetsRows()};$('#hf').onchange=e=>{qfs=e.target.value;$('#hl').innerHTML=sheetsRows()}}
   else if(view=='orders'){$('#oq').oninput=e=>{oq=e.target.value;$('#ol').innerHTML=ordersBody()}}
   else if(view=='quotes'||view=='ordc'){$('#qq').oninput=e=>{qq=e.target.value;$('#ql').innerHTML=qRows()};$('#qf').onchange=e=>{qfs=e.target.value;$('#ql').innerHTML=qRows()}}
+  else if(view=='iv'){$('#ivq').oninput=e=>{ivq=e.target.value;$('#ivl').innerHTML=ivRows()};$('#ivf').onchange=e=>{ivf=e.target.value;$('#ivl').innerHTML=ivRows()}}
   else if(E[view]&&$('#lq')){$('#lq').oninput=e=>{const t=lsq=e.target.value.toLowerCase();let gr=null,n=0;const rs=[...document.querySelectorAll('#lt tbody tr')];rs.forEach(r=>{if(r.classList.contains('grp')){if(gr)gr.style.display=n?'':'none';gr=r;n=0;r.style.display='';return}const ok=r.textContent.toLowerCase().includes(t);r.style.display=ok?'':'none';if(ok)n++});if(gr)gr.style.display=n?'':'none'}}
 }
 function dash(){
@@ -439,9 +470,10 @@ function dash(){
    <div class="kpi"><b>${act.length}</b><span>Commesse aperte</span></div>
    <div class="kpi late"><b>${lt.length}</b><span>Commesse in ritardo</span></div>
    <div class="kpi acc"><b>${eur(val)}</b><span>Valore in portafoglio</span></div>
-   <div class="kpi"><b>${avg}%</b><span>Margine medio atteso</span></div></div>
+   <div class="kpi"><b>${avg}%</b><span>Margine medio atteso</span></div>${ivKpi()}</div>
   <div class="grid2">
    <div class="panel"><h2>Prossime consegne</h2>${next.map(j=>`<div style="cursor:pointer" onclick="editJob(${j.id})">${ln(`<b>${j.code}</b> · ${cn(j.client)}`,j.desc,`<span class="tag ${late(j)?'late':''}" style="flex:none">${dt(j.due)}</span>`)}</div>`).join('')||'<div class="empty">Nessuna commessa aperta.</div>'}</div>
+   ${ivPanel()}
    <div class="panel"><h2>Carico per fase (in corso)</h2>${cnt.map(([p,n])=>`<div class="fase"><span>${p}</span><div class="bar"><i style="width:${n/mx*100}%"></i></div><b>${n}</b></div>`).join('')}</div>
    <div class="panel"><h2>Articoli sotto scorta</h2>${low.map(i=>ln(`<b>${i.code}</b> · ${i.desc}`,nm('sup',i.sup),`<span class="neg" style="flex:none">${fN(i.stock)} / ${fN(i.min)} ${i.um}</span>`)).join('')||'<div class="empty">Tutte le giacenze sono sopra il minimo.</div>'}</div>
    <div class="panel"><h2>Ordini da ricevere</h2>${ord.map(o=>ln(`<b>${esc(ordName(o))}</b> · ${fN(o.qty)} ${ordUm(o)}`,`${nm('sup',ordSup(o))} · ${jb(o.job)}`,`<span class="tag ${oLate(o)?'late':''}" style="flex:none">${dt(o.due)}</span>`)).join('')||'<div class="empty">Nessun ordine in attesa.</div>'}</div>
@@ -711,7 +743,7 @@ const hmFmt=h=>{const m=Math.round(h*60);return Math.floor(m/60)+'h'+(m%60?' '+p
 function hCalc(){const a=tmin($('#h_t1').value),b=tmin($('#h_t2').value),e=$('#h_tot');if(a==null||b==null||b<=a){e.textContent='-';return 0}const h=Math.round((b-a)/60*100)/100;e.textContent=fN(h)+' h ('+hmFmt(h)+')';return h}
 const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const p2=n=>String(n).padStart(2,'0'), isoD=(y,m,d)=>y+'-'+p2(m+1)+'-'+p2(d);
-const jcode=id=>(D.jobs.find(j=>j.id==id)||{code:'?'}).code;
+const jcode=id=>(D.jobs.find(j=>j.id==id)||ivGet(id)&&{code:ivGet(id).num}||{code:'?'}).code;
 function hoursView(){
   const bar=`<div class="tools"><button class="b ${hmode=='cal'?'pri':''}" onclick="hmode='cal';render()">Calendario</button><button class="b ${hmode=='list'?'pri':''}" onclick="hmode='list';render()">Elenco</button><button class="b ${hmode=='rep'?'pri':''}" onclick="hmode='rep';render()">Report operai</button></div>`;
   if(hmode=='list')return bar+list('hours');
@@ -785,8 +817,8 @@ function hDay(iso,eid){
   <td style="white-space:nowrap"><button class="b" onclick="hDay('${iso}',${h.id})">Modifica</button> <button class="b dng" onclick="hDel(${h.id})">Elimina</button></td></tr>`).join('')+`<tr style="font-weight:700"><td colspan="4">Totale giornata</td><td class="n">${fN(tot)} h</td><td colspan="2"></td></tr>`:'<tr><td colspan="7" class="empty">Nessuna lavorazione registrata in questa giornata.</td></tr>'}</tbody></table></div>
   <h3>${ed?'Modifica lavorazione':'Aggiungi lavorazione'}</h3>
   ${S('h_op','Operaio',OPS.map(o=>({v:o.n,t:o.n+' ('+(o.t=='S'?'specializzato':'comune')+')'})),v.op)}
-  <label>Commessa<select id="h_job"><option value="0">Seleziona la commessa</option>${jobs.map(j=>`<option value="${j.id}" ${j.id==v.job?'selected':''}>${esc(j.code)} · ${esc(cn(j.client))}</option>`).join('')}</select></label>
-  ${S('h_ph','Fase della commessa',PH,v.phase)}
+  <label>Commessa<select id="h_job"><option value="0">Seleziona la commessa</option>${jobs.map(j=>`<option value="${j.id}" ${j.id==v.job?'selected':''}>${esc(j.code)} · ${esc(cn(j.client))}</option>`).join('')}${ivList().filter(x=>ivOpen(x)||x.status=='Eseguito'||x.id==v.job).length?`<optgroup label="Interventi">${ivList().filter(x=>ivOpen(x)||x.status=='Eseguito'||x.id==v.job).map(x=>`<option value="${x.id}" ${x.id==v.job?'selected':''}>${esc(x.num)} · ${esc(cn(x.client))}</option>`).join('')}</optgroup>`:''}</select></label>
+  ${S('h_ph','Fase della commessa (non serve per gli interventi)',PH,v.phase)}
   <div class="full" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px" oninput="hCalc()">${F('h_t1','Dalle ore',v.t1,'time')}${F('h_t2','Alle ore',v.t2,'time')}<div class="bt">Totale ore lavorate<b id="h_tot">-</b></div></div>
   <label class="full">Descrizione del lavoro effettuato<textarea id="h_desc" rows="3" placeholder="Es. saldatura longheroni rampa 2">${esc(v.desc||'')}</textarea></label></div>
   <div class="df"><button class="b" onclick="$('#dlg').close()">Chiudi</button>${ed?`<button class="b" onclick="hDay('${iso}')">Annulla modifica</button>`:''}<button class="b pri" onclick="hSave()">${ed?'Salva modifica':'Aggiungi lavorazione'}</button></div>`;
@@ -794,7 +826,7 @@ function hDay(iso,eid){
   hCalc();
 }
 function hSave(){
-  const op=$('#h_op').value, job=+$('#h_job').value, ph=$('#h_ph').value, t1=$('#h_t1').value, t2=$('#h_t2').value, h=hCalc(), desc=$('#h_desc').value.trim();
+  const op=$('#h_op').value, job=+$('#h_job').value, ph=ivGet(+$('#h_job').value)?'Intervento':$('#h_ph').value, t1=$('#h_t1').value, t2=$('#h_t2').value, h=hCalc(), desc=$('#h_desc').value.trim();
   if(!job){alert('Seleziona la commessa a cui collegare la lavorazione.');return}
   if(h<=0){alert('Inserisci un orario valido: l’ora di fine deve essere dopo quella di inizio.');return}
   if(HE){Object.assign(D.hours.find(x=>x.id==HE),{op,job,phase:ph,h,t1,t2,desc})}
@@ -1062,7 +1094,7 @@ function mvForm(){
     const l=D.items.filter(i=>(mvAvail(i,old)>0||i.id==ln.item)&&!used.has(i.id)).sort((a,b)=>a.code.localeCompare(b.code));
     return `<option value="0">— scegli un articolo —</option>`+l.map(i=>`<option value="${i.id}" ${i.id==ln.item?'selected':''}>${esc(i.code)} · ${esc(i.desc)} (disponibili ${fN(mvAvail(i,old))} ${esc(i.um)})</option>`).join('')};
   d.innerHTML=`<div class="dh"><h2>${old?'Modifica scarico':'Nuovo scarico'}</h2><div class="mut">Sono selezionabili solo gli articoli presenti in inventario con giacenza disponibile. La quantità non può superare la giacenza.</div></div><div class="db">
-  ${F('mv_date','Data',MV.date,'date')}${S('mv_job','Commessa',jobsOpt(0),MV.job)}
+  ${F('mv_date','Data',MV.date,'date')}${S('mv_job','Commessa o intervento',jobsOpt(0,1),MV.job)}
   <div class="full" id="mv_lines">${MV.lines.map((ln,i)=>{const it=ln.item?itm(ln.item):null;return `<div class="bl">
     <label class="w2">Articolo<select onchange="mvSet(${i},'item',+this.value)">${opts(ln)}</select></label>
     ${it&&unitsOf(it).length>1?`<label>Unità<select onchange="mvSet(${i},'u',this.value)">${unitsOf(it).map(u=>`<option ${nu(u)==nu(ln.u)?'selected':''}>${esc(u)}</option>`).join('')}</select></label>`:''}
@@ -1390,6 +1422,184 @@ function dlPdfRows(rows,def){const g=t=>({content:t,styles:{textColor:[90,90,90]
     if(!r.hide)(r.k||[]).forEach(k=>body.push([g(''),g('   - '+k.d),g(k.um||''),g(dlQ(k.q)),g(sum?pe(k.p):''),g(sum&&k.s?dlQ(k.s)+'%':''),g(''),g(sum?pe(dlKT(k)):'')]))});
   return body}
 const DL_CS={0:{cellWidth:9},2:{cellWidth:12},3:{halign:'right',cellWidth:16},4:{halign:'right',cellWidth:24},5:{halign:'right',cellWidth:14},6:{halign:'right',cellWidth:13},7:{halign:'right',cellWidth:26}};
+
+// ================= INTERVENTI (prestazioni di manodopera e piccole manutenzioni) =================
+const IVST=['Aperto','Programmato','Eseguito','Fatturato','Annullato'];
+function ivList(){return D.iv=D.iv||[]}
+function ivGet(id){return id?ivList().find(x=>x.id==id):null}
+const ivOpen=v=>v.status=='Aperto'||v.status=='Programmato';
+const ivLate=v=>ivOpen(v)&&!!v.plan&&v.plan<TODAY;
+const ivMoves=v=>D.moves.filter(m=>m.job==v.id);
+const ivHours=v=>D.hours.filter(h=>h.job==v.id);
+function ivNum(){const pre='INT-'+new Date().getFullYear()+'-',n=Math.max(0,...ivList().filter(x=>String(x.num).startsWith(pre)).map(x=>parseInt(String(x.num).slice(pre.length))||0))+1;return pre+String(n).padStart(3,'0')}
+function ivAddM(iso,m){const d=new Date(iso+'T12:00:00'),dd=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(dd,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d.toISOString().slice(0,10)}
+const ivRecTxt=m=>({1:'ogni mese',2:'ogni 2 mesi',3:'ogni trimestre',4:'ogni 4 mesi',6:'ogni semestre',12:'ogni anno'})[m]||('ogni '+m+' mesi');
+// calcolo di ore, materiali, importo, costo e margine
+function ivCalc(v){
+  const blank=x=>x===''||x===null||x===undefined;
+  const mk=blank(v.mk)?+(D.cfg.mk??25):+v.mk,rC=blank(v.rC)?+D.rates.c:+v.rC,rS=blank(v.rS)?+D.rates.s:+v.rS,vat=blank(v.vat)?+(D.cfg.vat??22):+v.vat;
+  const hs=ivHours(v),hC=hs.filter(h=>opT(h.op)=='C').reduce((a,h)=>a+h.h,0),hS=hs.filter(h=>opT(h.op)=='S').reduce((a,h)=>a+h.h,0);
+  const mats=ivMoves(v).map(m=>{const it=itm(m.item);return{m,code:it.code||'',d:it.desc||it.code||'Materiale',um:it.um||'pz',q:m.qty,p:r2((+it.cost||0)*(1+mk/100)),cost:(+it.cost||0)*m.qty}});
+  const ex=(v.ex||[]).filter(l=>String(l.d||'').trim()||+l.p).map(l=>({d:String(l.d||'').trim()||'Altra voce',um:l.um||'pz',q:+l.q||0,p:+l.p||0}));
+  const call=+v.call||0,rows=[];
+  if(v.mode=='c')rows.push({d:v.desc||'Intervento',um:'a corpo',q:1,p:+v.cprice||0});
+  else{if(hC)rows.push({d:'Manodopera operaio comune',um:'h',q:r2(hC),p:rC});if(hS)rows.push({d:'Manodopera operaio specializzato',um:'h',q:r2(hS),p:rS});
+    mats.forEach(m=>rows.push({d:m.d,um:m.um,q:m.q,p:m.p}));ex.forEach(l=>rows.push(l));if(call)rows.push({d:'Diritto di chiamata / trasferta',um:'a corpo',q:1,p:call})}
+  const dr=rows.map(r=>({d:r.d,um:r.um,q:r.q,p:r.p,s:0,v:vat,k:[],mode:'fix',hide:0}));
+  const net=r2(dr.reduce((t,r)=>t+r2(r.q*r.p),0)),iva=r2(net*vat/100);
+  const costH=hs.reduce((a,h)=>a+h.h*rate(h.op),0),costM=mats.reduce((a,m)=>a+m.cost,0),cost=r2(costH+costM);
+  return{rows:dr,net,vat,iva,tot:r2(net+iva),cost,costH:r2(costH),costM:r2(costM),margin:r2(net-cost),hrs:r2(hC+hS),hC,hS,mats,rC,rS,mk}
+}
+// ---- elenco
+let ivq='',ivf='';
+function ivView(){
+  return `<div class="tools"><input id="ivq" placeholder="Cerca per numero, cliente, luogo, descrizione" value="${esc(ivq)}" style="flex:1;min-width:200px">
+  <select id="ivf"><option value="">Tutti gli stati</option><option value="_open" ${ivf=='_open'?'selected':''}>Da fare (aperti e programmati)</option>${IVST.map(s=>`<option ${s==ivf?'selected':''}>${s}</option>`).join('')}</select>
+  <button class="b pri" onclick="ivEdit(0)">Nuovo intervento</button></div>
+  <div class="mut" style="margin:-4px 0 0">Piccoli interventi di manutenzione e prestazioni di manodopera, anche periodici. Ore, materiali e fattura sono collegati al resto del programma.</div><div id="ivl">${ivRows()}</div>`;
+}
+function ivRows(){
+  const t=ivq.toLowerCase().trim(),L=ivList().filter(v=>(!ivf||(ivf=='_open'?ivOpen(v):v.status==ivf))&&(!t||(v.num+' '+cn(v.client)+' '+(v.site||'')+' '+(v.desc||'')).toLowerCase().includes(t)));
+  if(!L.length)return `<div class="tw"><table><tbody><tr><td class="empty">Nessun intervento trovato. Crea un nuovo intervento con il pulsante in alto.</td></tr></tbody></table></div>`;
+  const cal=ivList().map(v=>({v,c:ivCalc(v)})),ok=ivList().filter(ivOpen),dafat=ivList().filter(v=>v.status=='Eseguito');
+  const kp=`<div class="kpis" style="margin:10px 0"><div class="kpi"><b>${ok.length}</b><span>Da fare</span></div><div class="kpi ${ok.filter(ivLate).length?'late':''}"><b>${ok.filter(ivLate).length}</b><span>In ritardo</span></div><div class="kpi acc"><b>${dafat.length}</b><span>Eseguiti da fatturare</span></div><div class="kpi"><b>${eur(dafat.reduce((a,v)=>a+ivCalc(v).net,0))}</b><span>Imponibile da fatturare</span></div></div>`;
+  const th=`<thead><tr><th>Intervento</th><th>Cliente e luogo</th><th>Data</th><th>Stato</th><th class="n">Ore</th><th class="n">Imponibile</th><th>Scheda</th></tr></thead>`;
+  const sec=IVST.map(st=>{const a=L.filter(v=>v.status==st).sort((x,y)=>st=='Fatturato'||st=='Eseguito'?String(y.done||'').localeCompare(String(x.done||'')):String(x.plan||'9999').localeCompare(String(y.plan||'9999'))||x.num.localeCompare(y.num));if(!a.length)return '';
+    return `<h3 style="margin:14px 0 4px">${st} <span class="mut">· ${a.length}</span></h3><div class="tw"><table>${th}<tbody>${a.map(v=>{const c=ivCalc(v),dd=v.status=='Eseguito'||v.status=='Fatturato'?v.done:v.plan;
+      return `<tr class="row" onclick="ivEdit(${v.id})"><td><b>${esc(v.num)}</b>${v.kind=='P'?`<br><span class="tag">Periodico</span>`:''}</td><td>${esc(cn(v.client))}<br><small class="mut">${esc([v.site,v.desc].filter(Boolean).join(' · ').slice(0,120))}</small></td><td>${dd?`<span class="tag ${ivLate(v)?'late':''}">${dt(dd)}</span>`:'<span class="mut">da fissare</span>'}</td><td>${esc(v.status)}${v.invNum?`<br><small class="mut">Fatt. ${esc(v.invNum)}</small>`:''}</td><td class="n">${c.hrs?fN(c.hrs)+' h':'-'}</td><td class="n">${c.net?eur(c.net):'-'}</td><td onclick="event.stopPropagation()"><button class="b" onclick="ivPdf(${v.id})">PDF</button></td></tr>`}).join('')}</tbody></table></div>`}).join('');
+  return kp+sec;
+}
+// ---- scheda intervento
+let IV=null;
+function ivEdit(id){
+  const o=ivGet(id);
+  IV=o?JSON.parse(JSON.stringify(o)):{id:Date.now(),num:ivNum(),date:TODAY,client:0,cname:'',site:'',desc:'',kind:'U',recM:12,status:'Aperto',plan:'',done:'',mode:'h',cprice:0,call:0,vat:+(D.cfg.vat??22),mk:'',rC:'',rS:'',ex:[],notes:''};
+  ivDraw();
+}
+function ivRead(){
+  if(!IV||!$('#iv_num'))return;
+  const g=k=>{const e=$('#iv_'+k);return e?e.value:undefined};
+  ['num','date','site','desc','plan','done','notes','status','kind','mode','cname'].forEach(k=>{const v=g(k);if(v!==undefined)IV[k]=v});
+  ['client','recM','cprice','call','vat','mk','rC','rS'].forEach(k=>{const v=g(k);if(v!==undefined)IV[k]=(v===''&&['mk','rC','rS'].includes(k))?'':(+v||0)});
+}
+function ivSum(){
+  const e=$('#ivsum');if(!e)return;const c=ivCalc(IV);
+  e.innerHTML=`<div class="kpis" style="margin:0"><div class="kpi acc"><b>${eur2(c.net)}</b><span>Imponibile${IV.mode=='c'?' (a corpo)':''}</span></div><div class="kpi"><b>${eur2(c.tot)}</b><span>Totale con IVA ${fN(c.vat)}%</span></div><div class="kpi"><b>${eur2(c.cost)}</b><span>Costo (ore ${eur2(c.costH)} · materiali ${eur2(c.costM)})</span></div><div class="kpi ${c.margin<0?'late':''}"><b>${eur2(c.margin)}</b><span>Margine${c.net?' · '+Math.round(c.margin/c.net*100)+'%':''}</span></div></div>`;
+}
+function ivDraw(){
+  const d=$('#dlg'),v=IV,saved=!!ivGet(v.id),c=ivCalc(v),ro=lv('iv')<2,fat=v.status=='Fatturato';
+  d.oninput=()=>{ivRead();ivSum()};d.classList.add('wide');
+  const hs=ivHours(v).sort((a,b)=>b.date.localeCompare(a.date));
+  const stOpts=IVST.filter(s=>s!='Fatturato'||v.status=='Fatturato');
+  d.innerHTML=`<div class="dh"><h2>${saved?'Intervento '+esc(v.num):'Nuovo intervento'}</h2>${fat?`<div class="mut">Fatturato${v.invNum?' con la fattura '+esc(v.invNum):''}${v.invDate?' del '+dt(v.invDate):''}.</div>`:''}</div><div class="db">
+  ${F('iv_num','Numero',v.num)}${F('iv_date','Data di apertura',v.date,'date')}
+  ${S('iv_client','Cliente',[{v:0,t:'— scegli dall’anagrafica —'},...[...D.cl].sort((a,b)=>a.n.localeCompare(b.n,'it')).map(x=>({v:x.id,t:x.n}))],v.client||0)}
+  ${+v.client?'':F('iv_cname','Oppure nome (non ancora in anagrafica)',v.cname||'')}
+  <label class="full">Luogo dell’intervento<input id="iv_site" value="${esc(v.site||'')}" placeholder="Es. Condominio Aurora, via Roma 12"></label>
+  <label class="full">Lavoro richiesto<textarea id="iv_desc" rows="2" placeholder="Es. Sistemazione cancello scorrevole: sostituzione ruote e registrazione">${esc(v.desc||'')}</textarea></label>
+  ${S('iv_kind','Tipo',[{v:'U',t:'Intervento singolo'},{v:'P',t:'Intervento periodico (manutenzione programmata)'}],v.kind||'U')}
+  ${v.kind=='P'?S('iv_recM','Si ripete',[1,2,3,4,6,12].map(m=>({v:m,t:ivRecTxt(m)})),v.recM||12):'<span></span>'}
+  ${F('iv_plan','Data programmata',v.plan||'','date')}${S('iv_status','Stato',stOpts.map(s=>({v:s,t:s})),v.status)}
+  ${F('iv_done','Data di esecuzione',v.done||'','date')}<div class="bt">${v.kind=='P'&&v.next?'Prossimo intervento<b>'+esc((ivGet(v.next)||{}).num||'-')+'</b>':v.prev?'Ripetizione di<b>'+esc((ivGet(v.prev)||{}).num||'-')+'</b>':'&nbsp;'}</div>
+  <div class="full"><h3 style="margin:8px 0 4px">Ore di lavoro</h3>
+  <div class="tw"><table style="min-width:0"><thead><tr><th>Data</th><th>Operaio</th><th>Lavoro svolto</th><th class="n">Ore</th><th class="n">Costo</th><th></th></tr></thead><tbody>${hs.length?hs.map(h=>`<tr><td>${dt(h.date)}</td><td>${esc(h.op)}</td><td>${esc(h.desc||'')||'<span class="mut">-</span>'}</td><td class="n">${fN(h.h)} h</td><td class="n">${eur2(h.h*rate(h.op))}</td><td><button class="b dng" onclick="ivDelHour(${h.id})">✕</button></td></tr>`).join('')+`<tr style="font-weight:700"><td colspan="3">Totale ore</td><td class="n">${fN(c.hrs)} h</td><td class="n">${eur2(c.costH)}</td><td></td></tr>`:'<tr><td colspan="6" class="empty">Nessuna ora registrata. Aggiungila qui sotto o dalla pagina Ore (scegliendo questo intervento).</td></tr>'}</tbody></table></div>
+  <div class="bl" style="margin-top:6px">${S('ivh_op','Operaio',OPS.map(o=>({v:o.n,t:o.n})),(window.IVH&&IVH.op)||OPS[0].n)}${F('ivh_date','Data',(window.IVH&&IVH.date)||v.done||TODAY,'date')}<label>Ore<input id="ivh_h" type="number" min="0" step="any" placeholder="Es. 2,5"></label><label class="w2">Lavoro svolto<input id="ivh_desc" placeholder="Facoltativo"></label><button class="b pri" onclick="ivAddHour()">Aggiungi ore</button></div></div>
+  <div class="full"><h3 style="margin:8px 0 4px">Materiali dal magazzino</h3>
+  <div class="tw"><table style="min-width:0"><thead><tr><th>Articolo</th><th class="n">Quantità</th><th class="n">Costo</th><th class="n">Prezzo</th><th></th></tr></thead><tbody>${c.mats.length?c.mats.map(m=>`<tr><td><b>${esc(m.code)}</b> ${esc(m.d)}</td><td class="n">${fN(m.q)} ${esc(m.um)}</td><td class="n">${eur2(m.cost)}</td><td class="n">${eur2(r2(m.q*m.p))}</td><td><button class="b dng" onclick="ivDelMat(${m.m.id})">✕</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Nessun materiale scaricato.</td></tr>'}</tbody></table></div>
+  <datalist id="ivartl">${D.items.filter(i=>!i.out).map(i=>`<option value="${esc(i.code)}">${esc(i.desc)}</option>`).join('')}</datalist>
+  <div class="bl" style="margin-top:6px"><label class="w2">Articolo (codice o descrizione)<input id="ivm_i" list="ivartl" autocomplete="off" placeholder="Digita il codice" oninput="ivMatInfo()"></label><label>Quantità<input id="ivm_q" type="number" min="0" step="any" value="1"></label><div class="bt">Giacenza<b id="ivm_inf">-</b></div><button class="b pri" onclick="ivAddMat()">Scarica dal magazzino</button></div>
+  <div class="mut">Lo scarico toglie subito la quantità dalla giacenza. Il prezzo applica il ricarico sul costo dell’articolo.</div></div>
+  <div class="full"><h3 style="margin:8px 0 4px">Fatturazione</h3></div>
+  ${S('iv_mode','Come si fattura',[{v:'h',t:'A ore, materiali e altre voci'},{v:'c',t:'A corpo (importo concordato)'}],v.mode||'h')}
+  ${v.mode=='c'?F('iv_cprice','Importo a corpo (€, imponibile)',v.cprice||0,'number'):F('iv_call','Diritto di chiamata / trasferta (€)',v.call||0,'number')}
+  ${S('iv_vat','IVA %',(typeof CS=='function'?CS().vat:[22,10,4,0]).map(x=>({v:x,t:x+'%'})),v.vat)}
+  ${v.mode=='c'?'<span></span>':`<label>Tariffa operaio comune (€/h)<input id="iv_rC" type="number" min="0" step="any" value="${v.rC===''?'':v.rC}" placeholder="${D.rates.c} (standard)"></label><label>Tariffa operaio specializzato (€/h)<input id="iv_rS" type="number" min="0" step="any" value="${v.rS===''?'':v.rS}" placeholder="${D.rates.s} (standard)"></label><label>Ricarico sui materiali (%)<input id="iv_mk" type="number" min="0" step="any" value="${v.mk===''?'':v.mk}" placeholder="${D.cfg.mk??25} (standard)"></label>`}
+  ${v.mode=='c'?'':`<div class="full"><div class="mut" style="margin-bottom:4px">Altre voci a prezzo (noleggi, trasferte, materiali non a magazzino...)</div>${(v.ex||[]).map((l,i)=>`<div class="bl" style="margin-bottom:6px"><label class="w2">Descrizione<input value="${esc(l.d||'')}" oninput="ivEx(${i},'d',this.value)"></label><label>Quantità<input type="number" min="0" step="any" value="${l.q}" oninput="ivEx(${i},'q',this.value)"></label><label>UM<input value="${esc(l.um||'')}" oninput="ivEx(${i},'um',this.value)"></label><label>Prezzo unit. (€)<input type="number" min="0" step="any" value="${l.p}" oninput="ivEx(${i},'p',this.value)"></label><button class="b dng" onclick="ivExDel(${i})">✕</button></div>`).join('')}<button class="b" onclick="ivExAdd()">+ Aggiungi voce</button></div>`}
+  <label class="full">Note per il rapportino (lavoro svolto, osservazioni)<textarea id="iv_notes" rows="3">${esc(v.notes||'')}</textarea></label>
+  <div class="full" id="ivsum"></div></div>
+  <div class="df">${saved&&!fat?`<button class="b dng l" onclick="ivDel(${v.id})">Elimina</button>`:''}<button class="b" onclick="$('#dlg').close()">Chiudi</button><button class="b" onclick="ivPdfNow()">Scheda PDF</button>
+  ${saved&&ivOpen(v)?`<button class="b" onclick="ivDone()">Segna eseguito</button>`:''}${saved&&v.status=='Eseguito'?`<button class="b" onclick="ivInvoice()">Crea fattura</button>`:''}<button class="b pri" onclick="ivSave()">Salva</button></div>`;
+  if(!d.open)d.showModal();ivSum();
+}
+function ivEx(i,f,val){const l=IV.ex[i];l[f]=(f=='q'||f=='p')?(+val||0):val;ivSum()}
+function ivExAdd(){ivRead();(IV.ex=IV.ex||[]).push({d:'',um:'pz',q:1,p:0});ivDraw()}
+function ivExDel(i){ivRead();IV.ex.splice(i,1);ivDraw()}
+function ivPersist(){
+  ivRead();
+  if(!+IV.client&&!String(IV.cname||'').trim()){toast('Scegli il cliente o scrivi il nome.');return false}
+  if(!String(IV.num||'').trim()){toast('Il numero è obbligatorio.');return false}
+  if(ivList().some(x=>x.id!=IV.id&&x.num==IV.num)){toast('Esiste già un intervento con questo numero.');return false}
+  if(!+IV.client){const nmx=IV.cname.trim();let c=D.cl.find(x=>x.n.trim().toLowerCase()==nmx.toLowerCase());if(!c){c={id:Date.now()-1,n:nmx,iva:'',ref:'',tel:''};D.cl.push(c)}IV.client=c.id;IV.cname=''}
+  if(IV.status=='Eseguito'&&!IV.done)IV.done=TODAY;
+  const rec=JSON.parse(JSON.stringify(IV)),o=ivGet(IV.id);if(o)Object.assign(o,rec);else ivList().push(rec);
+  save();return true;
+}
+// il periodico eseguito genera il prossimo
+function ivRecur(v){
+  if(v.kind!='P'||v.status!='Eseguito'||v.next)return '';
+  const m=+v.recM||12,n={id:Date.now()+1,num:ivNum(),date:TODAY,client:v.client,cname:'',site:v.site,desc:v.desc,kind:'P',recM:m,status:'Programmato',plan:ivAddM(v.done||TODAY,m),done:'',mode:v.mode,cprice:v.cprice,call:v.call,vat:v.vat,mk:v.mk,rC:v.rC,rS:v.rS,ex:JSON.parse(JSON.stringify(v.ex||[])),notes:'',prev:v.id};
+  ivList().push(n);v.next=n.id;save();return n.num+' programmato per il '+dt(n.plan);
+}
+function ivSave(){
+  if(!ivPersist())return;const v=ivGet(IV.id),r=ivRecur(v);$('#dlg').close();render();if(r)toast('Creato il prossimo intervento periodico: '+r+'.');
+}
+function ivDone(){
+  const s=$('#iv_status'),d=$('#iv_done');if(s)s.value='Eseguito';if(d&&!d.value)d.value=TODAY;ivSave();
+}
+function ivDel(id){
+  const v=ivGet(id);if(!v)return;const nh=ivHours(v).length,nm_=ivMoves(v).length;
+  askConfirm('Eliminare l’intervento '+v.num+'?'+(nh||nm_?' Verranno eliminate anche '+nh+' registrazioni di ore e annullati '+nm_+' scarichi (la merce torna in magazzino).':''),()=>{
+    ivMoves(v).forEach(m=>E.moves.ap(m,-1));D.moves=D.moves.filter(m=>m.job!=id);D.hours=D.hours.filter(h=>h.job!=id);
+    D.iv=ivList().filter(x=>x.id!=id);ivList().forEach(x=>{if(x.next==id)delete x.next;if(x.prev==id)delete x.prev});save();$('#dlg').close();render()});
+}
+function ivAddHour(){
+  ivRead();const h=+$('#ivh_h').value||0,op=$('#ivh_op').value,date=$('#ivh_date').value,desc=$('#ivh_desc').value.trim();
+  if(h<=0){toast('Inserisci le ore lavorate.');return}if(!date){toast('Inserisci la data.');return}
+  if(!ivPersist())return;D.hours.push({id:Date.now(),job:IV.id,op,phase:'Intervento',h,t1:'',t2:'',date,desc});window.IVH={op,date};save();ivDraw();
+}
+function ivDelHour(id){D.hours=D.hours.filter(h=>h.id!=id);save();ivRead();ivDraw()}
+function ivMatInfo(){const it=findItem($('#ivm_i').value);$('#ivm_inf').innerHTML=it?stkTxt(it):'-'}
+function ivAddMat(){
+  ivRead();const it=findItem($('#ivm_i').value),q=+$('#ivm_q').value||0;
+  if(!it){toast('Articolo non trovato in magazzino: scrivi il codice.');return}
+  if(q<=0){toast('Inserisci la quantità da scaricare.');return}
+  if(q>it.stock){toast('Giacenza insufficiente: disponibili '+fN(it.stock)+' '+it.um+'.');return}
+  if(!ivPersist())return;const m={id:Date.now(),job:IV.id,item:it.id,qty:q,date:TODAY};D.moves.push(m);E.moves.ap(m,1);save();ivDraw();toast('Scaricati '+fN(q)+' '+it.um+' di '+it.code+'.');
+}
+function ivDelMat(id){const m=D.moves.find(x=>x.id==id);if(!m)return;E.moves.ap(m,-1);D.moves=D.moves.filter(x=>x.id!=id);save();ivRead();ivDraw();toast('Scarico annullato: la merce è tornata in magazzino.')}
+// fattura dall'intervento
+function ivInvoice(){
+  if(!ivPersist())return;const v=ivGet(IV.id);
+  if(v.status=='Fatturato'){toast('Intervento già fatturato.');return}
+  if(v.status!='Eseguito'){v.status='Eseguito';v.done=v.done||TODAY}
+  const c=ivCalc(v);if(c.net<=0){toast('Nessun importo da fatturare: registra ore o materiali, oppure imposta un importo a corpo.');return}
+  ivRecur(v);save();
+  INVPRE={k:'v',iv:v.id,id:v.id,jobs:[{id:v.id,code:v.num}],open:[],client:v.client,net:c.net,iva:c.iva,desc:v.num+' · '+[v.site,v.desc].filter(Boolean).join(' · ')};
+  $('#dlg').close();cDir='E';goView('cinv');invEdit(0,'E');
+}
+// scheda PDF (rapportino senza prezzi, con firma del cliente)
+function ivPdfNow(){ivRead();if(!ivPersist())return;ivPdf(IV.id)}
+async function ivPdf(id){
+  const v=ivGet(id);if(!v||!pdfReady())return;const c=ivCalc(v),cl=D.cl.find(x=>x.id==v.client)||{};
+  const doc=pdfDoc('Scheda intervento '+v.num,cn(v.client)+'   |   Generata il '+today());
+  pdfSec(doc,'Dati dell’intervento');
+  pdfTbl(doc,null,[[pB('Cliente'),cn(v.client)+(cl.addr?'\n'+[cl.addr,[cl.cap,cl.city].filter(Boolean).join(' ')].filter(Boolean).join(' - '):'')],[pB('Luogo'),v.site||'-'],[pB('Lavoro richiesto'),v.desc||'-'],[pB('Data programmata'),v.plan?dt(v.plan):'-'],[pB('Data esecuzione'),v.done?dt(v.done):'-'],[pB('Stato'),v.status+(v.kind=='P'?' · periodico '+ivRecTxt(+v.recM||12):'')]],{columnStyles:{0:{cellWidth:42}}});
+  const hs=ivHours(v).sort((a,b)=>a.date.localeCompare(b.date));
+  pdfSec(doc,'Ore di lavoro');
+  pdfTbl(doc,['Data','Operaio','Lavoro svolto','Ore'],hs.length?[...hs.map(h=>[dt(h.date),h.op,h.desc||'-',pn(h.h)+' h']),[{content:'Totale',colSpan:3,styles:{fontStyle:'bold'}},pB(pn(c.hrs)+' h')]]:[[{content:'Nessuna ora registrata',colSpan:4}]],{columnStyles:{3:{halign:'right'}}});
+  const mt=c.mats.map(m=>[m.code,m.d,pn(m.q)+' '+m.um]).concat((v.ex||[]).filter(l=>String(l.d||'').trim()).map(l=>['',l.d,pn(l.q)+' '+(l.um||'')]));
+  if(mt.length){pdfSec(doc,'Materiali e altre voci');pdfTbl(doc,['Codice','Descrizione','Quantità'],mt,{columnStyles:{2:{halign:'right'}}})}
+  if(v.notes)pdfNote(doc,v.notes);
+  pdfRoom(doc,40);doc.setDrawColor(120,120,120);doc.setLineWidth(.3);doc.rect(14,doc.y,(doc.pw-28)/2-4,28);doc.rect(doc.pw/2+4,doc.y,(doc.pw-28)/2-4,28);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(90,90,90);doc.text('Firma dell’operatore',16,doc.y+4.5);doc.text('Firma del cliente per presa visione',doc.pw/2+6,doc.y+4.5);doc.y+=34;
+  await pdfSave(doc,'Intervento_'+v.num+'.pdf');
+}
+// cruscotto di produzione
+function ivKpi(){if(lv('iv')<1)return '';const o=ivList().filter(ivOpen),l=o.filter(ivLate);return `<div class="kpi ${l.length?'late':''}" style="cursor:pointer" onclick="goView('iv')"><b>${o.length}</b><span>Interventi da fare${l.length?' · '+l.length+' in ritardo':''}</span></div>`}
+function ivPanel(){
+  if(lv('iv')<1)return '';const o=ivList().filter(ivOpen).sort((a,b)=>String(a.plan||'9999').localeCompare(String(b.plan||'9999'))).slice(0,5);
+  return `<div class="panel"><h2>Interventi in programma</h2>${o.map(v=>`<div style="cursor:pointer" onclick="goView('iv');ivEdit(${v.id})"><div class="ph"><span><b>${esc(v.num)}</b> · ${esc(cn(v.client))}<br><small class="mut">${esc([v.site,v.desc].filter(Boolean).join(' · ').slice(0,80))}</small></span><span class="tag ${ivLate(v)?'late':''}" style="flex:none">${v.plan?dt(v.plan):'da fissare'}</span></div></div>`).join('')||'<div class="empty">Nessun intervento da fare.</div>'}</div>`;
+}
 
 // ---- sincronizzazione voci del documento <-> costi
 let _dlid=0;const dlNewId=()=>'d'+Date.now().toString(36)+(++_dlid);
@@ -4236,7 +4446,7 @@ ${s.dist?`  <div class="tools" style="margin-bottom:8px;align-items:center"><but
   <div class="tools" style="margin:8px 0"><button class="b" onclick="shAddDraw()">+ Importa disegno (DXF o PDF)</button></div>
   ${panel}
 ${s.dist?`  <h3 style="margin:14px 0 2px;font-size:20px">Distinta di taglio <span class="mut" style="font-size:14px;font-weight:400">· ${s.rows.filter(r=>r.inc).length} posizioni</span></h3><div class="mut" style="margin-bottom:6px">Clicca il numero per modificare tutti i dati (tipologia, note) nel pannello sopra. Lunghezza = misura massima del pezzo. Angoli: 0 = taglio retto, positivo = lato sopra più lungo, negativo = lato sotto più lungo (45 e 45 = trapezio, 45 e −45 = parallelogramma). ${nv?'':'Pallino ● = la posizione ha il pallino su questa vista.'}</div>${s.rows.length?'':'<div class="mut" style="margin-bottom:6px">Ancora nessuna posizione: '+(nv?'premi «+ Aggiungi posizione».':'clicca sul disegno per inserire il primo pallino.')+'</div>'}<div class="tw"><table class="dt"><colgroup><col style="width:34px"><col style="width:56px"><col style="width:18%"><col style="width:12%"><col style="width:24%"><col style="width:72px"><col style="width:96px"><col style="width:80px"><col style="width:80px"><col style="width:130px"><col style="width:84px"><col style="width:136px"></colgroup><thead><tr><th></th><th>N.</th><th>Descrizione</th><th>Sezione</th><th>Materiale</th><th>Q.tà</th><th>Lungh. mm</th><th>Taglio sx °</th><th>Taglio dx °</th><th>Pezzo</th><th>Pallino</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-  <div class="tools" style="margin-top:10px"><button class="b ${nv?'pri':''}" onclick="shAdd()">${nv?'+ Aggiungi posizione':'+ Riga manuale (senza pallino)'}</button><button class="b" onclick="labOpen()" title="Stampa le etichette per identificare i pezzi">Etichette dei pezzi</button><button class="b" onclick="lkOpen()" title="Collega i profili alle piastre">Collegamenti alle piastre</button>${nv?'':`<button class="b" onclick="shRegen()">Proposta automatica righe (sostituisce)</button>`}</div>`:`  <h3 style="margin:14px 0 6px;font-size:20px">Distinta di taglio</h3><div style="border:2px dashed var(--line);border-radius:4px;padding:14px;margin-bottom:6px"><div class="mut" style="margin-bottom:10px">La distinta di taglio non è ancora stata creata.</div><div class="tools" style="margin:0"><button class="b pri" onclick="shDistManual()">Crea distinta manualmente</button>${nv?'':`<button class="b" onclick="shDistDxf()">Crea dal disegno DXF (inserisci i pallini)</button>`}</div><div class="mut" style="margin-top:8px">A mano inserisci materiale, lunghezza e angolazione dei tagli di ogni posizione.</div></div>`}
+  <div class="tools" style="margin-top:10px"><button class="b ${nv?'pri':''}" onclick="shAdd()">${nv?'+ Aggiungi posizione':'+ Riga manuale (senza pallino)'}</button><button class="b" onclick="labOpen()" title="Stampa le etichette per identificare i pezzi">Etichette dei pezzi</button><button class="b" onclick="lkOpen()" title="Collega i profili alle piastre">Collegamenti alle piastre</button><button class="b pri" onclick="cutOpen()" title="Calcola quante barre servono e come tagliarle per sprecare meno materiale">Barre necessarie e ottimizzazione taglio</button>${nv?'':`<button class="b" onclick="shRegen()">Proposta automatica righe (sostituisce)</button>`}</div>${cutSumHtml(s)}`:`  <h3 style="margin:14px 0 6px;font-size:20px">Distinta di taglio</h3><div style="border:2px dashed var(--line);border-radius:4px;padding:14px;margin-bottom:6px"><div class="mut" style="margin-bottom:10px">La distinta di taglio non è ancora stata creata.</div><div class="tools" style="margin:0"><button class="b pri" onclick="shDistManual()">Crea distinta manualmente</button>${nv?'':`<button class="b" onclick="shDistDxf()">Crea dal disegno DXF (inserisci i pallini)</button>`}</div><div class="mut" style="margin-top:8px">A mano inserisci materiale, lunghezza e angolazione dei tagli di ogni posizione.</div></div>`}
   <div style="display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:start;margin-top:14px"><label style="display:flex;flex-direction:column;font-size:13px;gap:4px">Pezzi finiti da produrre<input type="number" min="1" value="${esc(s.qty)}" oninput="SHW.s.qty=Math.max(1,+this.value||1)"></label>
    <label style="display:flex;flex-direction:column;font-size:13px;gap:4px">Note per il reparto<textarea rows="4" oninput="SHW.s.notes=this.value">${esc(s.notes)}</textarea></label>
    </div>
@@ -4630,6 +4840,104 @@ async function sheetPdf(id,did){
   shDraw(doc,j,s);
   await pdfSave(doc,'Scheda_lavorazione_'+sl+'.pdf',true);
 }
+// ================= OTTIMIZZAZIONE TAGLIO BARRE (distinta di taglio) =================
+const CUT_LIN=['Montante','Traverso','Profilo','Piatto','Tubo','Altro'];
+const cutNum=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:0};
+const cutUm=u=>{u=String(u||'').trim().toLowerCase();return u=='mm'?1:u=='cm'?10:1000};
+// pezzi della distinta raggruppati per sezione e materiale (una barra per ogni gruppo)
+function cutGroups(s){
+  const rows=(s.rows||[]).filter(r=>r.inc),N=+s.qty||1,g=new Map();
+  rows.forEach((r,i)=>{if(!CUT_LIN.includes(r.type||'Altro'))return;const len=cutNum(r.len),q=Math.round((+r.qty||0)*N);if(len<=0||q<=0)return;
+    const key=((r.sec||'').trim()+'|'+(r.mat||'').trim()).toLowerCase();
+    if(!g.has(key))g.set(key,{key,sec:(r.sec||'').trim(),mat:(r.mat||'').trim(),pcs:[]});
+    g.get(key).pcs.push({pos:i+1,len,q,desc:r.desc||''})});
+  return [...g.values()];
+}
+// articoli di magazzino con barra di lunghezza nota, compatibili con la sezione
+function cutCand(g){
+  const tk=(g.sec+' '+g.mat).toLowerCase().split(/[\s,;]+/).filter(x=>x.length>1);
+  const L=D.items.filter(i=>!i.out&&+i.bl>0&&nu(i.um)=='m'&&tk.length&&tk.every(t=>((i.code||'')+' '+(i.desc||'')+' '+(i.dim||'')+' '+(i.mat||'')+' '+(i.cat||'')).toLowerCase().includes(t)));
+  if(L.length)return L;
+  const t1=g.sec.toLowerCase().split(/[\s,;]+/).filter(x=>x.length>1);
+  return t1.length?D.items.filter(i=>!i.out&&+i.bl>0&&nu(i.um)=='m'&&t1.every(t=>((i.code||'')+' '+(i.desc||'')+' '+(i.dim||'')).toLowerCase().includes(t))):[];
+}
+const cutBarMm=it=>Math.round((+it.bl||0)*1000);
+// impostazioni salvate nella scheda
+function cutCfg(s){const c=s.cut=s.cut||{on:1,kerf:3,trim:10,bars:{}};if(c.kerf===undefined)c.kerf=3;if(c.trim===undefined)c.trim=10;c.bars=c.bars||{};return c}
+function cutBar(s,g){const c=cutCfg(s);let b=c.bars[g.key];if(!b||!(+b.L>0)){const cd=cutCand(g)[0];b=c.bars[g.key]=cd?{L:cutBarMm(cd),item:cd.id}:{L:6000,item:0}}return b}
+// impacchettamento: FFD, BFD e molte prove casuali; vince il minor numero di barre, poi il resto più lungo
+function cutPack(pcs,L,kerf,trim){
+  const cap=L-trim+kerf,all=[];pcs.forEach(p=>{for(let k=0;k<p.q;k++)all.push({pos:p.pos,len:p.len,c:p.len+kerf})});
+  const big=all.filter(p=>p.c>cap);if(big.length)return{err:'Pezzo più lungo della barra utile ('+fN(L-trim)+' mm): posizione '+[...new Set(big.map(p=>p.pos))].join(', ')};
+  const tot=all.reduce((a,p)=>a+p.c,0),lb=Math.ceil(tot/cap-1e-9);
+  const run=(order,best)=>{const bins=[];order.forEach(p=>{let bi=-1,bf=1e18;
+      for(let i=0;i<bins.length;i++){const f=cap-bins[i].u;if(f>=p.c-1e-9){if(best){if(f-p.c<bf){bf=f-p.c;bi=i}}else{bi=i;break}}}
+      if(bi<0){bins.push({u:0,p:[]});bi=bins.length-1}bins[bi].u+=p.c;bins[bi].p.push(p)});return bins};
+  const score=b=>b.length*1e7-Math.max(...b.map(x=>cap-x.u))*1000+b.reduce((a,x)=>a+(cap-x.u)*(cap-x.u),0)*0; // meno barre, poi resto massimo
+  const dec=[...all].sort((a,b)=>b.len-a.len);
+  let bestB=run(dec,0),sc=score(bestB);const t=run(dec,1);if(score(t)<sc){bestB=t;sc=score(t)}
+  if(bestB.length>lb){let seed=12345;const rnd=()=>(seed=(seed*1664525+1013904223)%4294967296)/4294967296;
+    for(let it=0;it<1500&&bestB.length>lb;it++){const o=[...all].map(p=>({p,k:p.len*(0.85+rnd()*0.3)})).sort((a,b)=>b.k-a.k).map(x=>x.p);const r=run(o,it%2);if(score(r)<sc){bestB=r;sc=score(r)}}}
+  const bars=bestB.map(b=>{const pp=b.p.slice().sort((a,c)=>c.len-a.len),n=pp.length,used=pp.reduce((a,p)=>a+p.len,0)+kerf*(n-1)+trim;return{p:pp,used:r2(used),free:r2(L-used)}}).sort((a,b)=>a.free-b.free);
+  const piecesLen=all.reduce((a,p)=>a+p.len,0);
+  return{bars,n:bars.length,lb,piecesLen:r2(piecesLen),npcs:all.length,free:r2(bars.reduce((a,b)=>a+b.free,0)),best:bars.reduce((m,b)=>Math.max(m,b.free),0)};
+}
+function cutRun(s){return cutGroups(s).map(g=>{const c=cutCfg(s),b=cutBar(s,g),r=cutPack(g.pcs,+b.L,+c.kerf||0,+c.trim||0);return{g,b,r,it:b.item?itm(b.item):null}})}
+// riga di riepilogo sotto la distinta
+function cutSumHtml(s){
+  if(!s.cut||!s.cut.on)return '';let R;try{R=cutRun(s)}catch(e){return ''}if(!R.length)return '';
+  return `<div class="mut" style="margin-top:8px;padding:8px 10px;border:1px solid var(--line);background:#fff;border-radius:4px"><b>Barre necessarie</b> (piano di taglio ottimizzato): ${R.map(x=>x.r.err?`<span style="color:#b00020">${esc(x.g.sec||x.g.mat||'materiale')}: ${esc(x.r.err)}</span>`:`<b>${x.r.n}</b> × ${fN(x.b.L/1000)} m ${esc([x.g.sec,x.g.mat].filter(Boolean).join(' '))||'(materiale da definire)'}`).join(' · ')}</div>`;
+}
+// finestra di ottimizzazione
+function cutOpen(){
+  const s=SHW.s;cutCfg(s).on=1;const x=$('#dlgx');x.oninput=null;x.classList.add('wide');
+  x.innerHTML=`<div class="dh"><h2>Ottimizza il taglio delle barre</h2><div class="mut">I pezzi della distinta (tubi, profili, piatti...) sono raggruppati per sezione e materiale. Scegli la lunghezza della barra: il programma dispone i tagli per usare meno barre possibile.</div></div><div class="db" style="display:block"><div id="cutbox"></div></div><div class="df"><button class="b" onclick="cutClose()">Chiudi</button></div>`;
+  x.showModal();cutDraw();
+}
+function cutClose(){$('#dlgx').close();if(typeof shKeep=='function')shKeep()}
+function cutSet(f,v){cutCfg(SHW.s)[f]=Math.max(0,+v||0);cutUpd()}
+function cutL(key,v){const b=cutCfg(SHW.s).bars[key];b.L=Math.max(100,+v||0);b.item=0;cutUpd()}
+function cutItem(key,id){const b=cutCfg(SHW.s).bars[key],it=itm(+id);if(+id&&it&&it.id){b.item=it.id;b.L=cutBarMm(it)}else b.item=0;cutDraw()}
+function cutIncl(on){cutCfg(SHW.s).on=on?1:0}
+function cutUpd(){const R=cutRun(SHW.s);R.forEach((x,i)=>{const e=$('#cutr'+i);if(e)e.innerHTML=cutGrpHtml(x)})}
+const CUT_COL=['#cfd8e3','#b9c7d8'];
+function cutStrip(b,L){
+  let h='';b.p.forEach((p,i)=>{h+=`<div title="Pos. ${p.pos} · ${fN(p.len)} mm" style="width:${p.len/L*100}%;background:${CUT_COL[i%2]};border-right:2px solid #1d252c;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:11px;overflow:hidden;white-space:nowrap"><b>${p.pos}</b>&nbsp;<span class="mut">${fN(p.len)}</span></div>`});
+  return `<div style="display:flex;height:26px;border:1px solid #1d252c;background:repeating-linear-gradient(45deg,#fff,#fff 4px,#f0b4b4 4px,#f0b4b4 5px)">${h}</div>`;
+}
+function cutDraw(){
+  const s=SHW.s,c=cutCfg(s),box=$('#cutbox');if(!box)return;const R=cutRun(s);
+  const lab='font-size:12px;display:flex;flex-direction:column;gap:3px;align-items:flex-start';
+  box.innerHTML=`<div class="tools" style="margin:0 0 12px;align-items:flex-end"><label style="${lab}">Spessore del taglio / lama (mm)<input type="number" min="0" step="any" value="${c.kerf}" oninput="cutSet('kerf',this.value)" style="width:150px"></label><label style="${lab}">Scarto alle estremità della barra (mm, totale)<input type="number" min="0" step="any" value="${c.trim}" oninput="cutSet('trim',this.value)" style="width:210px"></label><label style="font-size:13px;display:flex;flex-direction:row;gap:8px;align-items:center;padding-bottom:6px"><input type="checkbox" ${c.on?'checked':''} onchange="cutIncl(this.checked)" style="width:auto"> Includi il piano di taglio nel PDF della scheda</label></div>
+  ${R.length?R.map((x,i)=>{const cd=cutCand(x.g);return `<div style="border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin-bottom:12px;background:#fff"><div class="tools" style="margin:0 0 8px;align-items:flex-end"><b style="flex:1;min-width:200px;font-size:16px">${esc([x.g.sec,x.g.mat].filter(Boolean).join(' · ')||'Materiale da definire')}</b>${cd.length?`<label style="${lab}">Barra dal magazzino<select onchange="cutItem('${esc(x.g.key)}',this.value)"><option value="0">Lunghezza a mano</option>${cd.map(i=>`<option value="${i.id}" ${x.b.item==i.id?'selected':''}>${esc(i.code)} · ${fN(cutBarMm(i)/1000)} m · giac. ${fN(i.stock)} ${esc(i.um)}</option>`).join('')}</select></label>`:''}<label style="${lab}">Lunghezza barra (mm)<input type="number" min="100" step="any" value="${x.b.L}" oninput="cutL('${esc(x.g.key)}',this.value)" style="width:130px"></label></div><div id="cutr${i}">${cutGrpHtml(x)}</div></div>`}).join(''):'<div class="empty">Nessun pezzo con lunghezza e quantità nella distinta (tubi, profili, piatti...).</div>'}`;
+}
+function cutGrpHtml(x){
+  const c=cutCfg(SHW.s),r=x.r,L=+x.b.L,cd=x.it;
+  if(r.err)return `<span style="color:#b00020"><b>${esc(r.err)}.</b></span> Aumenta la lunghezza della barra o correggi la misura.`;
+  const waste=r.n?r.free/(r.n*L)*100:0,stock=cd&&+cd.bl>0?Math.floor((+cd.stock||0)/(+cd.bl)+1e-9):null;
+  return `<div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px"><span style="font-size:18px">Servono <b>${r.n} ${r.n==1?'barra':'barre'}</b> da ${fN(L/1000)} m</span>${r.n==r.lb?'<span class="tag">migliore soluzione possibile</span>':`<span class="mut">minimo teorico ${r.lb}</span>`}</div>
+  <div class="mut" style="margin-bottom:6px">${r.npcs} pezzi · ${fN(r.piecesLen/1000)} m di pezzi · sfrido ${fN(Math.round(waste*10)/10)}% (${fN(r.free/1000)} m)${r.best>=300?` · resto più lungo riutilizzabile: <b>${fN(Math.round(r.best))} mm</b>`:''}${stock!==null?` · in magazzino ${stock} ${stock==1?'barra intera':'barre intere'}${stock<r.n?` · <b style="color:#b00020">da ordinarne ${r.n-stock}</b>`:' · sufficienti'}`:''}</div>
+  ${r.bars.map((b,i)=>`<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><span style="width:62px;font-size:12px" class="mut">Barra ${i+1}</span><div style="flex:1">${cutStrip(b,L)}</div><span style="width:104px;font-size:12px;text-align:right" class="mut">resto ${fN(Math.round(b.free))} mm</span></div>`).join('')}
+  <div class="mut" style="margin-top:6px;font-size:12px">I numeri nelle barre sono le posizioni della distinta, seguiti dalla misura in mm. Zona a righe = resto.</div>`;
+}
+// piano di taglio nel PDF della scheda (pagine orizzontali A4)
+function cutPdfPages(doc,s,ctx){
+  const {T,LN,BOX,header,fit,PW,PHH,M}=ctx,R=cutRun(s);if(!R.length)return;const c=cutCfg(s);
+  let y=0;const newPage=(cont)=>{doc.addPage();header();T('PIANO DI TAGLIO DELLE BARRE'+(cont?' (continua)':''),M,36,11,1);T('Spessore lama '+fN(c.kerf)+' mm · scarto alle estremità '+fN(c.trim)+' mm · i numeri sono le posizioni della distinta (misura in mm).',M,40.5,7.5,0);y=46};
+  newPage(0);const bw=PW-2*M-24;
+  R.forEach(x=>{const r=x.r,L=+x.b.L,title=[x.g.sec,x.g.mat].filter(Boolean).join(' · ')||'Materiale da definire';
+    if(y>PHH-30)newPage(1);
+    if(r.err){T(title+': '+r.err,M,y+4,9,1);y+=10;return}
+    T(title,M,y+3,10,1);T('Servono '+r.n+(r.n==1?' barra':' barre')+' da '+fN(L/1000)+' m  ·  '+r.npcs+' pezzi  ·  sfrido '+fN(Math.round((r.n?r.free/(r.n*L)*100:0)*10)/10)+'%'+(r.best>=300?'  ·  resto più lungo '+fN(Math.round(r.best))+' mm':''),M+Math.min(120,doc.getTextWidth(title)+8),y+3,8.5,0);y+=6;
+    r.bars.forEach((b,i)=>{if(y>PHH-14)newPage(1);
+      T('Barra '+(i+1),M,y+4.6,7.5,0);let px=M+18;
+      b.p.forEach(p=>{const w=p.len/L*bw;doc.setFillColor(i%2?226:240,i%2?230:240,i%2?236:240);doc.rect(px,y,w,6.4,'FD');
+        const lab=p.pos+(w>16?'  '+fN(p.len):'');if(doc.getTextWidth(lab)<w-1||true){doc.setFont('helvetica','bold');doc.setFontSize(w>16?7:6);if(w>5)doc.text(String(lab),px+w/2,y+4.3,{align:'center'})}px+=w});
+      doc.setDrawColor(0,0,0);doc.setLineWidth(.3);doc.rect(M+18,y,bw,6.4,'S');
+      T('resto '+fN(Math.round(b.free)),M+18+bw+2,y+4.6,7,0);y+=8.2});
+    y+=4});
+}
+
 function shDraw(doc,j,s){
   const PW=297,PHH=210,M=10,rows=s.rows.filter(r=>r.inc),hasV=!!s.views[0],V0=s.views[0]||{w:1,h:1,ents:[]},W=V0.w,H=V0.h,N=+s.qty||1,multi=s.views.length>1;
   doc.setDrawColor(0,0,0);doc.setTextColor(0,0,0);doc.setFillColor(255,255,255);
@@ -4760,11 +5068,12 @@ function shDraw(doc,j,s){
       if(inside.length)balloons(P,inside,ox,ox+w*sc2,top-rad-2,rad,false,0);
       T('Scala circa 1:'+Math.max(1,Math.round(1/sc2)),cx+cwid-3,cy+chh-2.5,7,0,'right')});
   }
+  if(s.cut&&s.cut.on&&s.dist)try{cutPdfPages(doc,s,{T,LN,BOX,header,PW,PHH,M})}catch(e){console.error(e)}
   const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);T('Pag. '+i+' di '+n,PW-M,PHH-3.5,7.5,0,'right');{const c=coInfo();T([c.name,c.addr,c.fisc].filter(Boolean).join('  -  '),M,PHH-3.5,7.5,0)}}
 }
 
 // ================= ACCESSI, UTENTI E PERMESSI =================
-const SECG=[['Produzione',[['dash','Cruscotto produzione'],['jobs','Commesse'],['items','Inventario'],['prod','Prodotti'],['rcv','Carico merce'],['moves','Scarico merce'],['orders','Ordini materiale'],['hours','Ore']]],
+const SECG=[['Produzione',[['dash','Cruscotto produzione'],['jobs','Commesse'],['iv','Interventi'],['items','Inventario'],['prod','Prodotti'],['rcv','Carico merce'],['moves','Scarico merce'],['orders','Ordini materiale'],['hours','Ore']]],
  ['Contabilità',[['cont','Contabilità: fatture, registrazioni, IVA, fiscale']]],
  ['Vendite',[['ril','Rilievi (creati da tablet)'],['quotes','Preventivi'],['ordc','Ordini cliente']]],
  ['Amministrazione',[['adash','Cruscotto amministrazione'],['asc','Scadenziario aziendale'],['cl','Clienti'],['sup','Fornitori'],['chr','Personale (paghe, ferie, presenze)']]],
@@ -4775,11 +5084,11 @@ const LVN=['Nessun accesso','Sola lettura','Modifica'];
 const ADM={id:'admin',name:'Amministratore',del:1,pdf:1,perm:{}};
 const P=(o)=>{const p={};SECS.forEach(s=>p[s[0]]=o[s[0]]||0);return p};
 function defRoles(){return[
- {id:'ufficio',name:'Ufficio',del:1,pdf:1,perm:P({dash:2,jobs:2,quotes:2,ordc:2,items:2,prod:2,rcv:2,moves:2,orders:2,hours:2,fatt:2,cl:2,sup:2,cont:2,adash:2,asc:2,ril:2,chr:2,sic:2})},
- {id:'reparto',name:'Capo reparto',del:0,pdf:1,perm:P({dash:1,jobs:1,items:1,prod:1,moves:2,orders:1,hours:2,cl:1,sup:1})},
- {id:'operaio',name:'Operaio',del:0,pdf:0,perm:P({dash:1,jobs:1,hours:2})}]}
+ {id:'ufficio',name:'Ufficio',del:1,pdf:1,perm:P({dash:2,jobs:2,iv:2,quotes:2,ordc:2,items:2,prod:2,rcv:2,moves:2,orders:2,hours:2,fatt:2,cl:2,sup:2,cont:2,adash:2,asc:2,ril:2,chr:2,sic:2})},
+ {id:'reparto',name:'Capo reparto',del:0,pdf:1,perm:P({dash:1,jobs:1,iv:1,items:1,prod:1,moves:2,orders:1,hours:2,cl:1,sup:1})},
+ {id:'operaio',name:'Operaio',del:0,pdf:0,perm:P({dash:1,jobs:1,iv:1,hours:2})}]}
 function authInit(){
-  D.users=D.users||[];D.roles=D.roles||defRoles();D.roles.forEach(r=>{r.perm=r.perm||{};if(r.perm.ordc===undefined)r.perm.ordc=r.perm.quotes||0;if(r.perm.prod===undefined)r.perm.prod=r.perm.items||0;if(r.perm.cont===undefined)r.perm.cont=r.id=='ufficio'?2:0;const g=k=>r.perm[k]||0;if(r.perm.sic===undefined)r.perm.sic=r.id=='ufficio'?2:0;if(r.perm.chr===undefined)r.perm.chr=g('cont');if(r.perm.ril===undefined)r.perm.ril=g('quotes');if(r.perm.asc===undefined)r.perm.asc=g('cl');if(r.perm.adash===undefined)r.perm.adash=Math.max(g('cl'),g('sup'),g('quotes'),g('ordc'))});D.log=D.log||[];
+  D.users=D.users||[];D.roles=D.roles||defRoles();D.roles.forEach(r=>{r.perm=r.perm||{};if(r.perm.ordc===undefined)r.perm.ordc=r.perm.quotes||0;if(r.perm.iv===undefined)r.perm.iv=r.perm.jobs||0;if(r.perm.prod===undefined)r.perm.prod=r.perm.items||0;if(r.perm.cont===undefined)r.perm.cont=r.id=='ufficio'?2:0;const g=k=>r.perm[k]||0;if(r.perm.sic===undefined)r.perm.sic=r.id=='ufficio'?2:0;if(r.perm.chr===undefined)r.perm.chr=g('cont');if(r.perm.ril===undefined)r.perm.ril=g('quotes');if(r.perm.asc===undefined)r.perm.asc=g('cl');if(r.perm.adash===undefined)r.perm.adash=Math.max(g('cl'),g('sup'),g('quotes'),g('ordc'))});D.log=D.log||[];
   D.sec=Object.assign({minLen:6,maxFail:5,lockMin:5,idle:30},D.sec||{});
 }
 const roleOf=id=>id=='admin'?ADM:D.roles.find(r=>r.id==id);
@@ -4920,7 +5229,7 @@ let lastAct=Date.now();
 setInterval(()=>{if(ME&&D.sec.idle>0&&Date.now()-lastAct>D.sec.idle*60000)logout('Sessione scaduta per inattività: accedi di nuovo.')},15000);
 
 // ---------- limiti in sola lettura / senza permesso
-const RO_FN=/(bomToStock|opt[A-Z]\w*|phZv|bomAdd|bomDel|bomPick|bomUnit|sd[A-Z]\w*|qSave|qDel|fattRowDel|sal[A-Z]\w*|jh[A-Z]\w*|rvOrdAll|ordBack\w*|om[A-Z]\w*|qcostT|orderReceive|orderPick|nc[A-Z]\w*|lnk[A-Z]\w*|hrAdd|hrDel|asc(Save|Del|Done)|sic(Save\w*|Del\w*|Doc(New|Save|Del|Regen)|W(import|cr|vi|ro)\w*|M(ver|ass)\w*|Cat\w*)|ril(Save|Del|Send|Pg\w*|W\w*)|saveJob|delJob|sh[A-Z]\w*|rv[A-Z]\w*|rcv(Undo|Open|Edit|Confirm|Manual)|phStep|ordConfirm\w*|oSave|oDel|rt[A-Z]\w*|codeAuto|mv[A-Z]\w*|po[A-Z]\w*|hSave|hDel|fatt(Undo|Save|Done)|convertQuote|qToOrder|dl(Add|Del|Mv|Pick\w*|Kid\w*|Mode|Hide|FromDoc)|jc[A-Z]\w*|xt(Open|Done|Cancel)|resetAll|del|sv)\(/;
+const RO_FN=/(bomToStock|opt[A-Z]\w*|phZv|bomAdd|bomDel|bomPick|bomUnit|sd[A-Z]\w*|qSave|qDel|fattRowDel|sal[A-Z]\w*|jh[A-Z]\w*|rvOrdAll|ordBack\w*|om[A-Z]\w*|qcostT|orderReceive|orderPick|nc[A-Z]\w*|lnk[A-Z]\w*|hrAdd|hrDel|asc(Save|Del|Done)|sic(Save\w*|Del\w*|Doc(New|Save|Del|Regen)|W(import|cr|vi|ro)\w*|M(ver|ass)\w*|Cat\w*)|ril(Save|Del|Send|Pg\w*|W\w*)|iv(Save|Del\w*|Done|Invoice|Add\w*|Ex\w*)|saveJob|delJob|sh[A-Z]\w*|rv[A-Z]\w*|rcv(Undo|Open|Edit|Confirm|Manual)|phStep|ordConfirm\w*|oSave|oDel|rt[A-Z]\w*|codeAuto|mv[A-Z]\w*|po[A-Z]\w*|hSave|hDel|fatt(Undo|Save|Done)|convertQuote|qToOrder|dl(Add|Del|Mv|Pick\w*|Kid\w*|Mode|Hide|FromDoc)|jc[A-Z]\w*|xt(Open|Done|Cancel)|resetAll|del|sv)\(/;
 const RO_TX=/^\s*(salva|crea|importa|rigenera|aggiungi|elimina|rimuovi|conferma|segna|converti|collega|nuov|\+)/i;
 const DEL_FN=/(Del|del)\w*\(/, DEL_TX=/^\s*(elimina|rimuovi)/i;
 const KEEP='#q,#fs,#lq,#oq,#qq,#qf';
@@ -5651,7 +5960,7 @@ const aDays=(c,id)=>+((D[c].find(x=>x.id==id)||{}).pay)||CS().pay||0;
 const aJobs=i=>[...new Set([...(i.jobs||[]),...(i.job?[i.job]:[])])];
 const aJobTxt=i=>aJobs(i).map(id=>esc(jb(id))).join(', ')||'<span class="mut">-</span>';
 const aInYr=d=>!cYr||(d||'').slice(0,4)==cYr;
-function accInit(){D.inv=D.inv||[];D.cmov=D.cmov||[];D.cset=D.cset||[];D.pdc=D.pdc||[];D.reg=D.reg||[];D.ces=D.ces||[];D.hre=D.hre||[];D.hrd=D.hrd||[];D.anf=D.anf||[];D.asc=D.asc||[];D.ril=D.ril||[];D.sw=D.sw||[];D.smc=D.smc||[];D.scs=D.scs||[];D.scf=D.scf||[]}
+function accInit(){D.inv=D.inv||[];D.cmov=D.cmov||[];D.cset=D.cset||[];D.pdc=D.pdc||[];D.reg=D.reg||[];D.ces=D.ces||[];D.hre=D.hre||[];D.hrd=D.hrd||[];D.anf=D.anf||[];D.asc=D.asc||[];D.ril=D.ril||[];D.iv=D.iv||[];D.sw=D.sw||[];D.smc=D.smc||[];D.scs=D.scs||[];D.scf=D.scf||[]}
 const aCok=()=>lv('cont')>0;
 const aAok=()=>AMMV.some(v=>lv(v)>0);
 const aVok=()=>VENV.some(v=>lv(v)>0);
@@ -6464,14 +6773,15 @@ let INVPRE=null,INVSRC=null;
 function aToInv(){
   const out=[];
   fattReady().forEach(g=>out.push({k:'j',id:g.id,jobs:g.jobs,open:g.open,client:g.jobs[0].client,net:r2(g.net),iva:r2(g.iva),desc:g.jobs.map(j=>j.code+' · '+j.desc).join(' | ')}));
+  ivList().filter(v=>v.status=='Eseguito').forEach(v=>{const c=ivCalc(v);out.push({k:'v',id:v.id,iv:v.id,jobs:[{id:v.id,code:v.num}],open:[],client:v.client,net:r2(c.net),iva:r2(c.iva),desc:v.num+' · '+[v.site,v.desc].filter(Boolean).join(' · ')})});
   salRows('Richiesto').forEach(r=>out.push({k:'s',id:r.j.id,n:r.x.n,jobs:[r.j],open:[],client:r.j.client,net:r2(r.net),iva:r2(r.iva),desc:r.j.code+' · S.A.L. '+r.x.n+(r.x.desc?' · '+r.x.desc:'')}));
   return out;
 }
 function aToInvBox(){
   const td=aToInv();if(!td.length)return '';
-  return `<div style="border:2px solid var(--steel);border-radius:4px;padding:10px 12px;margin-bottom:12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:15px">Da fatturare (${td.length})</b><span class="mut" style="flex:1;min-width:240px">Commesse completate e S.A.L. richiesti: «Crea fattura» prepara la fattura con i dati della commessa. Le commesse collegate tra loro si fatturano insieme.</span><button class="b" onclick="pdfFatt()">Esporta PDF</button></div>
+  return `<div style="border:2px solid var(--steel);border-radius:4px;padding:10px 12px;margin-bottom:12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:15px">Da fatturare (${td.length})</b><span class="mut" style="flex:1;min-width:240px">Commesse completate, S.A.L. richiesti e interventi eseguiti: «Crea fattura» prepara la fattura con i dati della commessa. Le commesse collegate tra loro si fatturano insieme.</span><button class="b" onclick="pdfFatt()">Esporta PDF</button></div>
   <div class="tw" style="margin-top:8px"><table style="min-width:0"><thead><tr><th>Commessa</th><th>Cliente e lavoro</th><th class="n">Imponibile</th><th class="n">IVA</th><th class="n">Totale</th><th></th></tr></thead><tbody>
-  ${td.map((t,k)=>`<tr><td>${t.jobs.map(j=>'<b>'+esc(j.code)+'</b>').join('<br>')}${t.k=='s'?'<br><small class="mut"><span class="tag">S.A.L. n. '+t.n+'</span></small>':''}${t.k=='j'?linkNote(t):''}</td><td>${esc(cn(t.client))}<br><small class="mut">${esc(t.desc.slice(0,110))}</small></td><td class="n">${eur2(t.net)}</td><td class="n">${eur2(t.iva)}</td><td class="n"><b>${eur2(t.net+t.iva)}</b></td>
+  ${td.map((t,k)=>`<tr><td>${t.jobs.map(j=>'<b>'+esc(j.code)+'</b>').join('<br>')}${t.k=='s'?'<br><small class="mut"><span class="tag">S.A.L. n. '+t.n+'</span></small>':''}${t.k=='j'?linkNote(t):''}${t.k=='v'?'<br><small class="mut"><span class="tag">Intervento</span></small>':''}</td><td>${esc(cn(t.client))}<br><small class="mut">${esc(t.desc.slice(0,110))}</small></td><td class="n">${eur2(t.net)}</td><td class="n">${eur2(t.iva)}</td><td class="n"><b>${eur2(t.net+t.iva)}</b></td>
    <td style="white-space:nowrap">${t.net>0.005?`<button class="b pri" onclick="invFromJob(${k})">Crea fattura</button>`:`<button class="b" onclick="invZero(${k})" title="La commessa è già stata fatturata a S.A.L.: nessuna fattura da emettere">Chiudi (già fatturata)</button>`}</td></tr>`).join('')}
   </tbody></table></div></div>`;
 }
@@ -6506,13 +6816,14 @@ function invEdit(id,dir){
   const pre=(!id&&dir!='R'&&INVPRE)?INVPRE:null;INVPRE=null;INVSRC=pre;
   const n=!id,i=n?{dir:dir||cDir,num:(dir||cDir)=='E'?aNext():'',date:TODAY,vat:CS().vatDef,net:'',party:0,pname:'',job:0,desc:'',due:'',nc:0,ords:[]}:D.inv.find(x=>x.id==id);if(!i)return;
   const E_=i.dir=='E',col=aCol(i);
-  if(pre){const m={};pre.jobs.forEach(j=>{const v=j.vat??22,nt=pre.k=='s'?pre.net:netOf(j);m[v]=r2((m[v]||0)+nt)});const ks=Object.keys(m).map(Number).sort((a,b)=>m[b]-m[a]);
+  if(pre&&pre.k=='v'){const x=ivGet(pre.iv),c=ivCalc(x);Object.assign(i,{party:pre.client,desc:pre.desc,net:c.net,vat:c.vat,job:0,jobs:[],rows:c.rows})}
+  else if(pre){const m={};pre.jobs.forEach(j=>{const v=j.vat??22,nt=pre.k=='s'?pre.net:netOf(j);m[v]=r2((m[v]||0)+nt)});const ks=Object.keys(m).map(Number).sort((a,b)=>m[b]-m[a]);
     Object.assign(i,{party:pre.client,desc:pre.desc,net:r2(ks.reduce((t,k)=>t+m[k],0)),vat:ks[0]??CS().vatDef,job:pre.jobs[0].id,jobs:pre.jobs.map(j=>j.id)});if(ks.length>1)i.rig=ks.map(k=>({net:m[k],vat:k}))}
   if(n)i.due=aAdd(TODAY,aDays(col,i.party||0));
   const d=$('#dlg');d.oninput=null;d.classList.remove('wide');
   const pays=D.cmov.filter(m=>m.inv==i.id).sort((x,y)=>x.date.localeCompare(y.date));
   d.innerHTML=`<div class="dh"><h2>${n?'Nuova fattura '+(E_?'emessa':'ricevuta'):'Fattura '+esc(i.num||'')+' · '+(E_?'emessa':'ricevuta')}</h2></div><div class="db">
-   ${pre?`<div class="full rsn" style="background:var(--soft)">Fattura preparata con i dati di <b>${esc(pre.jobs.map(j=>j.code).join(', '))}</b>${pre.k=='s'?' (S.A.L. n. '+pre.n+')':''}: controlla importi, IVA e scadenza. Salvando, ${pre.k=='s'?'il S.A.L. risulta fatturato':'la commessa passa a «Fatturata»'}.</div>`:''}
+   ${pre?`<div class="full rsn" style="background:var(--soft)">Fattura preparata con i dati di <b>${esc(pre.jobs.map(j=>j.code).join(', '))}</b>${pre.k=='s'?' (S.A.L. n. '+pre.n+')':''}: controlla importi, IVA e scadenza. Salvando, ${pre.k=='s'?'il S.A.L. risulta fatturato':pre.k=='v'?'l’intervento risulta «Fatturato»':'la commessa passa a «Fatturata»'}.</div>`:''}
    ${S('iNc','Tipo documento',[{v:0,t:'Fattura'},{v:1,t:'Nota di credito'}],i.nc?1:0)}${F('iNum','Numero',i.num||'')}${F('iDate','Data',i.date,'date')}
    ${S('iParty',E_?'Cliente':'Fornitore',[{v:0,t:'— altro / non in anagrafica —'},...D[col].filter(x=>!x.man).map(x=>({v:x.id,t:x.n}))],i.party||0)}
    ${F('iPname','Nome (se non in anagrafica)',i.pname||'')}${S('iJob','Commessa collegata',[{v:0,t:'Nessuna (spesa generale)'},...D.jobs.map(j=>({v:j.id,t:j.code+' · '+cn(j.client)}))],i.job||0)}
@@ -6552,16 +6863,18 @@ function invSave(id,dir){
   {const m={};R.forEach(x=>{m[x.vat]=r2((m[x.vat]||0)+x.net)});const ks=Object.keys(m).map(Number).sort((a,b)=>m[b]-m[a]);
    i.vat=ks[0]||0;if(ks.length>1)i.rig=ks.map(k=>({net:m[k],vat:k}));else delete i.rig}
   if(dir=='R')i.ords=[...document.querySelectorAll('.iO:checked')].map(x=>+x.value);
-  if(!id&&INVSRC){const p=INVSRC;INVSRC=null;i.jobs=p.jobs.map(j=>j.id);
-    if(p.k=='j'){p.jobs.forEach(j=>{const x=D.jobs.find(y=>y.id==j.id);if(x){x.status='Fatturata';x.invNum=num;x.invDate=date}});i.ref='f:'+num+'|'+date+'|'+p.jobs[0].client}
+  if(!id&&INVSRC){const p=INVSRC;INVSRC=null;i.jobs=p.k=='v'?[]:p.jobs.map(j=>j.id);
+    if(p.k=='v'){const x=ivGet(p.iv);if(x){x.status='Fatturato';x.invNum=num;x.invDate=date}i.iv=[p.iv];i.ref='v:'+p.iv}
+    else if(p.k=='j'){p.jobs.forEach(j=>{const x=D.jobs.find(y=>y.id==j.id);if(x){x.status='Fatturata';x.invNum=num;x.invDate=date}});i.ref='f:'+num+'|'+date+'|'+p.jobs[0].client}
     else{const j=D.jobs.find(y=>y.id==p.id),s=j&&(j.sals||[]).find(z=>z.n==p.n);if(s){s.status='Fatturato';s.invNum=num;s.invDate=date}i.ref='s:'+p.id+':'+p.n}
     addLog('Fattura '+num+' creata da '+p.jobs.map(j=>j.code).join(', '))}
   if(!id)D.inv.push(i);
   save();$('#dlg').close();render();
 }
 function invDel(id){
-  const i=D.inv.find(x=>x.id==id);if(!i)return;const np=D.cmov.filter(m=>m.inv==id).length,rf=/^[fs]:/.test(i.ref||'');
+  const i=D.inv.find(x=>x.id==id);if(!i)return;const np=D.cmov.filter(m=>m.inv==id).length,rf=/^[fsv]:/.test(i.ref||'');
   askConfirm('Eliminare la fattura '+(i.num||'')+'?'+(np?' Verranno eliminati anche i '+np+' movimenti di prima nota collegati.':'')+(rf?' La commessa (o il S.A.L.) tornerà tra le voci da fatturare.':''),()=>{
+    if(/^v:/.test(i.ref||'')){const x=ivGet(+i.ref.slice(2));if(x&&x.status=='Fatturato'){x.status='Eseguito';delete x.invNum;delete x.invDate}}
     if(rf){const m=/^s:(\d+):(\d+)$/.exec(i.ref);
       if(m){const j=D.jobs.find(y=>y.id==+m[1]),s=j&&(j.sals||[]).find(z=>z.n==+m[2]);if(s&&s.status=='Fatturato'){s.status='Richiesto';delete s.invNum;delete s.invDate}}
       else aJobs(i).forEach(jid=>{const j=D.jobs.find(y=>y.id==jid);if(j&&j.status=='Fatturata'&&(j.invNum||'')==(i.num||'')){j.status='Completato';delete j.invNum;delete j.invDate}})}
@@ -8169,7 +8482,7 @@ async function anPdf(id){
 (function(){
 const C=window.GC_CLOUD;if(!C)return;
 const API=C.url.replace(/\/+$/,''),PK=C.key,SK='gc_cloud_session',DOM='@gc-gremo.app';
-const COLL=['cl','sup','items','jobs','quotes','orders','moves','hours','rcv','xsheets','sl','nt','inv','cmov','cset','pdc','reg','ces','hre','hrd','anf','asc','ril','sw','smc','scs','scf'];
+const COLL=['cl','sup','items','jobs','quotes','orders','moves','hours','rcv','xsheets','sl','nt','inv','cmov','cset','pdc','reg','ces','hre','hrd','anf','asc','ril','iv','sw','smc','scs','scf'];
 const NOCONF=new Set([...COLL,'users','roles','log']);
 let SES=null,SYNC={},CONFV=null,WM='',PEND=[],pushing=0,again=0,pushT=null,pollT=null,authT=null,online=true,errCnt=0,LOADED=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -8627,14 +8940,45 @@ setInterval(()=>{if(ME)stat()},4000);
 /* ===== VARIANTE UFFICIO · barra multifunzione, barra di stato, scorciatoie ===== */
 (function(){
 const IC={sdash:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',swk:'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c1-4 4-6 8-6s7 2 8 6',sem:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 9v6M9 12h6',smac:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3',scan:'M3 21V9l9-6 9 6v12zM9 21v-6h6v6',scfg:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1',dash:'M3 12l9-8 9 8M5 10v10h14V10',jobs:'M4 6h16M4 12h16M4 18h10',quotes:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',ordc:'M5 4h14v16H5zM9 9h6M9 13h6',sheets:'M4 4h16v16H4zM4 12h16M12 4v16',fatt:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',items:'M3 8l9-5 9 5v12H3zM9 20v-7h6v7',prod:'M12 3l9 5v8l-9 5-9-5V8zM12 12l9-4M12 12v9M12 12L3 8',orders:'M3 5h3l2 11h10l2-8H7',hours:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z',cl:'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c1-4 4-6 8-6s7 2 8 6',sup:'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',imp:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',usr:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',nuovo:'M12 5v14M5 12h14',pdf:'M6 3h9l4 4v14H6zM14 3v5h5',stats:'M4 20V10M10 20V4M16 20v-8M22 20H2',cdash:'M4 20V10M10 20V4M16 20v-8M22 20H2',cinv:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',cscad:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',cpn:'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4',cces:'M3 8l9-5 9 5v12H3zM9 20v-7h6v7',cgio:'M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM9 9h6M9 13h6',canf:'M4 5h16v14H4zM4 10h16M8 15h3',chr:'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',cmas:'M4 4h16v16H4zM4 12h16M12 4v16',cbil:'M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3',civa:'M5 19L19 5M7 8a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',csim:'M4 4h16v16H4zM8 8h8M8 12h3M13 12h3M8 16h3M13 16h3',cimp:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',cerca:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4'};
-const G=[['Cruscotto',[['dash','Cruscotto'],['stats','Statistiche']]],['Commesse',[['jobs','Commesse'],['sheets','Schede']]],['Magazzino',[['items','Inventario'],['prod','Prodotti'],['orders','Ordini']]],['Personale',[['hours','Ore']]]];
+const G=[['Cruscotto',[['dash','Cruscotto'],['stats','Statistiche']]],['Commesse',[['jobs','Commesse'],['iv','Interventi'],['sheets','Schede']]],['Magazzino',[['items','Inventario'],['prod','Prodotti'],['orders','Ordini']]],['Personale',[['hours','Ore']]]];
 const GA=[['Anagrafiche',[['cl','Clienti'],['sup','Fornitori']]],['Personale',[['chr','Personale']]]];
 const GV=[['Vendite',[['vdash','Cruscotto'],['ril','Rilievi'],['quotes','Preventivi'],['ordc','Ordini cl.']]]];
 const GS=[['Sicurezza',[['sdash','Cruscotto'],['swk','Lavoratori'],['sem','Emergenze'],['smac','Macchine'],['scan','Cantieri'],['scfg','Impostaz.']]]];
-IC.vdash=IC.vdash||'M4 20V10M10 20V4M16 20v-8M22 20H2';IC.ril=IC.ril||'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3';
+IC.iv='M14.7 6.3a4 4 0 00-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 005.4-5.4l-2.4 2.4-2.1-.6-.6-2.1z';IC.vdash=IC.vdash||'M4 20V10M10 20V4M16 20v-8M22 20H2';IC.ril=IC.ril||'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3';
 const GM=()=>MOD=='cont'?GC:MOD=='amm'?GA:MOD=='ven'?GV:MOD=='sic'?GS:G;
 const GC=[['Contabilità',[['cdash','Cruscotto'],['cinv','Fatture'],['cscad','Scadenze'],['canf','Anticipo FT']]],['Registrazioni',[['cpn','Prima nota'],['cces','Cespiti'],['cgio','Giornale'],['cmas','Mastro'],['cbil','Bilancio']]],['Fiscale',[['civa','IVA'],['csim','Simulazione']]]];
 const ico=(d,c)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+
+Object.assign(IC,{V:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',vdash:'M4 20V10M10 20V4M16 20v-8M22 20H2',S:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',sdash:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',swk:'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c1-4 4-6 8-6s7 2 8 6',sem:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 9v6M9 12h6',smac:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3',scan:'M3 21V9l9-6 9 6v12zM9 21v-6h6v6',scfg:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1',asc:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3',ril:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',adash:'M4 20V10M10 20V4M16 20v-8M22 20H2',moves:'M5 12h14M13 6l6 6-6 6',rcv:'M19 12H5M11 6l-6 6 6 6',P:'M3 21V9l6 4V9l6 4V5h4v16z',C:'M5 3h14v18H5zM8 7h8M8 11h3M13 11h3M8 15h3M13 15h3',A:'M3 21V8l9-5 9 5v13M9 21v-6h6v6',pwd:'M15 7a4 4 0 11-3 6.5L4 21v-3H1v-3h3l5.5-5.5A4 4 0 0115 7z',out:'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9',more:'M6 9l6 6 6-6'});
+const MENU=[
+ ['mP','Produzione','P',[['Generale',[['dash','Cruscotto'],['stats','Statistiche'],['hours','Ore']]],['Commesse',[['jobs','Commesse'],['iv','Interventi'],['sheets','Schede di lavorazione']]],['Magazzino',[['items','Inventario'],['prod','Prodotti'],['rcv','Carico merce'],['moves','Scarico merce'],['orders','Ordini materiale']]]]],
+ ['mC','Contabilità','C',[['Generale',[['cdash','Cruscotto'],['cinv','Fatture'],['cscad','Scadenziario'],['canf','Anticipo FT']]],['Registrazioni',[['cpn','Prima nota'],['cces','Cespiti'],['cgio','Libro giornale'],['cmas','Mastro e mastrini'],['cbil','Bilancio']]],['Fiscale',[['civa','IVA'],['csim','Simulazione reddito'],['cimp','Impostazioni contabilità']]]]],
+ ['mV','Vendite','V',[['Generale',[['vdash','Cruscotto']]],['Vendite',[['ril','Rilievi'],['quotes','Preventivi'],['ordc','Ordini cliente']]]]],
+ ['mA','Amministrazione','A',[['Generale',[['adash','Cruscotto'],['asc','Scadenziario aziendale']]],['Anagrafiche',[['cl','Clienti'],['sup','Fornitori'],['chr','Personale']]]]]];
+MENU.push(['mS','Sicurezza','S',[['Sicurezza',[['sdash','Cruscotto'],['swk','Lavoratori e corsi'],['sem','Squadre di emergenza']]],['Attrezzature e cantieri',[['smac','Macchine e attrezzature'],['scan','Cantieri e documenti']]],['Impostazioni',[['scfg','Impostazioni sicurezza']]]]]);
+// i più usati: [vista, etichetta, [altre funzioni]]
+const FAV=[['jobs','Commesse',[['jobs','Commesse'],['sheets','Schede di lavorazione'],['dash','Cruscotto'],['stats','Statistiche']]],
+ ['iv','Interventi',[['iv','Interventi'],['jobs','Commesse'],['hours','Ore']]],
+ ['ril','Rilievi',[['ril','Rilievi'],['quotes','Preventivi'],['ordc','Ordini cliente']]],
+ ['quotes','Preventivi',[['quotes','Preventivi'],['ordc','Ordini cliente'],['ril','Rilievi']]],
+ ['cinv','Fatture',[['cinv','Fatture'],['cscad','Scadenziario'],['canf','Anticipo FT'],['cpn','Prima nota'],['civa','IVA']]],
+ ['items','Magazzino',[['items','Inventario'],['prod','Prodotti'],['rcv','Carico merce'],['moves','Scarico merce'],['orders','Ordini materiale']]],
+ ['cl','Clienti',[['cl','Clienti'],['sup','Fornitori'],['chr','Personale']]],
+ ['hours','Ore',[['hours','Ore'],['chr','Personale']]],
+ ['asc','Scadenze',[['asc','Scadenziario aziendale'],['cscad','Scadenziario fatture']]],
+ ['sdash','Sicurezza',[['sdash','Cruscotto sicurezza'],['swk','Lavoratori e corsi'],['sem','Squadre di emergenza'],['smac','Macchine e attrezzature'],['scan','Cantieri e documenti']]]];
+const ok=v=>v=='usr'?isAdm():v=='stats'?lv('dash')>0:lv(v)>0;
+const ILAB={};MENU.forEach(m=>m[3].forEach(c=>c[1].forEach(i=>ILAB[i[0]]=i[1])));
+const groupOf=v=>{const m=MENU.find(m=>m[3].some(c=>c[1].some(i=>i[0]==v)));return m?m[0]:''};
+function spOpen(btn,v){
+  const f=FAV.find(x=>x[0]==v);let m=document.getElementById('spm');if(m){const same=m.dataset.v==v;m.remove();if(same)return}
+  const r=btn.closest('.sp').getBoundingClientRect();m=document.createElement('div');m.id='spm';m.dataset.v=v;
+  m.style.cssText='left:'+Math.min(r.left,innerWidth-230)+'px;top:'+(r.bottom+2)+'px';
+  m.innerHTML=f[2].filter(i=>ok(i[0])).map(i=>`<button onclick="goView('${i[0]}')">${ico(IC[i[0]])}${i[1]}</button>`).join('');
+  document.body.appendChild(m);
+}
+window._spOpen=spOpen;
+document.addEventListener('click',e=>{if(!e.target.closest('#spm')&&!e.target.closest('.sp .c')){const m=document.getElementById('spm');if(m)m.remove()}if(!e.target.closest('.mn')){document.querySelectorAll('.mp').forEach(x=>x.hidden=true)}});
 function first(sel,rx){const l=[...document.querySelectorAll(sel)];return rx?l.find(b=>rx.test(b.textContent)):l[0]}
 function nuovo(){const b=first('#main button.pri')||first('#main .tools button.b',/^\s*(\+|Nuov|Aggiung|Registra|Crea)/i);if(b)b.click();else if(typeof toast=='function')toast('In questa schermata non c’è nulla da creare.')}
 function pdf(){const b=first('#main button',/PDF/i);if(b)b.click();else toast('In questa schermata non c’è un PDF da esportare.')}
@@ -8644,17 +8988,17 @@ function build(){
   if(!ME)return;
   let rb=document.getElementById('rb');
   if(!rb){rb=document.createElement('div');rb.id='rb';document.querySelector('header').insertAdjacentElement('afterend',rb)}
-  const CM=(typeof MOD!='undefined'&&MOD=='cont'),vis=v=>v=='usr'?isAdm():v=='stats'?lv('dash')>0:lv(v)>0;
   let h=`<div class="g gr"><div class="bt"><button onclick="_rbNuovo()" title="Nuovo (Ctrl+N)">${ico(IC.nuovo)}Nuovo</button><button onclick="_rbPdf()" class="o" title="Esporta PDF">${ico(IC.pdf)}PDF</button><button onclick="_rbCerca()" title="Cerca (Ctrl+F)">${ico(IC.cerca)}Cerca</button></div><small>Azioni</small></div>`;
-  GM().forEach(([t,l])=>{const b=l.filter(x=>vis(x[0]));if(b.length)h+=`<div class="g"><div class="bt">${b.map(x=>`<button data-rb="${x[0]}" onclick="goView('${x[0]}')">${ico(IC[x[0]])}${x[1]}</button>`).join('')}</div><small>${t}</small></div>`});
-  const s=(CM?[['cimp','Impostazioni']]:(MOD=='amm'||MOD=='ven')?[]:[['imp','Opzioni'],['usr','Utenti']]).filter(x=>vis(x[0]));
-  if(s.length)h+=`<div class="g"><div class="bt">${s.map(x=>`<button data-rb="${x[0]}" onclick="goView('${x[0]}')">${ico(IC[x[0]])}${x[1]}</button>`).join('')}</div><small>Sistema</small></div>`;
+  const fav=FAV.filter(f=>ok(f[0]));
+  if(fav.length)h+=`<div class="g"><div class="bt">${fav.map(f=>{const more=f[2].filter(i=>ok(i[0])).length>1;return `<div class="sp"><button class="m" data-rb="${f[0]}" onclick="goView('${f[0]}')">${ico(IC[f[0]])}${f[1]}</button>${more?`<button class="c" title="Altre funzioni" onclick="_spOpen(this,'${f[0]}')">${ico(IC.more)}</button>`:''}</div>`}).join('')}</div><small>Più usati</small></div>`;
+  const m=MENU.find(m=>m[3].some(c=>c[1].some(i=>i[0]==view))),c=m&&m[3].find(c=>c[1].some(i=>i[0]==view));
+  if(c){const it=c[1].filter(i=>ok(i[0]));if(it.length>1)h+=`<div class="g"><div class="bt">${it.map(i=>`<button data-rb="${i[0]}" onclick="goView('${i[0]}')">${ico(IC[i[0]])}${i[1].replace('Schede di lavorazione','Schede').replace('Ordini materiale','Ordini').replace('Scadenziario aziendale','Scad. azienda').replace('Impostazioni contabilità','Impostaz.').replace('Mastro e mastrini','Mastro').replace('Libro giornale','Giornale')}</button>`).join('')}</div><small>${m[1]} › ${c[0]}</small></div>`}
   rb.innerHTML=h;
   let sb=document.getElementById('sb');
   if(!sb){sb=document.createElement('div');sb.id='sb';document.body.appendChild(sb)}
   upd();
 }
-function label(){if(view=='stats')return 'Cruscotto › Statistiche';for(const t of modTabs()){if(t.g){const i=t.it.find(x=>x[0]==view);if(i)return t.l+' › '+i[1]}else if(t[0]==view)return t[1]}return ''}
+function label(){const m=MENU.find(m=>m[3].some(c=>c[1].some(i=>i[0]==view)));return m?m[1]+' › '+(ILAB[view]||''):''}
 function syncHtml(){const S=window.GC_SYNC;if(!S)return '';
   const pct=S.state=='ok'?100:Math.max(4,Math.round(100*(S.peak-S.pending)/Math.max(1,S.peak))),
     txt={ok:'Dati salvati sul server'+(S.last?' · ultimo salvataggio '+S.last:''),busy:'Salvataggio in corso… '+pct+'% · '+S.pending+(S.pending==1?' modifica':' modifiche')+' da inviare',wait:'In attesa di salvataggio · '+S.pending+(S.pending==1?' modifica':' modifiche'),off:'Senza connessione · '+S.pending+' modifiche non ancora salvate sul server',err:'Errore di salvataggio sul server · '+S.pending+' modifiche non salvate'}[S.state];
@@ -8668,10 +9012,26 @@ function upd(){
   sb.innerHTML=`<span>Pronto</span><span>${label()}</span>${n?`<span>${n} righe</span>`:''}<span id="sbs">${syncHtml()}</span><span class="r hide">Utente: ${esc(ME.name)} · ${window.GC_CLOUD?"Dati condivisi sul server":"Dati salvati su questo computer"}</span>`;
 }
 const _ds=dashStats;dashStats=function(){return view=='stats'?_ds.apply(this,arguments):''};
-const _bn=buildNav;buildNav=function(){_bn.apply(this,arguments);const f=document.querySelector('#nav>button[data-v="dash"]');if(f&&lv('dash')>0)f.insertAdjacentHTML('afterend','<button data-v="stats">Statistiche</button>');build()};
+const _bn=buildNav;
+buildNav=function(){
+  $('#nav').innerHTML=MENU.map(m=>{const cols=m[3].map(c=>[c[0],c[1].filter(i=>ok(i[0]))]).filter(c=>c[1].length);if(!cols.length)return '';
+    return `<div class="mn"><button class="mt" data-m="${m[0]}">${ico(IC[m[2]])}${m[1]}<span class="cr">▾</span></button><div class="mp" id="mp_${m[0]}" hidden>${cols.map(c=>`<div class="col"><div class="hd">${c[0]}</div>${c[1].map(i=>`<button data-v="${i[0]}">${ico(IC[i[0]])}${i[1]}</button>`).join('')}</div>`).join('')}</div></div>`}).join('');
+  $('#me').innerHTML=`${lv('imp')>0?`<button class="tbi" data-v="imp">${ico(IC.imp)}Impostazioni</button>`:''}${isAdm()?`<button class="tbi" data-v="usr">${ico(IC.usr)}Utenti</button>`:''}<span class="tsep"></span><span><b>${esc(ME.name)}</b> <span class="mut2">· ${esc(roleName(ME.role))}</span></span><button class="tbi" onclick="pwdOpen(false)">${ico(IC.pwd)}Password</button><button class="tbi" onclick="logout()">${ico(IC.out)}Esci</button>`;
+  $('footer').style.display=isAdm()?'':'none';
+  try{bkWarn()}catch(e){}
+  build();mk();
+};
+function mk(){const g=groupOf(view);document.querySelectorAll('.mt').forEach(b=>b.classList.toggle('on',b.dataset.m==g));document.querySelectorAll('.mp button[data-v],#me .tbi[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v==view))}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button.mt');
+  if(t){const m=document.getElementById('mp_'+t.dataset.m),o=m.hidden;document.querySelectorAll('.mp').forEach(x=>x.hidden=true);m.hidden=!o;return}
+  const v=e.target.closest('.mp button[data-v],#me .tbi[data-v]');
+  if(v){document.querySelectorAll('.mp').forEach(x=>x.hidden=true);goView(v.dataset.v)}
+},true);
+$('#nav').onclick=null;window.accSwitch=function(){return ''};
 const _rn=render;render=function(){
-  if(ME&&view=='stats'&&lv('dash')>0){qvw='';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v=='stats'));$('#main').innerHTML=_ds();upd();return}
-  _rn.apply(this,arguments);upd()};
+  if(ME&&view=='stats'&&lv('dash')>0){qvw='';$('#main').innerHTML=_ds();build();mk();return}
+  _rn.apply(this,arguments);build();mk()};
 new MutationObserver(()=>{clearTimeout(window._sbT);window._sbT=setTimeout(upd,60)}).observe(document.getElementById('main'),{childList:true,subtree:true});
 document.addEventListener('keydown',e=>{if(!ME||!(e.ctrlKey||e.metaKey))return;if(e.key=='n'||e.key=='N'){e.preventDefault();nuovo()}else if(e.key=='f'||e.key=='F'){if(document.querySelector('#main input')){e.preventDefault();cerca()}}});
 if(ME){build();render()}
