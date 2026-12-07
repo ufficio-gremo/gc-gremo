@@ -73,6 +73,21 @@ dialog::backdrop{background:rgba(10,15,20,.55)}
 .rs td.sec{background:var(--soft);font-weight:600;color:var(--mut);font-size:13px}
 .rsn{padding:10px 12px;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
 dialog.wide{width:min(1180px,96vw)}
+.cfgwrap{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:18px;align-items:start}
+.cfgform{max-height:72vh;overflow:auto;padding-right:6px}
+.cfgform h4{margin:14px 0 6px;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:3px}
+.cfgform h4:first-child{margin-top:0}
+.cfg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.cfl{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+.cfl input,.cfl select{width:100%;box-sizing:border-box}
+.cfrun{border:1px solid var(--line);border-radius:4px;padding:8px;margin-bottom:8px;background:#fafbfc}
+.cfdet{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:900px){.cfdet{grid-template-columns:1fr}}
+.cf3w{background:#fff}.cf3w:fullscreen{padding:8px;box-sizing:border-box}
+.cf3t{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.cf3t .b{padding:5px 10px;font-size:13px}
+
+@media(max-width:900px){.cfgwrap{grid-template-columns:1fr}.cfgform{max-height:none}}
+
 .rv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px;padding:16px 20px}
 .rvp{max-height:68vh;overflow:auto;border:1px solid var(--line);border-radius:4px;background:#fff}
 .rvp img{width:100%;display:block;border-bottom:1px solid var(--line)}
@@ -236,7 +251,7 @@ body.lock #sb,body.lock #rb{display:none}
 function toast(m){const t=document.getElementById('toast');m=(m==null?'':String(m)).trim();clearTimeout(t._t);try{t.hidePopover()}catch(e){}t.classList.remove('on');if(!m){t.textContent='';return}t.textContent=m;t.classList.add('on');try{t.showPopover()}catch(e){}t._t=setTimeout(()=>{try{t.hidePopover()}catch(e){}t.classList.remove('on')},7000)}
 window.alert=toast;
 function askConfirm(msg,yes){const d=document.getElementById('cfm');document.getElementById('cfmm').textContent=msg;document.getElementById('cfmy').onclick=()=>{d.close();yes()};d.showModal()}
-const APP_VER='2.4.0', KEY='gc_cloud_cache';
+const APP_VER='2.5.0', KEY='gc_cloud_cache';
 // data di oggi nel fuso del computer, sempre aggiornata (anche se il programma resta aperto la notte)
 Object.defineProperty(globalThis,'TODAY',{get(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}});
 const OLDPH=['Taglio','Saldatura','Assemblaggio','Verniciatura/zincatura','Collaudo','Montaggio'], PHMAP=[0,0,0,1,0,2];
@@ -431,7 +446,7 @@ const oJobs=ls=>[...new Set(ls.flatMap(o=>o.split?Object.keys(o.split).map(Numbe
 const poOrig=()=>{const a=oJobs(PO.lines);return a.length?a.map(j=>j?'Commessa '+jb(j):'Scorta di magazzino').join(' + '):'Scorta di magazzino'};
 const jobSplit=l=>{if(l.split){const k=Object.keys(l.split),t=k.reduce((a,j)=>a+l.split[j],0)||1;return k.map(j=>esc(jb(+j))+': <b>'+fN(l.split[j]/t*(+l.qty||0))+' '+esc(l.um||'')+'</b>').join(' · ')}return l.job?esc(jb(l.job)):'Scorta'};
 const oLate=o=>o.status=='Ordinato'&&o.due<TODAY;
-const tabs=[['dash','Cruscotto'],{g:'com',l:'Commesse',it:[['jobs','Commesse'],['iv','Interventi'],['sheets','Schede di lavorazione']]},{g:'mag',l:'Magazzino',it:[['items','Inventario'],['prod','Prodotti'],['orders','Ordini']]},['hours','Ore'],{g:'set',l:'Impostazioni',it:[['imp','Impostazioni'],['usr','Utenti e permessi']]}];
+const tabs=[['dash','Cruscotto'],{g:'com',l:'Commesse',it:[['jobs','Commesse'],['iv','Interventi'],['sheets','Schede di lavorazione'],['cfg','Configuratore']]},{g:'mag',l:'Magazzino',it:[['items','Inventario'],['prod','Prodotti'],['orders','Ordini']]},['hours','Ore'],{g:'set',l:'Impostazioni',it:[['imp','Impostazioni'],['usr','Utenti e permessi']]}];
 const gOf=v=>(v=='rcv'||v=='moves')?'mag':(modTabs().find(t=>t.g&&t.it.some(i=>i[0]==v))||{}).g;
 function goView(v){ddClose();accSync(v);if(view=='imp'&&v!='imp'){if(SD&&sdDirty())sdSave(true);SD=null}view=v;render()}
 let view='dash', q='', fs='', cur, lsq='';
@@ -449,7 +464,7 @@ function render(){
   if(view!='usr'?lv(view)<1:!isAdm())view=firstView();
   lsq='';if(qvw!=view){qvw=view;qfs='';qq=''}
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==view||b.dataset.g==gOf(view)&&!!b.dataset.g));
-  $('#main').innerHTML=CV.includes(view)?accView():view=='dash'?dash():view=='jobs'?jobs():view=='rcv'?rcvList():view=='fatt'?fattView():view=='imp'?settingsView():view=='usr'?usersView():view=='hours'?hoursView():view=='iv'?ivView():(view=='quotes'||view=='ordc')?quotesView():view=='orders'?ordersView():view=='sheets'?sheetsView():list(view);
+  $('#main').innerHTML=CV.includes(view)?accView():view=='dash'?dash():view=='jobs'?jobs():view=='rcv'?rcvList():view=='fatt'?fattView():view=='imp'?settingsView():view=='usr'?usersView():view=='hours'?hoursView():view=='iv'?ivView():(view=='quotes'||view=='ordc')?quotesView():view=='orders'?ordersView():view=='sheets'?sheetsView():view=='cfg'?cfgView():list(view);
   if(view=='imp'&&typeof buInit=='function')buInit();
   if(view=='rcv'||view=='moves')$('#main').insertAdjacentHTML('afterbegin','<div style="margin-bottom:10px"><button class="b" onclick="goView(\'items\')">← Torna all’inventario</button></div>');
   if(view=='jobs'){$('#q').oninput=e=>{q=e.target.value;$('#jl').innerHTML=jobsLists()};$('#fs').onchange=e=>{fs=e.target.value;$('#jl').innerHTML=jobsLists()}}
@@ -4938,6 +4953,525 @@ function cutPdfPages(doc,s,ctx){
     y+=4});
 }
 
+// ================= CONFIGURATORE (ringhiera) =================
+// Le configurazioni sono salvate dentro il documento «distinta di taglio» della scheda (campo cfg): nessuna nuova tabella.
+// Il modello è fatto di tratti (rettilinei, in salita o ad angolo) che condividono profili e tipo di riempimento.
+const CFGSHP=[['q','Quadro'],['r','Rettangolare'],['t','Tondo']];
+const CFGSHR=[...CFGSHP,['o','Ovale'],['m','Mezzo tondo'],['z','Trapezio'],['p','Sagomato (disegni la sezione)']];
+const CFGPRE=[['','Sagome pronte…'],['smu','Rettangolo smussato'],['inc','Con incavo inferiore'],['cun','A cuneo']];
+const CFGPTS={smu:'0 0; 50 0; 50 28; 38 40; 12 40; 0 28',inc:'0 0; 14 0; 14 12; 36 12; 36 0; 50 0; 50 40; 0 40',cun:'0 0; 50 0; 38 40; 12 40'};
+const cfgDef=()=>({kind:'rail',name:'Ringhiera',job:0,did:0,qty:1,mode:'m',maxSpan:1500,nSp:3,mat:'S235JR',fin:'Zincata e verniciata',bar:6000,notes:'',
+  runs:[{name:'Tratto 1',L:3000,H:1000,rise:0,turn:0,n:''}],
+  post:{shape:'q',d1:40,d2:40,t:2,base:'plate',plW:120,plD:120,plT:8,sink:100,holes:{pat:'4',d:12,edge:25}},
+  rail:{shape:'t',d1:42.4,d2:42.4,t:2,d3:30,pts:CFGPTS.smu},
+  high:{on:0,shape:'r',d1:40,d2:20,t:2,d3:30,pts:CFGPTS.smu,dist:250,mode:'cut'},
+  low:{on:1,shape:'r',d1:40,d2:20,t:2,from:100},
+  fill:{type:'v',shape:'q',d1:12,d2:12,t:0,pitch:110,gap:100}});
+function cfgNorm(P){
+  const D0=cfgDef();
+  if(!P.runs){P.runs=[{name:'Tratto 1',L:P.L||3000,H:P.H||1000,rise:0,turn:0,n:''}];delete P.L;delete P.H}
+  P.high=Object.assign({},D0.high,P.high||{});P.rail=Object.assign({},D0.rail,P.rail||{});
+  if(typeof P.post.holes!='object'||!P.post.holes)P.post.holes={pat:'4',d:12,edge:25};
+  return P;
+}
+let CFG=null,CFGV={tab:'2d',run:0,yaw:-0.6,pitch:0.32,zoom:1,px:0,py:0,sc:0,persp:1,auto:0};
+// ---------- profili ----------
+function cfgParsePts(txt){
+  const o=[];String(txt||'').split(/[;\n]+/).forEach(r=>{const n=r.trim().split(/\s+/).map(x=>parseFloat(x.replace(',','.')));if(n.length>=2&&isFinite(n[0])&&isFinite(n[1]))o.push([n[0],n[1]])});
+  return o;
+}
+const cfgArea=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1]}return a/2};
+const cfgPer=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=Math.hypot(q[0]-p[i][0],q[1]-p[i][1])}return a};
+// poligono della sezione (centrato sul suo riquadro, antiorario), larghezza a e altezza b
+function cfgBase(s,n){
+  n=n||16;const a=+s.d1||0,b0=+s.d2||0;let poly=[],A=a,B=a;
+  const ell=(ra,rb)=>{const o=[];for(let i=0;i<n;i++){const t=i*2*Math.PI/n;o.push([ra*Math.cos(t),rb*Math.sin(t)])}return o};
+  const sh=s.shape;
+  if(sh=='t'){poly=ell(a/2,a/2)}
+  else if(sh=='q'){poly=[[-a/2,-a/2],[a/2,-a/2],[a/2,a/2],[-a/2,a/2]]}
+  else if(sh=='r'){B=b0||a;poly=[[-a/2,-B/2],[a/2,-B/2],[a/2,B/2],[-a/2,B/2]]}
+  else if(sh=='o'){B=b0||a;poly=ell(a/2,B/2)}
+  else if(sh=='m'){B=b0||a;const R=a/2,hc=Math.max(0,B-R);B=hc+R;poly=[[-a/2,-B/2],[a/2,-B/2]];const m=Math.max(4,Math.round(n/2));for(let i=0;i<=m;i++){const t=Math.PI*i/m;poly.push([R*Math.cos(t),-B/2+hc+R*Math.sin(t)])}}
+  else if(sh=='z'){B=b0||a;const tw=(+s.d3)||a*0.6;poly=[[-a/2,-B/2],[a/2,-B/2],[tw/2,B/2],[-tw/2,B/2]]}
+  else if(sh=='p'){const pts=cfgParsePts(s.pts);
+    if(pts.length>=3){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;pts.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])});A=x1-x0;B=y1-y0;poly=pts.map(p=>[p[0]-(x0+x1)/2,p[1]-(y0+y1)/2])}
+    else{B=b0||a;poly=[[-a/2,-B/2],[a/2,-B/2],[a/2,B/2],[-a/2,B/2]]}}
+  else{poly=[[-a/2,-a/2],[a/2,-a/2],[a/2,a/2],[-a/2,a/2]]}
+  if(cfgArea(poly)<0)poly.reverse();
+  return{poly,a:A,b:B};
+}
+const cfgD=s=>{const q=cfgBase(s,8);return{a:q.a,b:q.b}};
+const cfgR1=x=>Math.round(x*10)/10;
+const cfgN=x=>String(cfgR1(x)).replace('.',',');
+function cfgSec(s){
+  const {a,b}=cfgD(s),t=+s.t||0,n=cfgN;
+  switch(s.shape){
+    case 't':return t>0?'tubo tondo Ø'+n(a)+'x'+n(t):'tondo pieno Ø'+n(a);
+    case 'q':return t>0?'tubo quadro '+n(a)+'x'+n(a)+'x'+n(t):'quadro pieno '+n(a)+'x'+n(a);
+    case 'o':return(t>0?'tubo ovale ':'ovale pieno ')+n(a)+'x'+n(b)+(t>0?'x'+n(t):'');
+    case 'm':return'mezzo tondo '+n(a)+'x'+n(b)+(t>0?'x'+n(t):'');
+    case 'z':return'trapezio '+n(a)+'/'+n((+s.d3)||a*0.6)+'x'+n(b)+(t>0?'x'+n(t):'');
+    case 'p':return'sagomato '+n(a)+'x'+n(b)+(t>0?'x'+n(t):'')+' (vedi sezione)';
+    default:return t>0?'tubo rettangolare '+n(a)+'x'+n(b)+'x'+n(t):'piatto '+n(a)+'x'+n(b);
+  }
+}
+function cfgKgm(s){
+  const {a,b}=cfgD(s),t=+s.t||0;let A;
+  if(s.shape=='t')A=t>0?Math.PI*t*(a-t):Math.PI*a*a/4;
+  else if(s.shape=='q'||s.shape=='r')A=t>0?2*t*(a+b-2*t):a*b;
+  else{const q=cfgBase(s,24);A=t>0?cfgPer(q.poly)*t:cfgArea(q.poly)}
+  return Math.max(0,A)*7.85/1000;
+}
+// spessore verticale di un profilo inclinato di alpha (cos = c)
+const cfgVT=(s,c)=>{const b=cfgD(s).b;return(s.shape=='t'||s.shape=='o')?b:b/c};
+// ---------- un tratto ----------
+const CFGFV={u:[1,0,0],v:[0,0,1]};
+const cfgFH=al=>({u:[0,0,1],v:[-Math.sin(al),Math.cos(al),0]});
+function cfgRun(P,run,k,K){
+  const Lh=+run.L,H=+run.H,rise=+run.rise||0,warn=[];
+  if(!(Lh>0&&H>0))return{err:'Inserisci lunghezza e altezza.'};
+  const al=Math.atan2(rise,Lh),c=Math.cos(al),deg=al*180/Math.PI,Fy=x=>rise*x/Lh,ys=Math.max(0,-rise);
+  const sS=k>0,sE=k<K-1;
+  const po=cfgD(P.post),pw=po.a,pd=po.b,hr=cfgD(P.rail),hrv=cfgVT(P.rail,c),lr=cfgD(P.low),lrv=cfgVT(P.low,c),fb=cfgD(P.fill);
+  if(!(pw>0))return{err:'Inserisci la misura dei montanti.'};
+  if(!(hrv>0))return{err:'Inserisci la misura del corrimano.'};
+  const xa=sS?0:pw/2,xb=sE?Lh:Lh-pw/2,span=xb-xa;
+  if(span<=0)return{err:'Il tratto è troppo corto per i montanti.'};
+  const N=(+run.n>0)?Math.round(+run.n):P.mode=='n'?Math.max(1,Math.round(+P.nSp||1)):Math.max(1,Math.ceil(span/Math.max(100,+P.maxSpan||1500)-1e-9));
+  const pc=span/N,s=pc-pw;
+  if(s<=0)return{err:'Le campate sono troppo strette per la misura dei montanti: riduci il numero di campate.'};
+  const plT=P.post.base=='plate'?(+P.post.plT||0):0,sink=P.post.base=='sink'?(+P.post.sink||0):0,plW=+P.post.plW||0,plD=+P.post.plD||0;
+  const xs=[];for(let i=0;i<=N;i++)xs.push(xa+i*pc);
+  const ytR=H-hrv,postLen=ytR-plT+sink;
+  if(postLen<=0)return{err:'L’altezza è troppo bassa per le misure di corrimano e piastra.'};
+  const low=P.low.on?1:0,yl0=+P.low.from||0,yl1=yl0+lrv;
+  if(low&&yl1>=ytR)return{err:'Il corrente basso arriva oltre il corrimano: riduci la distanza da terra o la misura.'};
+  const hi=P.high.on?1:0,hv=cfgVT(P.high,c),hd=+P.high.dist||0,hT=ytR-hd,hB=hT-hv;
+  if(hi&&(hd<0||hB<=(low?yl1:0)))return{err:'Il corrente alto non sta tra il corrimano e il corrente basso: riduci la distanza dal corrimano.'};
+  const ft=P.fill.type,yb=low?yl1:(+P.fill.gap||0),vTop=hi?hB:ytR,V=vTop-yb;
+  if(ft!='n'&&V<=0)return{err:'Non c’è spazio per il riempimento tra la base e il corrimano (o il corrente alto).'};
+  const parts=[],prims=[],lines=[],rows=[],dims=[],labels=[];
+  const part=(col,prof,A,B,fr,extra)=>parts.push(Object.assign({col,prof,A,B,u:fr.u,v:fr.v},extra||{}));
+  const band=(kk,x0,x1,yl,yh)=>prims.push({k:kk,pts:[[x0,yl(x0)+ys],[x1,yl(x1)+ys],[x1,yh(x1)+ys],[x0,yh(x0)+ys]]});
+  const cst=v=>()=>v,lin=o=>x=>Fy(x)+o;
+  const pPost=cfgBase(P.post,12),pRail=cfgBase(P.rail,12),pLow=cfgBase(P.low,12),pHi=cfgBase(P.high,12),pPl={poly:[[-plW/2,-plD/2],[plW/2,-plD/2],[plW/2,plD/2],[-plW/2,plD/2]],a:plW,b:plD};
+  // piano di appoggio (solo disegno 3D)
+  part('floor',{poly:[[-Math.max(200,plD/2+140),-12],[Math.max(200,plD/2+140),-12],[Math.max(200,plD/2+140),0],[-Math.max(200,plD/2+140),0]],a:0,b:0},[0,Fy(0),0],[Lh,Fy(Lh),0],cfgFH(al),{layer:0});
+  lines.push({pts:[[-0.04*Lh,ys+Fy(0)-0.04*Lh*Math.tan(al)],[1.04*Lh,ys+Fy(1.04*Lh)]],dash:1});
+  // montanti e piastre
+  xs.forEach(x=>{const f=Fy(x);part('post',pPost,[x,f+Math.min(0,-sink),0],[x,f+ytR,0],CFGFV);
+    band('post',x-pw/2,x+pw/2,cst(f+plT),cst(f+ytR));
+    if(plT>0){part('plate',pPl,[x,f,0],[x,f+plT,0],CFGFV);band('plate',x-plW/2,x+plW/2,cst(f),cst(f+plT))}});
+  // corrimano (tratti uguali se più lungo della barra)
+  const bar=Math.max(1000,+P.bar||6000),real=Lh/c,nH=Math.ceil(real/bar-1e-9),hl=real/nH;
+  for(let i=0;i<nH;i++){const x0=i*Lh/nH,x1=(i+1)*Lh/nH;part('rail',pRail,[x0,Fy(x0)+H-hrv/2,0],[x1,Fy(x1)+H-hrv/2,0],cfgFH(al))}
+  band('rail',0,Lh,lin(ytR),lin(H));
+  if(nH>1)warn.push('Il corrimano è più lungo della barra: è diviso in '+nH+' tratti da '+fN(cfgR1(hl))+' mm (giunti da posizionare sui montanti).');
+  // corrente basso e corrente alto (tra i montanti)
+  for(let i=0;i<N;i++){const x0=xs[i]+pw/2,x1=xs[i+1]-pw/2;
+    if(low){part('low',pLow,[x0,Fy(x0)+yl0+lrv/2,0],[x1,Fy(x1)+yl0+lrv/2,0],cfgFH(al));band('low',x0,x1,lin(yl0),lin(yl1))}
+    if(hi){const z=0;part('high',pHi,[x0,Fy(x0)+hT-hv/2,z],[x1,Fy(x1)+hT-hv/2,z],cfgFH(al));band('high',x0,x1,lin(hB),lin(hT))}}
+  // riempimento
+  let nb=0,gap=0,pitch=0,segs=[];
+  if(ft=='v'){
+    const I=Math.max(fb.a+1,+P.fill.pitch||110);nb=Math.max(0,Math.round((s+fb.a)/I-1));pitch=(s+fb.a)/(nb+1);gap=pitch-fb.a;
+    segs=[[yb,vTop]];
+    for(let i=0;i<N;i++){const xl=xs[i]+pw/2;for(let j=0;j<nb;j++){const xc=xl+gap+fb.a/2+j*pitch;
+      segs.forEach(g=>{part('bar',cfgBase(P.fill,8),[xc,Fy(xc)+g[0],0],[xc,Fy(xc)+g[1],0],CFGFV);band('bar',xc-fb.a/2,xc+fb.a/2,lin(g[0]),lin(g[1]))})}}
+  }else if(ft=='o'){
+    const I=Math.max(fb.a+1,+P.fill.pitch||110);nb=Math.max(0,Math.round((V+fb.a)/I-1));pitch=(V+fb.a)/(nb+1);gap=pitch-fb.a;
+    const pb=cfgBase({shape:P.fill.shape,d1:fb.b,d2:fb.a,t:0},8);
+    for(let i=0;i<N;i++){const x0=xs[i]+pw/2,x1=xs[i+1]-pw/2;for(let j=0;j<nb;j++){const yc=yb+gap+fb.a/2+j*pitch;part('bar',pb,[x0,Fy(x0)+yc,0],[x1,Fy(x1)+yc,0],cfgFH(al));band('bar',x0,x1,lin(yc-fb.a/2),lin(yc+fb.a/2))}}
+  }
+  if(ft!='n'&&gap>100)warn.push('Luce libera tra '+(ft=='v'?'le bacchette':'i correnti')+' di '+fN(cfgR1(gap))+' mm: supera i 100 mm abituali (regola della sfera). Riduci l’interasse.');
+  if(ft=='o')warn.push('Con correnti orizzontali la ringhiera è scalabile dai bambini: verifica la norma per il tuo caso.');
+  if(hi&&hd>100)warn.push('Tra corrimano e corrente alto ci sono '+fN(hd)+' mm senza bacchette: supera i 100 mm abituali.');
+  if(!low&&ft!='n'&&(+P.fill.gap||0)>100)warn.push('Distanza da terra di '+fN(+P.fill.gap)+' mm: supera i 100 mm abituali.');
+  if(low&&yl0>100)warn.push('Il corrente basso è a '+fN(yl0)+' mm da terra: supera i 100 mm abituali.');
+  if(H<1000)warn.push('Altezza inferiore a 1000 mm: verifica la norma per il tuo caso.');
+  // distinta
+  const mat=P.mat||'',pre=K>1?(run.name||('Tratto '+(k+1)))+' · ':'',cut=Math.abs(deg)>0.05?cfgR1(Math.abs(deg)):0;
+  const cutNote=cut?'Tagli di testa a '+fN(cut)+'° (pendenza)':'';
+  const addRow=(desc,type,qty,len,sec,note,at,cl,cr,so)=>{if(qty>0)rows.push({inc:1,desc:pre+desc,type,qty,len:len===''?'':cfgR1(len),cl:cl||0,cr:cr||0,sec,mat,note:note||'',refs:[],_at:[at[0],at[1]+ys],_v:k,_s:so||null})};
+  const posts=N+1-(sS?1:0),turn=+run.turn||0;
+  addRow('Montante','Montante',posts,postLen,cfgSec(P.post),sink>0?'Comprende '+fN(sink)+' mm da affondare nel pavimento':'',[xs[sS?1:0],Fy(xs[sS?1:0])+(plT+ytR)/2],0,0,P.post);
+  const mS=sS?cfgR1(Math.abs(turn)/2):0;
+  const turnNext=sE?Math.abs(+(P._runs&&P._runs[k+1]?P._runs[k+1].turn:0)||0):0,mE2=sE?cfgR1(turnNext/2):0;
+  const rn=[nH>1?'Tratti uguali, giunti sui montanti':'',cut?cutNote:'',(sS||sE)&&nH==1?'Taglio ad angolo '+[sS&&mS?fN(mS)+'° (inizio)':'',sE&&mE2?fN(mE2)+'° (fine)':''].filter(Boolean).join(', '):''].filter(Boolean).join('. ');
+  addRow('Corrimano','Profilo',nH,hl,cfgSec(P.rail),rn,[Lh*0.5,Fy(Lh*0.5)+H-hrv/2],nH==1?mS:0,nH==1?mE2:0,P.rail);
+  if(hi)addRow('Corrente alto (tra i montanti)','Traverso',N,s/c,cfgSec(P.high),cutNote,[(xs[0]+xs[1])/2,Fy((xs[0]+xs[1])/2)+hT-hv/2],0,0,P.high);
+  if(low)addRow('Corrente basso (tra i montanti)','Traverso',N,s/c,cfgSec(P.low),cutNote,[(xs[0]+xs[1])/2,Fy((xs[0]+xs[1])/2)+yl0+lrv/2],0,0,P.low);
+  if(ft=='v')segs.forEach((g,j)=>{const nm=hi?'Bacchetta (fino al corrente alto)':'Bacchetta verticale';
+    addRow(nm,'Tubo',N*nb,g[1]-g[0],cfgSec(P.fill),[nb?'Interasse '+fN(cfgR1(pitch))+' mm, luce libera '+fN(cfgR1(gap))+' mm':'',cut?cutNote:''].filter(Boolean).join('. '),[xs[0]+pw/2+gap+fb.a/2,Fy(xs[0]+pw/2+gap+fb.a/2)+(g[0]+g[1])/2],cut,-cut,P.fill)});
+  if(ft=='o')addRow('Corrente orizzontale','Tubo',N*nb,s/c,cfgSec(P.fill),[nb?'Interasse '+fN(cfgR1(pitch))+' mm, luce libera '+fN(cfgR1(gap))+' mm':'',cutNote].filter(Boolean).join('. '),[(xs[0]+xs[1])/2,Fy((xs[0]+xs[1])/2)+yb+gap+fb.a/2],0,0,P.fill);
+  if(plT>0)addRow('Piastra di base','Lamiera',posts,plW,'piastra '+fN(plW)+'x'+fN(plD)+'x'+fN(plT),'Vedi abaco piastre',[xs[N],Fy(xs[N])+plT/2]);
+  // quote (coordinate del disegno: il punto più basso del pavimento è y = 0)
+  const top=Math.max(Fy(0),Fy(Lh))+H+ys,m=Math.max(Lh,H+Math.abs(rise));
+  dims.push({t:'h',x0:0,x1:Lh,y:-0.1*m,yf:ys+Math.min(0,rise)*0,txt:fN(Lh)+(rise?' (in pianta)':'')});
+  dims.push({t:'v',y0:ys+Fy(Lh),y1:ys+Fy(Lh)+H,x:Lh+0.07*m,xf:Lh,txt:fN(H)});
+  dims.push({t:'h',x0:xs[0],x1:xs[1],y:top+0.07*m,yf:top,txt:'interasse montanti '+fN(cfgR1(pc))});
+  dims.push({t:'v',y0:ys+Fy(xs[0]),y1:ys+Fy(xs[0])+ytR,x:-0.07*m,xf:0,txt:'montante '+fN(cfgR1(postLen))});
+  if(rise)dims.push({t:'v',y0:ys,y1:ys+rise,x:Lh+0.15*m,xf:Lh,txt:'dislivello '+fN(rise)});
+  if(rise)labels.push({x:Lh*0.5,y:top+0.14*m,txt:'pendenza '+fN(cfgR1(Math.abs(deg)))+'° · sviluppo '+fN(cfgR1(real))+' mm',al:'c'});
+  // prospetto del tratto
+  const bb0=[0,0,Lh,top],view={prims,lines,dims,labels,name:run.name||('Tratto '+(k+1))};
+  const kg=cfgR1(rows.reduce((a,r)=>r.type=='Lamiera'?a+r.qty*plW*plD*plT*7.85e-6:(r._s?a+r.qty*(+r.len||0)/1000*cfgKgm(r._s):a),0));
+  return{k,name:view.name,hvv:hv,Lh,H,rise,al,deg,c,N,xs,pc,s,ytR,yb,V,postLen,hl,nH,nb,gap,pitch,low,hi,yl0,yl1,hT,hB,pw,pd,hrv,plT,plW,plD,sink,ft,parts,rows,view,warn,kg,ys,posts,fbx:fb.a,fbz:fb.b,top,Fy};
+}
+// ---------- geometria complessiva ----------
+function cfgGeo(P){
+  const runs=P.runs||[];if(!runs.length)return{err:'Aggiungi almeno un tratto.'};
+  P._runs=runs;const R=[],warn=[];let T={x:0,z:0},phi=0,y0=0,plan=[];
+  for(let k=0;k<runs.length;k++){
+    const r=cfgRun(P,runs[k],k,runs.length);if(r.err){delete P._runs;return{err:(runs.length>1?'Tratto '+(k+1)+': ':'')+r.err}}
+    if(k)phi+=(+runs[k].turn||0)*Math.PI/180;
+    r.tf={x:T.x,z:T.z,phi,y0};plan.push({x0:T.x,z0:T.z,x1:T.x+r.Lh*Math.cos(phi),z1:T.z-r.Lh*Math.sin(phi),r});
+    T={x:T.x+r.Lh*Math.cos(phi),z:T.z-r.Lh*Math.sin(phi)};y0+=r.rise;R.push(r);
+    r.warn.forEach(w=>warn.push((runs.length>1?r.name+': ':'')+w));
+  }
+  delete P._runs;
+  const rows=[];R.forEach(r=>r.rows.forEach(x=>rows.push(x)));
+  const kg=cfgR1(R.reduce((a,r)=>a+r.kg,0)),uw=[...new Set(warn)];
+  const posts=R.reduce((a,r)=>a+r.posts,0),plates=P.post.base=='plate'?posts:0;
+  const tot=R.reduce((a,r)=>a+r.Lh,0);
+  return{runs:R,rows,warn:uw,kg,posts,plates,plan,tot,N:R.reduce((a,r)=>a+r.N,0),ph:cfgPlanView(plan)};
+}
+// ---------- pianta ----------
+function cfgPlanView(plan){
+  const prims=[],lines=[],labels=[],dims=[];
+  plan.forEach((p,i)=>{lines.push({pts:[[p.x0,-p.z0],[p.x1,-p.z1]],w:3,col:'#2f3d4b'});
+    const dx=p.x1-p.x0,dz=-(p.z1-p.z0),ln=Math.hypot(dx,dz)||1,tot=plan.reduce((a,q)=>a+q.r.Lh,0),of=tot*0.045,mx=(p.x0+p.x1)/2+(-dz/ln)*of*(Math.abs(dz)>Math.abs(dx)?1.9:0),my=-(p.z0+p.z1)/2+(Math.abs(dz)>Math.abs(dx)?0:of);labels.push({x:mx,y:my,txt:(p.r.name)+' · '+fN(p.r.Lh),al:'c'});
+    p.r.xs.forEach(x=>{const cx=p.x0+(p.x1-p.x0)*x/p.r.Lh,cy=-(p.z0+(p.z1-p.z0)*x/p.r.Lh),h=p.r.pw/2;prims.push({k:'post',pts:[[cx-h,cy-h],[cx+h,cy-h],[cx+h,cy+h],[cx-h,cy+h]]})})});
+  return{prims,lines,dims,labels,name:'Pianta'};
+}
+// ---------- rendering vettoriale comune (SVG e PDF) ----------
+const CFGC={post:'#4a5a6a',plate:'#2b3640',rail:'#2f3d4b',low:'#5f7081',high:'#3f6f8f',bar:'#8493a2',sec:'#7a8a9a',hole:'#ffffff'};
+function cfgBB(v,fk){
+  let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;const add=(x,y)=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)};
+  v.prims.forEach(p=>p.pts.forEach(q=>add(q[0],q[1])));(v.lines||[]).forEach(l=>l.pts.forEach(q=>add(q[0],q[1])));
+  (v.dims||[]).forEach(d=>{if(d.t=='h'){add(d.x0,d.y);add(d.x1,d.y);if(d.yf!=null)add(d.x0,d.yf)}else{add(d.x,d.y0);add(d.x,d.y1);if(d.xf!=null)add(d.xf,d.y0)}});
+  (v.labels||[]).forEach(l=>add(l.x,l.y));
+  if(x0>x1){x0=y0=0;x1=y1=100}
+  const m=Math.max(x1-x0,y1-y0,1),fs=m*0.021*(fk||1);
+  (v.dims||[]).forEach(d=>{if(d.t=='h'){const hw=String(d.txt).length*fs*0.3;add((d.x0+d.x1)/2-hw,d.y);add((d.x0+d.x1)/2+hw,d.y+fs*1.6)}else{add(d.x-fs*1.8,(d.y0+d.y1)/2)}});
+  (v.labels||[]).forEach(l=>{const hw=String(l.txt).length*fs*0.3;add(l.x-hw,l.y);add(l.x+hw,l.y+fs*1.4)});
+  const pad=m*0.05;return[x0-pad,y0-pad,x1+pad,y1+pad];
+}
+// api: {poly(pts,fill,w),line(x1,y1,x2,y2,w,col,dash),text(x,y,txt,al,rot,col)} in coordinate del modello (y verso l'alto)
+function cfgRender(v,api,tk){
+  v.prims.forEach(p=>api.poly(p.pts,p.k=='hole'?CFGC.hole:(CFGC[p.k]||'#888'),p.k));
+  (v.lines||[]).forEach(l=>api.line(l.pts,l.w||1,l.col||'#666',l.dash));
+  const RC='#b00020',t=(x,y)=>api.line([[x-tk*.5,y-tk*.5],[x+tk*.5,y+tk*.5]],1.6,RC);
+  (v.dims||[]).forEach(d=>{
+    if(d.t=='h'){const sg=d.yf!=null&&d.y<d.yf?-1:1;if(d.yf!=null){api.line([[d.x0,d.yf-sg*tk*.6],[d.x0,d.y+sg*tk*.6]],1,RC);api.line([[d.x1,d.yf-sg*tk*.6],[d.x1,d.y+sg*tk*.6]],1,RC)}
+      api.line([[d.x0,d.y],[d.x1,d.y]],1.2,RC);t(d.x0,d.y);t(d.x1,d.y);api.text((d.x0+d.x1)/2,d.y+tk*.9,d.txt,'c',0,RC)}
+    else{const sg=d.xf!=null&&d.x<d.xf?-1:1;if(d.xf!=null){api.line([[d.xf-sg*tk*.6,d.y0],[d.x+sg*tk*.6,d.y0]],1,RC);api.line([[d.xf-sg*tk*.6,d.y1],[d.x+sg*tk*.6,d.y1]],1,RC)}
+      api.line([[d.x,d.y0],[d.x,d.y1]],1.2,RC);t(d.x,d.y0);t(d.x,d.y1);api.text(d.x-tk*.9,(d.y0+d.y1)/2,d.txt,'c',90,RC)}});
+  (v.labels||[]).forEach(l=>api.text(l.x,l.y+(l.off?tk*1.2:0),l.txt,l.al||'c',0,l.col||'#222'));
+}
+function cfgViewSvg(v,maxH,fk){
+  const bb=cfgBB(v,fk),W=bb[2]-bb[0],H=bb[3]-bb[1],m=Math.max(W,H),fs=m*0.021*(fk||1),Y=y=>bb[3]-y,X=x=>x-bb[0];let o='';
+  const api={poly:(pts,fill,k)=>{o+=`<polygon points="${pts.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join(' ')}" fill="${fill}" stroke="#111" stroke-width="${m*0.0016}"/>`},
+    line:(pts,w,col,dash)=>{o+=`<polyline points="${pts.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="${m*0.0016*w}" ${dash?`stroke-dasharray="${m*.01} ${m*.006}"`:''}/>`},
+    text:(x,y,txt,al,rot,col)=>{const px=X(x),py=Y(y);o+=`<text ${rot?`transform="translate(${px},${py}) rotate(${-rot})"`:`x="${px}" y="${py}"`} font-size="${fs}" text-anchor="${al=='c'?'middle':'start'}" fill="${col}" font-weight="700">${esc(txt)}</text>`}};
+  cfgRender(v,api,fs*0.7);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;${maxH?'max-height:'+maxH+'px;':''}background:#fff;display:block" font-family="Arial">${o}</svg>`;
+}
+// disegno nel PDF dentro il riquadro box=[x,y,w,h] (mm)
+function cfgViewPdf(doc,v,box,fnt){
+  const bb=cfgBB(v),W=bb[2]-bb[0],H=bb[3]-bb[1],sc=Math.min(box[2]/W,box[3]/H),ox=box[0]+(box[2]-W*sc)/2,oy=box[1]+(box[3]-H*sc)/2,X=x=>ox+(x-bb[0])*sc,Y=y=>oy+(bb[3]-y)*sc;
+  const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+  const api={poly:(pts,fill,k)=>{const c=hx(fill);doc.setFillColor(Math.min(255,c[0]+70),Math.min(255,c[1]+70),Math.min(255,c[2]+70));if(k=='hole')doc.setFillColor(255,255,255);doc.setDrawColor(0,0,0);doc.setLineWidth(.15);
+      const q=pts.map(p=>[X(p[0]),Y(p[1])]),d=[];for(let i=1;i<q.length;i++)d.push([q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]]);d.push([q[0][0]-q[q.length-1][0],q[0][1]-q[q.length-1][1]]);doc.lines(d,q[0][0],q[0][1],[1,1],'FD',true)},
+    line:(pts,w,col,dash)=>{const c=hx(col.length==7?col:'#000000');doc.setDrawColor(c[0],c[1],c[2]);doc.setLineWidth(.12*w);for(let i=1;i<pts.length;i++)doc.line(X(pts[i-1][0]),Y(pts[i-1][1]),X(pts[i][0]),Y(pts[i][1]));doc.setDrawColor(0,0,0)},
+    text:(x,y,txt,al,rot,col)=>{const c=hx(col.length==7?col:'#000000');doc.setTextColor(c[0],c[1],c[2]);doc.setFont('helvetica','bold');doc.setFontSize(fnt||7.5);const px=X(x),py=Y(y);
+      if(rot)doc.text(String(txt),px,py+doc.getTextWidth(String(txt))/2,{angle:rot});else doc.text(String(txt),px,py,{align:al=='c'?'center':'left'});doc.setTextColor(0,0,0)}};
+  cfgRender(v,api,1.2/sc);doc.setDrawColor(0,0,0);doc.setLineWidth(.2);
+  return sc;
+}
+// ---------- dettaglio: interasse tra le bacchette ----------
+function cfgDetView(R,P){
+  const prims=[],dims=[],labels=[],pw=R.pw,hrv=R.hi?R.hvv:R.hrv,bx=R.fbx;
+  if(R.ft=='v'&&R.nb>=1){
+    const nshow=Math.min(R.nb,3),hh=Math.min(R.V,Math.max(220,R.pitch*2.2)),pitch=R.pitch,gap=R.gap,xr=gap+nshow*pitch,right=R.nb<=nshow;
+    prims.push({k:'post',pts:[[-pw,0],[0,0],[0,hh],[-pw,hh]]});
+    for(let j=0;j<nshow;j++){const x0=gap+j*pitch;prims.push({k:'bar',pts:[[x0,0],[x0+bx,0],[x0+bx,hh],[x0,hh]]})}
+    if(right)prims.push({k:'post',pts:[[xr,0],[xr+pw,0],[xr+pw,hh],[xr,hh]]});
+    prims.push({k:'rail',pts:[[-pw,hh],[(right?xr+pw:xr+pitch*0.4),hh],[(right?xr+pw:xr+pitch*0.4),hh+hrv],[-pw,hh+hrv]]});
+    const m=Math.max(xr+pw*2,hh);
+    dims.push({t:'h',x0:0,x1:gap,y:-0.08*m,yf:0,txt:'luce '+fN(cfgR1(gap))});
+    if(nshow>=2){dims.push({t:'h',x0:gap+bx,x1:gap+pitch,y:-0.08*m,yf:0,txt:'luce '+fN(cfgR1(gap))});dims.push({t:'h',x0:gap+bx/2,x1:gap+pitch+bx/2,y:-0.19*m,yf:0,txt:'INTERASSE '+fN(cfgR1(pitch))})}
+    labels.push({x:xr/2,y:hh+hrv+0.05*m,txt:'Dettaglio interasse bacchette',al:'c'});
+  }else if(R.ft=='o'&&R.nb>=1){
+    const nshow=Math.min(R.nb,3),ww=Math.max(260,R.s*0.3),pitch=R.pitch,gap=R.gap,fh=R.fbx,hh=R.gap+nshow*pitch;
+    prims.push({k:'post',pts:[[-pw,-hrv],[0,-hrv],[0,hh+gap],[-pw,hh+gap]]});
+    prims.push({k:'rail',pts:[[-pw,hh+gap],[ww,hh+gap],[ww,hh+gap+hrv],[-pw,hh+gap+hrv]]});
+    for(let j=0;j<nshow;j++){const y0=gap+j*pitch;prims.push({k:'bar',pts:[[0,y0],[ww,y0],[ww,y0+fh],[0,y0+fh]]})}
+    const m=Math.max(ww,hh);
+    dims.push({t:'v',y0:0,y1:gap,x:ww+0.1*m,xf:ww,txt:'luce '+fN(cfgR1(gap))});
+    if(nshow>=2)dims.push({t:'v',y0:gap+fh/2,y1:gap+pitch+fh/2,x:ww+0.26*m,xf:ww,txt:'INTERASSE '+fN(cfgR1(pitch))});
+    labels.push({x:ww/2,y:hh+gap+hrv+0.05*m,txt:'Dettaglio interasse correnti',al:'c'});
+  }else return null;
+  return{prims,lines:[],dims,labels,name:'Interasse'};
+}
+// ---------- sezioni dei profili ----------
+function cfgSecView(P){
+  const prims=[],dims=[],labels=[],CW=190,RH=170;let idx=0;
+  const sec=(s,k,name)=>{
+    const q=cfgBase(s,24),t=+s.t||0,bb=q.poly.reduce((a,p)=>[Math.min(a[0],p[0]),Math.min(a[1],p[1]),Math.max(a[2],p[0]),Math.max(a[3],p[1])],[1e9,1e9,-1e9,-1e9]),w=bb[2]-bb[0],h=bb[3]-bb[1];
+    const col=idx%3,row=Math.floor(idx/3),ox=col*CW+(CW-w)/2-10,oy=-row*RH,u=Math.max(w,h,40)*0.16;idx++;
+    prims.push({k,pts:q.poly.map(p=>[p[0]-bb[0]+ox,p[1]-bb[1]+oy])});
+    if(t>0&&(s.shape=='q'||s.shape=='r'||s.shape=='t'||s.shape=='o')){
+      const inner=cfgBase({shape:s.shape,d1:Math.max(1,(+s.d1||0)-2*t),d2:Math.max(1,(+s.d2||+s.d1||0)-2*t),d3:s.d3,pts:s.pts},24).poly;
+      prims.push({k:'hole',pts:inner.map(p=>[p[0]+ox+w/2,p[1]+oy+h/2])})}
+    dims.push({t:'h',x0:ox,x1:ox+w,y:oy-u*1.4,yf:oy,txt:fN(cfgR1(w))});dims.push({t:'v',y0:oy,y1:oy+h,x:ox+w+u*1.4,xf:ox+w,txt:fN(cfgR1(h))});
+    labels.push({x:ox+w/2,y:oy+h+u*3.2,txt:name,al:'c'});labels.push({x:ox+w/2,y:oy+h+u*1.4,txt:cfgSec(s),al:'c'});
+  };
+  sec(P.rail,'rail','Corrimano');sec(P.post,'post','Montante');
+  if(P.high.on)sec(P.high,'high','Corrente alto');
+  if(P.low.on)sec(P.low,'low','Corrente basso');
+  if(P.fill.type!='n')sec(P.fill,'bar',P.fill.type=='v'?'Bacchetta':'Corrente orizzontale');
+  return{prims,lines:[],dims,labels,name:'Sezioni'};
+}
+// ---------- fori della piastra ----------
+function cfgHoles(P){
+  const h=P.post.holes||{},w=+P.post.plW||0,l=+P.post.plD||0,e=Math.max(0,+h.edge||0),d=+h.d||0;
+  if(!(d>0)||h.pat=='0')return[];
+  if(h.pat=='2')return[{d,x:e,y:l/2},{d,x:w-e,y:l/2}];
+  return[{d,x:e,y:e},{d,x:w-e,y:e},{d,x:e,y:l-e},{d,x:w-e,y:l-e}];
+}
+function cfgPlateView(P){
+  const w=+P.post.plW||0,l=+P.post.plD||0,prims=[{k:'plate',pts:[[0,0],[w,0],[w,l],[0,l]]}],dims=[],labels=[];
+  cfgHoles(P).forEach(h=>{const pts=[];for(let i=0;i<20;i++){const t=i*2*Math.PI/20;pts.push([h.x+h.d/2*Math.cos(t),h.y+h.d/2*Math.sin(t)])}prims.push({k:'hole',pts})});
+  dims.push({t:'h',x0:0,x1:w,y:-0.14*Math.max(w,l),yf:0,txt:fN(w)});dims.push({t:'v',y0:0,y1:l,x:w+0.14*Math.max(w,l),xf:w,txt:fN(l)});
+  const hs=cfgHoles(P);if(hs.length){const h=hs[0],e=+P.post.holes.edge||0;dims.push({t:'h',x0:0,x1:h.x,y:l+0.12*Math.max(w,l),yf:l,txt:fN(e)});labels.push({x:w/2,y:l+0.3*Math.max(w,l),txt:hs.length+' fori Ø'+fN(h.d)+' · piastra spessore '+fN(+P.post.plT||0),al:'c'})}
+  return{prims,lines:[],dims,labels,name:'Piastra'};
+}
+// ---------- mesh 3D ----------
+function cfgMesh(g){
+  const F=[];let mnx=1e12,mny=1e12,mnz=1e12,mxx=-1e12,mxy=-1e12,mxz=-1e12;
+  const total=g.runs.reduce((a,r)=>a+r.parts.length,0),sides=total>260?6:12;
+  g.runs.forEach(r=>{
+    const cs=Math.cos(r.tf.phi),sn=Math.sin(r.tf.phi),tp=p=>[r.tf.x+p[0]*cs+p[2]*sn,r.tf.y0+p[1],r.tf.z-p[0]*sn+p[2]*cs],tn=n=>[n[0]*cs+n[2]*sn,n[1],-n[0]*sn+n[2]*cs];
+    r.parts.forEach(pt=>{
+      let poly=pt.prof.poly;if(poly.length>sides&&pt.col!='rail'&&pt.col!='post'){const st=Math.ceil(poly.length/sides);poly=poly.filter((_,i)=>i%st==0)}
+      const A=pt.A,B=pt.B,t=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],tl=Math.hypot(...t)||1,tt=[t[0]/tl,t[1]/tl,t[2]/tl],n=poly.length,P3=(S,q)=>[S[0]+q[0]*pt.u[0]+q[1]*pt.v[0],S[1]+q[0]*pt.u[1]+q[1]*pt.v[1],S[2]+q[0]*pt.u[2]+q[1]*pt.v[2]];
+      const push=(pts,nm)=>{const w=pts.map(tp);w.forEach(p=>{mnx=Math.min(mnx,p[0]);mxx=Math.max(mxx,p[0]);mny=Math.min(mny,p[1]);mxy=Math.max(mxy,p[1]);mnz=Math.min(mnz,p[2]);mxz=Math.max(mxz,p[2])});
+        const c=[0,1,2].map(i=>w.reduce((a,p)=>a+p[i],0)/w.length);F.push({p:w,n:tn(nm),c,col:pt.col,layer:pt.layer===0?0:1})};
+      for(let i=0;i<n;i++){const a=poly[i],b=poly[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],nl=Math.hypot(dx,dy)||1,nm=[(dy*pt.u[0]-dx*pt.v[0])/nl,(dy*pt.u[1]-dx*pt.v[1])/nl,(dy*pt.u[2]-dx*pt.v[2])/nl];
+        push([P3(A,a),P3(A,b),P3(B,b),P3(B,a)],nm)}
+      push(poly.map(q=>P3(A,q)),[-tt[0],-tt[1],-tt[2]]);push(poly.map(q=>P3(B,q)),tt);
+    })});
+  const ctr=[(mnx+mxx)/2,(mny+mxy)/2,(mnz+mxz)/2];
+  return{F,ctr,R:Math.hypot(mxx-mnx,mxy-mny,mxz-mnz)/2,ext:[mxx-mnx,mxy-mny,mxz-mnz]};
+}
+const CFGRGB={post:[74,90,106],plate:[43,54,64],rail:[47,61,75],low:[95,112,129],high:[63,111,143],bar:[132,147,162],floor:[226,230,234]};
+function cfgDraw3d(cv,g,V,bg){
+  const ctx=cv.getContext('2d'),w=cv.width,h=cv.height;ctx.fillStyle=bg||'#f4f6f8';ctx.fillRect(0,0,w,h);
+  if(!g||g.err)return;
+  if(!g._mesh)g._mesh=cfgMesh(g);
+  const M=g._mesh,cs=Math.cos(V.yaw),sn=Math.sin(V.yaw),cp=Math.cos(V.pitch),sp=Math.sin(V.pitch),ct=M.ctr;
+  const tr=p=>{const x=p[0]-ct[0],y=p[1]-ct[1],z=p[2]-ct[2],X=x*cs+z*sn,Z=-x*sn+z*cs;return[X,y*cp+Z*sp,-y*sp+Z*cp]};
+  const trn=n=>{const X=n[0]*cs+n[2]*sn,Z=-n[0]*sn+n[2]*cs;return[X,n[1]*cp+Z*sp,-n[1]*sp+Z*cp]};
+  const dist=M.R*3.2,pers=V.persp?1:0,cam=[0,0,-dist];
+  const proj=M.F.map(f=>({q:f.p.map(tr),n:trn(f.n),c:tr(f.c),col:f.col,layer:f.layer}));
+  const vis=proj.filter(f=>pers?(f.n[0]*(f.c[0]-cam[0])+f.n[1]*(f.c[1]-cam[1])+f.n[2]*(f.c[2]-cam[2])<0):f.n[2]<0);
+  const sP=p=>{const k=pers?dist/(dist+p[2]):1;return[p[0]*k,p[1]*k]};
+  if(!V.sc||V.sc<=0||(V.R0&&Math.abs(M.R/V.R0-1)>0.3)){V.R0=M.R;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;proj.forEach(f=>f.q.forEach(p=>{const s=sP(p);x0=Math.min(x0,s[0]);x1=Math.max(x1,s[0]);y0=Math.min(y0,s[1]);y1=Math.max(y1,s[1])}));
+    V.sc=0.88*Math.min(w/Math.max(1,x1-x0),h/Math.max(1,y1-y0));V.px=-(x0+x1)/2*V.sc;V.py=(y0+y1)/2*V.sc}
+  const sc=V.sc*(V.zoom||1),ox=w/2+(V.px||0),oy=h/2+(V.py||0);
+  const S=p=>{const s=sP(p);return[ox+s[0]*sc,oy-s[1]*sc]};
+  const light=[-0.35,0.75,-0.55],ll=Math.hypot(...light);
+  const dd=f=>f.c[0]*f.c[0]+f.c[1]*f.c[1]+(f.c[2]-cam[2])*(f.c[2]-cam[2]);
+  [0,1].forEach(layer=>{vis.filter(f=>f.layer===layer).sort((a,b)=>dd(b)-dd(a)).forEach(f=>{
+    const d=Math.max(0,(f.n[0]*light[0]+f.n[1]*light[1]+f.n[2]*light[2])/ll),k=0.55+0.55*d,c=CFGRGB[f.col]||[120,120,120];
+    ctx.fillStyle=`rgb(${Math.min(255,c[0]*k)|0},${Math.min(255,c[1]*k)|0},${Math.min(255,c[2]*k)|0})`;ctx.strokeStyle=layer?'rgba(0,0,0,.2)':'rgba(0,0,0,.08)';ctx.lineWidth=.5;
+    ctx.beginPath();f.q.forEach((p,i)=>{const s=S(p);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1])});ctx.closePath();ctx.fill();ctx.stroke()})});
+}
+// ---------- interfaccia ----------
+const cfgGet=(o,path)=>path.split('.').reduce((a,k)=>a==null?a:a[k],o);
+function cfgSet(path,v,num,redraw){
+  const ks=path.split('.'),k=ks.pop(),o=ks.reduce((a,x)=>a[x],CFG);
+  o[k]=num?(v===''?'':(parseFloat(String(v).replace(',','.'))||0)):v;
+  if(path=='post.d1'&&CFG.post.shape=='q')CFG.post.d2=o[k];
+  if(redraw)cfgForm();cfgUpd();
+}
+const cfgInp=(path,l,x)=>`<label class="cfl">${l}<input type="number" step="any" value="${esc(cfgGet(CFG,path)??'')}" oninput="cfgSet('${path}',this.value,1)" ${x||''}></label>`;
+const cfgTxt=(path,l,x)=>`<label class="cfl" ${x||''}>${l}<input value="${esc(cfgGet(CFG,path)??'')}" oninput="cfgSet('${path}',this.value,0)"></label>`;
+const cfgSel=(path,l,opts,redraw,num)=>`<label class="cfl">${l}<select onchange="cfgSet('${path}',this.value,${num?1:0},${redraw?1:0})">${opts.map(o=>`<option value="${esc(o[0])}" ${String(o[0])==String(cfgGet(CFG,path))?'selected':''}>${o[1]}</option>`).join('')}</select></label>`;
+function cfgProfBlock(p,l1,l2,shapes){
+  const s=cfgGet(CFG,p),sh=s.shape;
+  return `<div class="cfg3">${cfgSel(p+'.shape','Forma',shapes||CFGSHP,1)}${sh=='p'?'<span></span>':cfgInp(p+'.d1',sh=='t'?'Diametro (mm)':sh=='q'?'Lato (mm)':l1)}${(sh=='r'||sh=='o'||sh=='m'||sh=='z')?cfgInp(p+'.d2',l2):'<span></span>'}</div>
+  ${sh=='z'?`<div class="cfg3">${cfgInp(p+'.d3','Larghezza superiore (mm)')}<span></span><span></span></div>`:''}
+  ${sh=='p'?`<label class="cfl">Sezione: punti «x y; x y; …» in mm (origine in basso a sinistra, y verso l’alto)<textarea rows="2" oninput="cfgSet('${p}.pts',this.value,0)" style="width:100%;box-sizing:border-box">${esc(s.pts||'')}</textarea></label>
+  <label class="cfl">Carica una sagoma pronta<select onchange="if(this.value){CFG.${p}.pts=CFGPTS[this.value];cfgForm();cfgUpd()}">${CFGPRE.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label>`:''}
+  <div class="cfg3">${cfgInp(p+'.t','Spessore (0 = pieno)')}<span class="mut" style="grid-column:span 2;align-self:end;font-size:12px">${esc(cfgSec(s))}</span></div>`;
+}
+function cfgForm(){
+  const P=CFG,jobs=[{v:0,t:'Nuova scheda senza commessa'},...[...D.jobs].sort((a,b)=>String(a.code).localeCompare(b.code)).map(j=>({v:j.id,t:j.code+' · '+cn(j.client)}))];
+  const hn=P.post.holes;
+  $('#cfgform').innerHTML=`${P.did?'<div class="mut" style="font-size:12px">Stai modificando una configurazione già salvata: salvando si ricalcolano distinta, abaco piastre e disegni della scheda.</div>':''}
+  <h4>Dati principali</h4>
+  <div class="cfg3" style="grid-template-columns:1fr">${cfgTxt('name','Nome della ringhiera')}</div>
+  <div class="cfg3" style="grid-template-columns:1fr"><label class="cfl">Salva nella scheda di<select onchange="CFG.job=+this.value;cfgUpd()" ${P.did?'disabled':''}>${jobs.map(o=>`<option value="${o.v}" ${o.v==P.job?'selected':''}>${esc(o.t)}</option>`).join('')}</select></label></div>
+  <div class="cfg3">${cfgInp('qty','Quantità')}${cfgTxt('mat','Materiale')}${cfgInp('bar','Lunghezza barra (mm)')}</div>
+  <div class="cfg3">${cfgSel('mode','Divisione campate',[['m','Interasse massimo'],['n','Numero di campate']],1)}${P.mode=='n'?cfgInp('nSp','Numero di campate'):cfgInp('maxSpan','Interasse montanti max (mm)')}${cfgTxt('fin','Finitura')}</div>
+  <h4>Tratti della ringhiera</h4>
+  ${P.runs.map((r,i)=>`<div class="cfrun"><div class="cfg3" style="grid-template-columns:1fr auto auto;align-items:end;margin-bottom:4px"><label class="cfl">Nome<input value="${esc(r.name||'')}" oninput="CFG.runs[${i}].name=this.value;cfgUpd()"></label><button class="b" onclick="cfgRunDup(${i})" title="Duplica il tratto">Duplica</button><button class="b dng" onclick="cfgRunDel(${i})" ${P.runs.length<2?'disabled':''}>Elimina</button></div>
+    <div class="cfg3">${cfgInp('runs.'+i+'.L','Lunghezza in pianta (mm)')}${cfgInp('runs.'+i+'.H','Altezza (mm)')}${cfgInp('runs.'+i+'.rise','Dislivello (mm)')}</div>
+    <div class="cfg3">${i?cfgInp('runs.'+i+'.turn','Angolo (°) + sx / − dx'):'<span class="mut" style="font-size:12px;align-self:end">Primo tratto</span>'}${cfgInp('runs.'+i+'.n','Campate (vuoto = auto)')}<span></span></div></div>`).join('')}
+  <div class="tools" style="margin:4px 0"><button class="b" onclick="cfgRunAdd(0)">+ Tratto dritto</button><button class="b" onclick="cfgRunAdd(90)">+ Angolo 90° sx</button><button class="b" onclick="cfgRunAdd(-90)">+ Angolo 90° dx</button><button class="b" onclick="cfgRunAdd(0,1)">+ Rampa</button></div>
+  <div class="mut" style="font-size:12px">La lunghezza di un tratto finisce all’asse del montante d’angolo se c’è un tratto successivo, altrimenti è misurata a filo esterno dei montanti. Con il dislivello il tratto diventa una rampa: corrimano e correnti seguono la pendenza, le bacchette restano verticali.</div>
+  <h4>Montanti</h4>${cfgProfBlock('post','Misura in prospetto (mm)','Profondità (mm)')}
+  <div class="cfg3">${cfgSel('post.base','Fissaggio',[['plate','Piastra saldata'],['sink','Affondato nel pavimento'],['none','Nessuna base']],1)}${P.post.base=='plate'?cfgInp('post.plT','Spessore piastra'):P.post.base=='sink'?cfgInp('post.sink','Profondità affondo'):'<span></span>'}<span></span></div>
+  ${P.post.base=='plate'?`<div class="cfg3">${cfgInp('post.plW','Piastra larghezza')}${cfgInp('post.plD','Piastra profondità')}<span></span></div>
+  <div class="cfg3">${cfgSel('post.holes.pat','Fori',[['4','4 negli angoli'],['2','2 sull’asse'],['0','Nessun foro']],1)}${hn.pat!='0'?cfgInp('post.holes.d','Diametro (mm)'):'<span></span>'}${hn.pat!='0'?cfgInp('post.holes.edge','Dal bordo (mm)'):'<span></span>'}</div>`:''}
+  <h4>Corrimano</h4>${cfgProfBlock('rail','Larghezza (mm)','Altezza (mm)',CFGSHR)}
+  <h4>Corrente alto <label style="font-weight:400;font-size:13px;margin-left:10px"><input type="checkbox" ${P.high.on?'checked':''} onchange="CFG.high.on=this.checked?1:0;cfgForm();cfgUpd()" style="width:auto"> presente</label></h4>
+  ${P.high.on?cfgProfBlock('high','Larghezza (mm)','Altezza (mm)',CFGSHR)+`<div class="cfg3">${cfgInp('high.dist','Distanza sotto il corrimano (mm)')}<span class="mut" style="grid-column:span 2;align-self:end;font-size:12px">Le bacchette arrivano fino al corrente alto.</span></div>`:''}
+  <h4>Corrente basso <label style="font-weight:400;font-size:13px;margin-left:10px"><input type="checkbox" ${P.low.on?'checked':''} onchange="CFG.low.on=this.checked?1:0;cfgForm();cfgUpd()" style="width:auto"> presente</label></h4>
+  ${P.low.on?cfgProfBlock('low','Larghezza (mm)','Altezza (mm)')+`<div class="cfg3">${cfgInp('low.from','Distanza da terra (mm)')}<span></span><span></span></div>`:''}
+  <h4>Riempimento</h4>
+  <div class="cfg3" style="grid-template-columns:1fr">${cfgSel('fill.type','Tipo',[['v','Bacchette verticali'],['o','Correnti orizzontali'],['n','Nessun riempimento']],1)}</div>
+  ${P.fill.type!='n'?cfgProfBlock('fill',P.fill.type=='v'?'Misura in prospetto (mm)':'Altezza (mm)','Profondità (mm)')+`<div class="cfg3">${cfgInp('fill.pitch','Interasse (mm)')}${P.low.on?'<span></span>':cfgInp('fill.gap','Distanza da terra (mm)')}<span></span></div>`:''}
+  <h4>Note</h4><label class="cfl"><textarea rows="2" oninput="CFG.notes=this.value" style="width:100%;box-sizing:border-box">${esc(P.notes||'')}</textarea></label>`;
+}
+function cfgRunAdd(turn,ramp){
+  const l=CFG.runs[CFG.runs.length-1],n=JSON.parse(JSON.stringify(l));n.name='Tratto '+(CFG.runs.length+1);n.turn=turn;n.n='';if(ramp){n.rise=n.rise||900;n.L=n.L||2500}else if(!turn)n.rise=0;
+  CFG.runs.push(n);cfgForm();cfgUpd();
+}
+function cfgRunDup(i){const n=JSON.parse(JSON.stringify(CFG.runs[i]));n.name=(n.name||'Tratto')+' (copia)';CFG.runs.splice(i+1,0,n);cfgForm();cfgUpd()}
+function cfgRunDel(i){if(CFG.runs.length<2)return;CFG.runs.splice(i,1);if(CFGV.run>=CFG.runs.length)CFGV.run=0;cfgForm();cfgUpd()}
+let CFGG=null;
+function cfgUpd(){
+  CFGG=cfgGeo(CFG);const g=CFGG,b=$('#cfgprev');if(!b)return;
+  if(g.err){b.innerHTML=`<div class="empty" style="color:#b00020">${esc(g.err)}</div>`;$('#cfgsum').innerHTML='';return}
+  if(CFGV.tab=='2d'){
+    const K=g.runs.length;if(CFGV.run>=K)CFGV.run=0;
+    const chips=(K>1?`<div class="tools" style="margin:0 0 6px">${g.runs.map((r,i)=>`<button class="b ${CFGV.run===i?'pri':''}" onclick="CFGV.run=${i};cfgUpd()">${esc(r.name)}</button>`).join('')}<button class="b ${CFGV.run==='p'?'pri':''}" onclick="CFGV.run='p';cfgUpd()">Pianta</button></div>`:'');
+    const main=CFGV.run==='p'&&K>1?cfgViewSvg(g.ph,420):cfgViewSvg(g.runs[CFGV.run||0].view,430);
+    const R=g.runs[CFGV.run==='p'?0:(CFGV.run||0)],dv=cfgDetView(R,CFG);
+    b.innerHTML=chips+main+`<div class="cfdet"><div>${dv?'<div class="mut" style="font-size:12px;margin:8px 0 2px"><b>Dettaglio interasse</b></div>'+cfgViewSvg(dv,260,1.5):''}</div><div><div class="mut" style="font-size:12px;margin:8px 0 2px"><b>Sezioni dei profili</b></div>${cfgViewSvg(cfgSecView(CFG),300,1)}</div></div>`;
+  }else{
+    if(!$('#cfgcv')){b.innerHTML=`<div id="cfg3w" class="cf3w"><div class="cf3t"><button class="b" onclick="cfgView3('f')">Frontale</button><button class="b" onclick="cfgView3('i')">Prospettiva</button><button class="b" onclick="cfgView3('l')">Laterale</button><button class="b" onclick="cfgView3('a')">Dall’alto</button><button class="b" onclick="cfgView3('x')">Adatta</button><button class="b" onclick="cfgZoom(1.25)">+</button><button class="b" onclick="cfgZoom(0.8)">−</button><button class="b" id="cfgpb" onclick="cfgPers()">${CFGV.persp?'Prospettiva':'Ortogonale'}</button><button class="b" id="cfgab" onclick="cfgAuto()">${CFGV.auto?'Ferma':'Giro automatico'}</button><button class="b" onclick="cfgFull()">Schermo intero</button></div><canvas id="cfgcv" tabindex="0" style="width:100%;height:470px;background:#f4f6f8;border:1px solid var(--line);cursor:grab;touch-action:none;display:block;outline:none"></canvas></div><div class="mut" style="font-size:12px;margin-top:4px">Trascina per ruotare · tasto destro o Maiusc + trascina per spostare · rotella o due dita per ingrandire · doppio clic per ricentrare · frecce da tastiera</div>`;cfgBind()}
+    cfgPaint()}
+  $('#cfgsum').innerHTML=cfgSumHtml(g);
+}
+function cfgPaint(){const cv=$('#cfgcv');if(!cv||!CFGG||CFGG.err)return;const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}cfgDraw3d(cv,CFGG,CFGV)}
+function cfgView3(k){
+  const v={f:[0,0],i:[-0.6,0.32],l:[-Math.PI/2,0.05],a:[0,Math.PI/2-0.02],x:null}[k];if(v){CFGV.yaw=v[0];CFGV.pitch=v[1]}CFGV.zoom=1;CFGV.sc=0;cfgPaint();
+}
+function cfgZoom(f){CFGV.zoom=Math.max(.15,Math.min(8,(CFGV.zoom||1)*f));cfgPaint()}
+function cfgPers(){CFGV.persp=CFGV.persp?0:1;CFGV.sc=0;const b=$('#cfgpb');if(b)b.textContent=CFGV.persp?'Prospettiva':'Ortogonale';cfgPaint()}
+function cfgAuto(){CFGV.auto=CFGV.auto?0:1;const b=$('#cfgab');if(b)b.textContent=CFGV.auto?'Ferma':'Giro automatico';if(CFGV.auto)cfgSpin()}
+function cfgSpin(){if(!CFGV.auto)return;const cv=$('#cfgcv');if(!cv){CFGV.auto=0;return}CFGV.yaw+=0.012;cfgPaint();requestAnimationFrame(cfgSpin)}
+function cfgFull(){const w=$('#cfg3w');if(!w)return;if(document.fullscreenElement){document.exitFullscreen()}else if(w.requestFullscreen){w.requestFullscreen().then(()=>{const c=$('#cfgcv');c.style.height='calc(100vh - 44px)';CFGV.sc=0;setTimeout(cfgPaint,60)}).catch(()=>toast('Lo schermo intero non è disponibile qui.'))}}
+document.addEventListener('fullscreenchange',()=>{const c=$('#cfgcv');if(c&&!document.fullscreenElement){c.style.height='470px'}CFGV.sc=0;setTimeout(cfgPaint,60)});
+function cfgBind(){
+  const cv=$('#cfgcv'),ptr=new Map();let last=null;
+  cv.oncontextmenu=e=>e.preventDefault();
+  cv.onpointerdown=e=>{cv.focus();ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button,sh:e.shiftKey||e.ctrlKey});cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';CFGV.auto=0;last=null};
+  cv.onpointermove=e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,dpr=cv.width/cv.clientWidth;
+    if(ptr.size==2){const o=[...ptr.entries()].find(([id])=>id!=e.pointerId)[1],d0=Math.hypot(p.x-o.x,p.y-o.y),d1=Math.hypot(e.clientX-o.x,e.clientY-o.y);if(d0>0)CFGV.zoom=Math.max(.15,Math.min(8,(CFGV.zoom||1)*d1/d0));CFGV.px+=dx*dpr/2;CFGV.py+=dy*dpr/2}
+    else if(p.b==2||p.b==1||p.sh){CFGV.px+=dx*dpr;CFGV.py+=dy*dpr}
+    else{CFGV.yaw+=dx*0.008;CFGV.pitch=Math.max(-1.5,Math.min(1.55,CFGV.pitch+dy*0.008))}
+    p.x=e.clientX;p.y=e.clientY;cfgPaint()};
+  cv.onpointerup=cv.onpointercancel=e=>{ptr.delete(e.pointerId);if(!ptr.size)cv.style.cursor='grab'};
+  cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect(),dpr=cv.width/cv.clientWidth,mx=(e.clientX-r.left)*dpr-cv.width/2,my=(e.clientY-r.top)*dpr-cv.height/2,z=CFGV.zoom||1,z2=Math.max(.15,Math.min(8,z*(e.deltaY<0?1.12:1/1.12))),k=z2/z;
+    CFGV.px=mx-(mx-CFGV.px)*k;CFGV.py=my-(my-CFGV.py)*k;CFGV.zoom=z2;cfgPaint()};
+  cv.ondblclick=()=>cfgView3('x');
+  cv.onkeydown=e=>{const k=e.key;if(k=='ArrowLeft')CFGV.yaw-=0.08;else if(k=='ArrowRight')CFGV.yaw+=0.08;else if(k=='ArrowUp')CFGV.pitch=Math.min(1.55,CFGV.pitch+0.08);else if(k=='ArrowDown')CFGV.pitch=Math.max(-1.5,CFGV.pitch-0.08);else if(k=='+'||k=='=')CFGV.zoom*=1.1;else if(k=='-')CFGV.zoom/=1.1;else if(k=='Home'){cfgView3('i');return}else return;e.preventDefault();cfgPaint()};
+}
+function cfgTab(t){CFGV.tab=t;$('#cfgprev').innerHTML='';CFGV.auto=0;CFGV.sc=0;document.querySelectorAll('.cfgt').forEach(b=>b.classList.toggle('pri',b.dataset.t==t));cfgUpd()}
+function cfgSumHtml(g){
+  const tmp={qty:+CFG.qty||1,rows:g.rows,cut:{on:1,kerf:3,trim:10,bars:{}}};
+  const bar=Math.max(1000,+CFG.bar||6000);let R=[];try{cutGroups(tmp).forEach(x=>{const cd=cutCand(x)[0];tmp.cut.bars[x.key]=cd?{L:cutBarMm(cd),item:cd.id}:{L:bar,item:0}});R=cutRun(tmp)}catch(e){}
+  const q=+CFG.qty||1,hs=cfgHoles(CFG);
+  return `${g.warn.map(w=>`<div style="color:#8a5a00;background:#fff6e0;border:1px solid #e6c36a;border-radius:4px;padding:5px 8px;margin-bottom:5px;font-size:13px">${esc(w)}</div>`).join('')}
+  <div class="mut" style="margin:4px 0">${g.runs.length} ${g.runs.length==1?'tratto':'tratti'} · ${g.N} campate · ${g.posts} montanti · sviluppo in pianta ${fN(g.tot)} mm · peso indicativo ${fN(g.kg*q)} kg${q>1?' ('+q+' ringhiere)':''}${g.plates?' · '+(g.plates*q)+' piastre '+fN(+CFG.post.plW)+'x'+fN(+CFG.post.plD)+'x'+fN(+CFG.post.plT)+(hs.length?' con '+hs.length+' fori Ø'+fN(hs[0].d):''):''}</div>
+  <div class="tw"><table style="min-width:0"><thead><tr><th>Pos.</th><th>Descrizione</th><th>Sezione</th><th class="n">Q.tà</th><th class="n">Lunghezza mm</th></tr></thead><tbody>${g.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.desc)}</td><td>${esc(r.sec)}</td><td class="n">${r.qty*q}</td><td class="n">${r.len===''?'':fN(r.len)}</td></tr>`).join('')}</tbody></table></div>
+  <div style="margin-top:8px"><b>Barre necessarie:</b> ${R.length?R.map(x=>x.r.err?`<span style="color:#b00020">${esc(x.r.err)}</span>`:`<b>${x.r.n}</b> × ${fN(x.b.L/1000)} m ${esc(x.g.sec)}`).join(' · '):'—'}</div>`;
+}
+// ---------- elenco ----------
+function cfgDocs(){const o=[];[...D.jobs,...D.xsheets].forEach(j=>(j.docs||[]).forEach(d=>{if(d.cfg)o.push({j,d})}));return o}
+function cfgView(){
+  const L=cfgDocs();
+  return `<div class="tools"><button class="b pri" onclick="cfgNew()">+ Nuova ringhiera</button></div>
+  <div class="mut" style="margin:-4px 0 8px">Scegli le misure e il tipo di profili: il programma disegna la ringhiera in 2D e in 3D, gestisce più tratti anche ad angolo o in salita e prepara distinta di taglio, abaco delle piastre e scheda di lavorazione da stampare, dentro la commessa o in una scheda a parte.</div>
+  <div class="tw"><table><thead><tr><th>Nome</th><th>Commessa / scheda</th><th>Misure</th><th>Data</th><th></th></tr></thead><tbody>${L.map(({j,d})=>{const c=cfgNorm(JSON.parse(JSON.stringify(d.cfg))),tot=c.runs.reduce((a,r)=>a+(+r.L||0),0);return `<tr><td><b>${esc(c.name||d.title)}</b></td><td>${esc(j.code)}${j.desc?' · '+esc(j.desc):''}</td><td>${c.runs.length>1?c.runs.length+' tratti · '+fN(tot)+' mm':fN(c.runs[0].L)+' × '+fN(c.runs[0].H)+' mm'}${(+c.qty||1)>1?' · '+c.qty+' pz':''}</td><td>${d.imp?dt(d.imp):''}</td><td style="white-space:nowrap"><button class="b" onclick="cfgEdit(${j.id},${d.id})">Modifica</button> <button class="b" onclick="sheetPdf(${j.id},${d.id})">Scheda PDF</button> <button class="b" onclick="cfgOpenSheet(${j.id},${d.id})">Apri scheda</button></td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Nessuna configurazione. Premi «Nuova ringhiera».</td></tr>'}</tbody></table></div>`;
+}
+function cfgNew(){if(lv('cfg')<2)return toast('Non hai il permesso di modificare questi dati.');CFG=cfgDef();CFGV.tab='2d';CFGV.run=0;CFGV.sc=0;cfgOpen()}
+function cfgEdit(jid,did){const j=shJob(jid),d=j&&(j.docs||[]).find(x=>x.id==did);if(!d||!d.cfg)return;CFG=cfgNorm(JSON.parse(JSON.stringify(d.cfg)));CFG.job=jid;CFG.did=did;CFGV.tab='2d';CFGV.run=0;CFGV.sc=0;cfgOpen()}
+function cfgOpenSheet(jid,did){sheetOpen(jid);docOpen(did)}
+function cfgOpen(){
+  const d=$('#dlg');d.oninput=null;d.classList.add('wide');const ro=lv('cfg')<2;
+  d.innerHTML=`<div class="dh"><h2>Configuratore · Ringhiera</h2></div><div class="db" style="display:block"><div class="cfgwrap"><div id="cfgform" class="cfgform"></div><div class="cfgright"><div class="tools" style="margin:0 0 6px"><button class="b pri cfgt" data-t="2d" onclick="cfgTab('2d')">Prospetto 2D</button><button class="b cfgt" data-t="3d" onclick="cfgTab('3d')">Anteprima 3D</button></div><div id="cfgprev"></div><div id="cfgsum" style="margin-top:10px"></div></div></div></div>
+  <div class="df"><button class="b" onclick="CFGV.auto=0;$('#dlg').close()">Chiudi</button>${ro?'':`<button class="b pri" onclick="cfgSave()">Salva e crea distinta, abaco e scheda</button>`}</div>`;
+  cfgForm();d.showModal();cfgTab('2d');
+}
+// ---------- salvataggio: distinta di taglio + disegni + abaco piastre ----------
+function cfgSnap(g){try{const cv=document.createElement('canvas');cv.width=1000;cv.height=600;cfgDraw3d(cv,g,{yaw:-0.6,pitch:0.32,zoom:1,px:0,py:0,sc:0,persp:1},'#ffffff');return cv.toDataURL('image/jpeg',0.85)}catch(e){return ''}}
+function cfgDoc(P,g){
+  const views=[],rows=g.rows.map(r=>{const o={...r};o.refs=[{v:r._v,x:r._at[0],y:r._at[1]}];delete o._at;delete o._v;delete o._s;return o}),details=[];
+  g.runs.forEach((R,k)=>{const ents=[];R.view.prims.forEach(p=>{if(p.k=='hole')return;const q=[];p.pts.forEach(z=>q.push(z[0],z[1]));ents.push({t:'P',ly:'0',c:1,p:q})});
+    (R.view.lines||[]).forEach(l=>{const q=[];l.pts.forEach(z=>q.push(Math.max(0,z[0]),Math.max(0,z[1])));ents.push({t:'P',ly:'0',c:0,p:q})});
+    views.push({name:R.name,file:'Configuratore',w:R.Lh,h:R.top,ents});
+    if(k==0&&R.nb>0){const y=R.ys+R.Fy(R.xs[0]);if(R.ft=='v'){const x0=R.xs[0]+R.pw/2,x1=Math.min(R.Lh,x0+R.gap+Math.min(R.nb,3)*R.pitch+R.pw);details.push({v:0,x0:Math.max(0,R.xs[0]-R.pw/2),y0:Math.max(0,y+R.yb+R.V-Math.min(R.V,Math.max(220,R.pitch*2.2))),x1,y1:Math.min(R.top,y+R.yb+R.V+(R.hi?R.hvv:R.hrv)),name:'Interasse bacchette'})}
+      if(R.plT>0)details.push({v:0,x0:Math.max(0,R.xs[0]-R.plW),y0:0,x1:R.xs[0]+R.plW,y1:Math.min(R.top,y+R.plT+220),name:'Attacco a terra'})}});
+  const tt=g.runs.map(R=>R.name+': '+fN(R.Lh)+' × '+fN(R.H)+(R.rise?', dislivello '+fN(R.rise):'')+(R.k?', angolo '+fN(+P.runs[R.k].turn||0)+'°':'')+', '+R.N+(R.N==1?' campata':' campate')+' (interasse '+fN(cfgR1(R.pc))+' mm).');
+  const R0=g.runs[0],nt=[...tt,
+    'Montanti: '+cfgSec(P.post)+(P.post.base=='plate'?', piastra '+fN(R0.plW)+'x'+fN(R0.plD)+'x'+fN(R0.plT):P.post.base=='sink'?', affondati '+fN(R0.sink)+' mm':'')+'. Corrimano: '+cfgSec(P.rail)+'.',
+    P.high.on?'Corrente alto: '+cfgSec(P.high)+' a '+fN(+P.high.dist||0)+' mm sotto il corrimano.':'',
+    P.low.on?'Corrente basso: '+cfgSec(P.low)+' a '+fN(+P.low.from||0)+' mm da terra.':'',
+    P.fill.type=='v'?'Bacchette: '+cfgSec(P.fill)+', interasse '+fN(cfgR1(R0.pitch))+' mm, luce libera '+fN(cfgR1(R0.gap))+' mm.':P.fill.type=='o'?'Correnti orizzontali: '+cfgSec(P.fill)+', interasse '+fN(cfgR1(R0.pitch))+' mm.':'',
+    'Materiale '+(P.mat||'—')+(P.fin?' · '+P.fin:'')+'.',P.notes||''].filter(Boolean).join('\n');
+  const s=Object.assign(shNew(),{type:'dist',title:(P.name||'Ringhiera'),qty:Math.max(1,Math.round(+P.qty||1)),dist:true,notes:nt,views,rows,details,imp:TODAY});
+  const cut={on:1,kerf:3,trim:10,bars:{}},bar=Math.max(1000,+P.bar||6000);
+  cutGroups(s).forEach(x=>{const cd=cutCand(x)[0];cut.bars[x.key]=cd?{L:cutBarMm(cd),item:cd.id}:{L:bar,item:0}});
+  s.cut=cut;s.cfg=JSON.parse(JSON.stringify(P));s.cfg.did=0;s.cfgImg=cfgSnap(g);
+  return s;
+}
+function cfgAbDoc(P,g){
+  if(!g.plates)return null;const hs=cfgHoles(P);
+  return Object.assign(shNew(),{type:'ab',title:'Abaco piastre · '+(P.name||'Ringhiera'),dist:false,imp:TODAY,
+    pl:[{w:+P.post.plW||0,l:+P.post.plD||0,t:+P.post.plT||0,qty:g.plates*Math.max(1,Math.round(+P.qty||1)),mat:P.mat||'',note:'Piastra di base montante',holes:hs.map(h=>({...h}))}]});
+}
+function cfgSave(){
+  const P=CFG,g=cfgGeo(P);if(g.err)return toast(g.err);
+  let j=P.job?shJob(P.job):null;
+  if(!j){const yr=new Date().getFullYear(),code='SCH-'+yr+'-'+String(D.xsheets.filter(y=>String(y.code).startsWith('SCH-'+yr)).length+1).padStart(3,'0');
+    j={id:-Date.now(),code,desc:P.name||'Ringhiera',client:0,cname:'',docs:[]};D.xsheets.push(j);P.job=j.id}
+  j.docs=j.docs||[];
+  const nd=cfgDoc(P,g),old=P.did?j.docs.find(x=>x.id==P.did):null;let id;
+  if(old){id=old.id;const keep={steps:old.steps,pdfs:old.pdfs,files:old.files};Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,nd,keep,{id,cfg:{...nd.cfg,job:j.id,did:id}});P.did=id}
+  else{nd.id=id=Math.max(0,...j.docs.map(x=>x.id||0))+1;nd.cfg.job=j.id;nd.cfg.did=id;j.docs.push(nd);P.did=id}
+  // abaco delle piastre collegato
+  const ab=cfgAbDoc(P,g),oab=j.docs.find(x=>x.cfgOf==id);
+  if(ab){ab.cfgOf=id;if(oab){const aid=oab.id,keep={pdfs:oab.pdfs,files:oab.files,steps:oab.steps};Object.keys(oab).forEach(k=>delete oab[k]);Object.assign(oab,ab,keep,{id:aid});shAssignDoc(j,oab)}else{ab.id=Math.max(0,...j.docs.map(x=>x.id||0))+1;j.docs.push(ab);shAssignDoc(j,ab)}}
+  else if(oab)j.docs=j.docs.filter(x=>x!==oab);
+  shAssignDoc(j,j.docs.find(x=>x.id==id));save();
+  CFGV.auto=0;$('#dlg').close();render();
+  toast('Distinta di taglio'+(ab?', abaco piastre':'')+' e scheda creati in '+j.code+'.');
+}
+// ---------- PDF: prospetti quotati, pianta, dettagli, dati e 3D ----------
+function cfgPdfPages(doc,s,ctx){
+  const {T,LN,header,PW,PHH,M}=ctx,P=s.cfg&&cfgNorm(JSON.parse(JSON.stringify(s.cfg))),g=P&&cfgGeo(P);if(!P||g.err)return;
+  const page=(t)=>{doc.addPage();header();T(t,M,36,11,1)};
+  g.runs.forEach(R=>{page('PROSPETTO QUOTATO · '+(P.name||'Ringhiera')+(g.runs.length>1?' · '+R.name:''));cfgViewPdf(doc,R.view,[M+4,42,PW-2*M-8,PHH-42-16],8)});
+  if(g.runs.length>1){page('PIANTA DELLA RINGHIERA · '+(P.name||'Ringhiera'));cfgViewPdf(doc,g.ph,[M+4,42,PW-2*M-8,PHH-42-16],8)}
+  const dv=cfgDetView(g.runs[0],P);
+  page('DETTAGLI QUOTATI');
+  const hw=(PW-2*M-8)/2,bh=PHH-42-16;
+  if(dv){T('Interasse tra le bacchette',M+2,42,9,1);cfgViewPdf(doc,dv,[M+2,45,hw,bh/2-6],8)}
+  T('Sezioni dei profili',M+hw+10,42,9,1);cfgViewPdf(doc,cfgSecView(P),[M+hw+10,45,hw,bh/2-6],8);
+  if(g.plates){const y0=45+bh/2+4;T('Piastra di base · '+(cfgHoles(P).length?cfgHoles(P).length+' fori Ø'+fN(cfgHoles(P)[0].d):'senza fori'),M+2,y0-2,9,1);cfgViewPdf(doc,cfgPlateView(P),[M+2,y0+1,hw,bh/2-8],8)}
+  if(s.cfgImg){page('DATI DELLA CONFIGURAZIONE E ANTEPRIMA 3D');
+    try{doc.addImage(s.cfgImg,'JPEG',PW-M-150,42,150,90)}catch(e){}
+    const ln=[];String(s.notes||'').split('\n').forEach(t=>{doc.setFont('helvetica','normal');doc.setFontSize(9);doc.splitTextToSize(t,PW-2*M-160).forEach(x=>ln.push(x))});
+    ln.forEach((t,i)=>T(t,M,44+i*5,9,0));
+    if(g.warn.length){let y=44+ln.length*5+6;T('Avvertenze',M,y,9,1);g.warn.forEach(w=>{doc.splitTextToSize(w,PW-2*M-160).forEach(t=>{y+=5;T(t,M,y,8.5,0)})})}}
+}
+
 function shDraw(doc,j,s){
   const PW=297,PHH=210,M=10,rows=s.rows.filter(r=>r.inc),hasV=!!s.views[0],V0=s.views[0]||{w:1,h:1,ents:[]},W=V0.w,H=V0.h,N=+s.qty||1,multi=s.views.length>1;
   doc.setDrawColor(0,0,0);doc.setTextColor(0,0,0);doc.setFillColor(255,255,255);
@@ -5068,6 +5602,7 @@ function shDraw(doc,j,s){
       if(inside.length)balloons(P,inside,ox,ox+w*sc2,top-rad-2,rad,false,0);
       T('Scala circa 1:'+Math.max(1,Math.round(1/sc2)),cx+cwid-3,cy+chh-2.5,7,0,'right')});
   }
+  if(s.cfg)try{cfgPdfPages(doc,s,{T,LN,BOX,header,PW,PHH,M})}catch(e){console.error(e)}
   if(s.cut&&s.cut.on&&s.dist)try{cutPdfPages(doc,s,{T,LN,BOX,header,PW,PHH,M})}catch(e){console.error(e)}
   const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);T('Pag. '+i+' di '+n,PW-M,PHH-3.5,7.5,0,'right');{const c=coInfo();T([c.name,c.addr,c.fisc].filter(Boolean).join('  -  '),M,PHH-3.5,7.5,0)}}
 }
@@ -5094,7 +5629,7 @@ function authInit(){
 const roleOf=id=>id=='admin'?ADM:D.roles.find(r=>r.id==id);
 const roleName=id=>(roleOf(id)||{name:'(ruolo eliminato)'}).name;
 const ROLE=()=>(ME&&roleOf(ME.role))||{perm:{}};
-const lv=v=>!ME?0:ME.role=='admin'?2:v=='usr'?0:v=='vdash'?Math.max(...['ril','quotes','ordc'].map(k=>(ROLE().perm||{})[k]||0)):((ROLE().perm||{})[v=='sheets'?'jobs':SICV.includes(v)?'sic':['cdash','cinv','cscad','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','canf'].includes(v)?'cont':v]||0);
+const lv=v=>!ME?0:ME.role=='admin'?2:v=='usr'?0:v=='vdash'?Math.max(...['ril','quotes','ordc'].map(k=>(ROLE().perm||{})[k]||0)):((ROLE().perm||{})[v=='sheets'||v=='cfg'?'jobs':SICV.includes(v)?'sic':['cdash','cinv','cscad','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','canf'].includes(v)?'cont':v]||0);
 const canDel=()=>!!ME&&(ME.role=='admin'||!!ROLE().del), canPdf=()=>!!ME&&(ME.role=='admin'||!!ROLE().pdf);
 const isAdm=()=>!!ME&&ME.role=='admin';
 const hx=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -5229,7 +5764,7 @@ let lastAct=Date.now();
 setInterval(()=>{if(ME&&D.sec.idle>0&&Date.now()-lastAct>D.sec.idle*60000)logout('Sessione scaduta per inattività: accedi di nuovo.')},15000);
 
 // ---------- limiti in sola lettura / senza permesso
-const RO_FN=/(bomToStock|opt[A-Z]\w*|phZv|bomAdd|bomDel|bomPick|bomUnit|sd[A-Z]\w*|qSave|qDel|fattRowDel|sal[A-Z]\w*|jh[A-Z]\w*|rvOrdAll|ordBack\w*|om[A-Z]\w*|qcostT|orderReceive|orderPick|nc[A-Z]\w*|lnk[A-Z]\w*|hrAdd|hrDel|asc(Save|Del|Done)|sic(Save\w*|Del\w*|Doc(New|Save|Del|Regen)|W(import|cr|vi|ro)\w*|M(ver|ass)\w*|Cat\w*)|ril(Save|Del|Send|Pg\w*|W\w*)|iv(Save|Del\w*|Done|Invoice|Add\w*|Ex\w*)|saveJob|delJob|sh[A-Z]\w*|rv[A-Z]\w*|rcv(Undo|Open|Edit|Confirm|Manual)|phStep|ordConfirm\w*|oSave|oDel|rt[A-Z]\w*|codeAuto|mv[A-Z]\w*|po[A-Z]\w*|hSave|hDel|fatt(Undo|Save|Done)|convertQuote|qToOrder|dl(Add|Del|Mv|Pick\w*|Kid\w*|Mode|Hide|FromDoc)|jc[A-Z]\w*|xt(Open|Done|Cancel)|resetAll|del|sv)\(/;
+const RO_FN=/(bomToStock|opt[A-Z]\w*|phZv|bomAdd|bomDel|bomPick|bomUnit|sd[A-Z]\w*|qSave|qDel|fattRowDel|sal[A-Z]\w*|jh[A-Z]\w*|rvOrdAll|ordBack\w*|om[A-Z]\w*|qcostT|orderReceive|orderPick|nc[A-Z]\w*|lnk[A-Z]\w*|hrAdd|hrDel|asc(Save|Del|Done)|sic(Save\w*|Del\w*|Doc(New|Save|Del|Regen)|W(import|cr|vi|ro)\w*|M(ver|ass)\w*|Cat\w*)|ril(Save|Del|Send|Pg\w*|W\w*)|cfg(New|Save)|iv(Save|Del\w*|Done|Invoice|Add\w*|Ex\w*)|saveJob|delJob|sh[A-Z]\w*|rv[A-Z]\w*|rcv(Undo|Open|Edit|Confirm|Manual)|phStep|ordConfirm\w*|oSave|oDel|rt[A-Z]\w*|codeAuto|mv[A-Z]\w*|po[A-Z]\w*|hSave|hDel|fatt(Undo|Save|Done)|convertQuote|qToOrder|dl(Add|Del|Mv|Pick\w*|Kid\w*|Mode|Hide|FromDoc)|jc[A-Z]\w*|xt(Open|Done|Cancel)|resetAll|del|sv)\(/;
 const RO_TX=/^\s*(salva|crea|importa|rigenera|aggiungi|elimina|rimuovi|conferma|segna|converti|collega|nuov|\+)/i;
 const DEL_FN=/(Del|del)\w*\(/, DEL_TX=/^\s*(elimina|rimuovi)/i;
 const KEEP='#q,#fs,#lq,#oq,#qq,#qf';
@@ -8939,8 +9474,8 @@ setInterval(()=>{if(ME)stat()},4000);
 <script>
 /* ===== VARIANTE UFFICIO · barra multifunzione, barra di stato, scorciatoie ===== */
 (function(){
-const IC={sdash:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',swk:'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c1-4 4-6 8-6s7 2 8 6',sem:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 9v6M9 12h6',smac:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3',scan:'M3 21V9l9-6 9 6v12zM9 21v-6h6v6',scfg:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1',dash:'M3 12l9-8 9 8M5 10v10h14V10',jobs:'M4 6h16M4 12h16M4 18h10',quotes:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',ordc:'M5 4h14v16H5zM9 9h6M9 13h6',sheets:'M4 4h16v16H4zM4 12h16M12 4v16',fatt:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',items:'M3 8l9-5 9 5v12H3zM9 20v-7h6v7',prod:'M12 3l9 5v8l-9 5-9-5V8zM12 12l9-4M12 12v9M12 12L3 8',orders:'M3 5h3l2 11h10l2-8H7',hours:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z',cl:'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c1-4 4-6 8-6s7 2 8 6',sup:'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',imp:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',usr:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',nuovo:'M12 5v14M5 12h14',pdf:'M6 3h9l4 4v14H6zM14 3v5h5',stats:'M4 20V10M10 20V4M16 20v-8M22 20H2',cdash:'M4 20V10M10 20V4M16 20v-8M22 20H2',cinv:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',cscad:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',cpn:'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4',cces:'M3 8l9-5 9 5v12H3zM9 20v-7h6v7',cgio:'M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM9 9h6M9 13h6',canf:'M4 5h16v14H4zM4 10h16M8 15h3',chr:'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',cmas:'M4 4h16v16H4zM4 12h16M12 4v16',cbil:'M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3',civa:'M5 19L19 5M7 8a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',csim:'M4 4h16v16H4zM8 8h8M8 12h3M13 12h3M8 16h3M13 16h3',cimp:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',cerca:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4'};
-const G=[['Cruscotto',[['dash','Cruscotto'],['stats','Statistiche']]],['Commesse',[['jobs','Commesse'],['iv','Interventi'],['sheets','Schede']]],['Magazzino',[['items','Inventario'],['prod','Prodotti'],['orders','Ordini']]],['Personale',[['hours','Ore']]]];
+const IC={cfg:'M3 6h18M3 18h18M6 6v12M10 6v12M14 6v12M18 6v12',sdash:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',swk:'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c1-4 4-6 8-6s7 2 8 6',sem:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 9v6M9 12h6',smac:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3',scan:'M3 21V9l9-6 9 6v12zM9 21v-6h6v6',scfg:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1',dash:'M3 12l9-8 9 8M5 10v10h14V10',jobs:'M4 6h16M4 12h16M4 18h10',quotes:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',ordc:'M5 4h14v16H5zM9 9h6M9 13h6',sheets:'M4 4h16v16H4zM4 12h16M12 4v16',fatt:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',items:'M3 8l9-5 9 5v12H3zM9 20v-7h6v7',prod:'M12 3l9 5v8l-9 5-9-5V8zM12 12l9-4M12 12v9M12 12L3 8',orders:'M3 5h3l2 11h10l2-8H7',hours:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z',cl:'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c1-4 4-6 8-6s7 2 8 6',sup:'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',imp:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',usr:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',nuovo:'M12 5v14M5 12h14',pdf:'M6 3h9l4 4v14H6zM14 3v5h5',stats:'M4 20V10M10 20V4M16 20v-8M22 20H2',cdash:'M4 20V10M10 20V4M16 20v-8M22 20H2',cinv:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',cscad:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',cpn:'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4',cces:'M3 8l9-5 9 5v12H3zM9 20v-7h6v7',cgio:'M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM9 9h6M9 13h6',canf:'M4 5h16v14H4zM4 10h16M8 15h3',chr:'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',cmas:'M4 4h16v16H4zM4 12h16M12 4v16',cbil:'M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3',civa:'M5 19L19 5M7 8a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',csim:'M4 4h16v16H4zM8 8h8M8 12h3M13 12h3M8 16h3M13 16h3',cimp:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',cerca:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4'};
+const G=[['Cruscotto',[['dash','Cruscotto'],['stats','Statistiche']]],['Commesse',[['jobs','Commesse'],['iv','Interventi'],['sheets','Schede'],['cfg','Configuratore']]],['Magazzino',[['items','Inventario'],['prod','Prodotti'],['orders','Ordini']]],['Personale',[['hours','Ore']]]];
 const GA=[['Anagrafiche',[['cl','Clienti'],['sup','Fornitori']]],['Personale',[['chr','Personale']]]];
 const GV=[['Vendite',[['vdash','Cruscotto'],['ril','Rilievi'],['quotes','Preventivi'],['ordc','Ordini cl.']]]];
 const GS=[['Sicurezza',[['sdash','Cruscotto'],['swk','Lavoratori'],['sem','Emergenze'],['smac','Macchine'],['scan','Cantieri'],['scfg','Impostaz.']]]];
@@ -8949,9 +9484,9 @@ const GM=()=>MOD=='cont'?GC:MOD=='amm'?GA:MOD=='ven'?GV:MOD=='sic'?GS:G;
 const GC=[['Contabilità',[['cdash','Cruscotto'],['cinv','Fatture'],['cscad','Scadenze'],['canf','Anticipo FT']]],['Registrazioni',[['cpn','Prima nota'],['cces','Cespiti'],['cgio','Giornale'],['cmas','Mastro'],['cbil','Bilancio']]],['Fiscale',[['civa','IVA'],['csim','Simulazione']]]];
 const ico=(d,c)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
-Object.assign(IC,{V:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',vdash:'M4 20V10M10 20V4M16 20v-8M22 20H2',S:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',sdash:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',swk:'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c1-4 4-6 8-6s7 2 8 6',sem:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 9v6M9 12h6',smac:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3',scan:'M3 21V9l9-6 9 6v12zM9 21v-6h6v6',scfg:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1',asc:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3',ril:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',adash:'M4 20V10M10 20V4M16 20v-8M22 20H2',moves:'M5 12h14M13 6l6 6-6 6',rcv:'M19 12H5M11 6l-6 6 6 6',P:'M3 21V9l6 4V9l6 4V5h4v16z',C:'M5 3h14v18H5zM8 7h8M8 11h3M13 11h3M8 15h3M13 15h3',A:'M3 21V8l9-5 9 5v13M9 21v-6h6v6',pwd:'M15 7a4 4 0 11-3 6.5L4 21v-3H1v-3h3l5.5-5.5A4 4 0 0115 7z',out:'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9',more:'M6 9l6 6 6-6'});
+Object.assign(IC,{cfg:'M3 6h18M3 18h18M6 6v12M10 6v12M14 6v12M18 6v12',V:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',vdash:'M4 20V10M10 20V4M16 20v-8M22 20H2',S:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',sdash:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',swk:'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c1-4 4-6 8-6s7 2 8 6',sem:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 9v6M9 12h6',smac:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3',scan:'M3 21V9l9-6 9 6v12zM9 21v-6h6v6',scfg:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1',asc:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3',ril:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',adash:'M4 20V10M10 20V4M16 20v-8M22 20H2',moves:'M5 12h14M13 6l6 6-6 6',rcv:'M19 12H5M11 6l-6 6 6 6',P:'M3 21V9l6 4V9l6 4V5h4v16z',C:'M5 3h14v18H5zM8 7h8M8 11h3M13 11h3M8 15h3M13 15h3',A:'M3 21V8l9-5 9 5v13M9 21v-6h6v6',pwd:'M15 7a4 4 0 11-3 6.5L4 21v-3H1v-3h3l5.5-5.5A4 4 0 0115 7z',out:'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9',more:'M6 9l6 6 6-6'});
 const MENU=[
- ['mP','Produzione','P',[['Generale',[['dash','Cruscotto'],['stats','Statistiche'],['hours','Ore']]],['Commesse',[['jobs','Commesse'],['iv','Interventi'],['sheets','Schede di lavorazione']]],['Magazzino',[['items','Inventario'],['prod','Prodotti'],['rcv','Carico merce'],['moves','Scarico merce'],['orders','Ordini materiale']]]]],
+ ['mP','Produzione','P',[['Generale',[['dash','Cruscotto'],['stats','Statistiche'],['hours','Ore']]],['Commesse',[['jobs','Commesse'],['iv','Interventi'],['sheets','Schede di lavorazione'],['cfg','Configuratore']]],['Magazzino',[['items','Inventario'],['prod','Prodotti'],['rcv','Carico merce'],['moves','Scarico merce'],['orders','Ordini materiale']]]]],
  ['mC','Contabilità','C',[['Generale',[['cdash','Cruscotto'],['cinv','Fatture'],['cscad','Scadenziario'],['canf','Anticipo FT']]],['Registrazioni',[['cpn','Prima nota'],['cces','Cespiti'],['cgio','Libro giornale'],['cmas','Mastro e mastrini'],['cbil','Bilancio']]],['Fiscale',[['civa','IVA'],['csim','Simulazione reddito'],['cimp','Impostazioni contabilità']]]]],
  ['mV','Vendite','V',[['Generale',[['vdash','Cruscotto']]],['Vendite',[['ril','Rilievi'],['quotes','Preventivi'],['ordc','Ordini cliente']]]]],
  ['mA','Amministrazione','A',[['Generale',[['adash','Cruscotto'],['asc','Scadenziario aziendale']]],['Anagrafiche',[['cl','Clienti'],['sup','Fornitori'],['chr','Personale']]]]]];
@@ -8959,6 +9494,7 @@ MENU.push(['mS','Sicurezza','S',[['Sicurezza',[['sdash','Cruscotto'],['swk','Lav
 // i più usati: [vista, etichetta, [altre funzioni]]
 const FAV=[['jobs','Commesse',[['jobs','Commesse'],['sheets','Schede di lavorazione'],['dash','Cruscotto'],['stats','Statistiche']]],
  ['iv','Interventi',[['iv','Interventi'],['jobs','Commesse'],['hours','Ore']]],
+ ['cfg','Configuratore',[['cfg','Configuratore'],['sheets','Schede di lavorazione'],['jobs','Commesse']]],
  ['ril','Rilievi',[['ril','Rilievi'],['quotes','Preventivi'],['ordc','Ordini cliente']]],
  ['quotes','Preventivi',[['quotes','Preventivi'],['ordc','Ordini cliente'],['ril','Rilievi']]],
  ['cinv','Fatture',[['cinv','Fatture'],['cscad','Scadenziario'],['canf','Anticipo FT'],['cpn','Prima nota'],['civa','IVA']]],
