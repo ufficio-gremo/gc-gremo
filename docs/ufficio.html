@@ -251,7 +251,7 @@ body.lock #sb,body.lock #rb{display:none}
 function toast(m){const t=document.getElementById('toast');m=(m==null?'':String(m)).trim();clearTimeout(t._t);try{t.hidePopover()}catch(e){}t.classList.remove('on');if(!m){t.textContent='';return}t.textContent=m;t.classList.add('on');try{t.showPopover()}catch(e){}t._t=setTimeout(()=>{try{t.hidePopover()}catch(e){}t.classList.remove('on')},7000)}
 window.alert=toast;
 function askConfirm(msg,yes){const d=document.getElementById('cfm');document.getElementById('cfmm').textContent=msg;document.getElementById('cfmy').onclick=()=>{d.close();yes()};d.showModal()}
-const APP_VER='2.5.0', KEY='gc_cloud_cache';
+const APP_VER='2.5.1', KEY='gc_cloud_cache';
 // data di oggi nel fuso del computer, sempre aggiornata (anche se il programma resta aperto la notte)
 Object.defineProperty(globalThis,'TODAY',{get(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}});
 const OLDPH=['Taglio','Saldatura','Assemblaggio','Verniciatura/zincatura','Collaudo','Montaggio'], PHMAP=[0,0,0,1,0,2];
@@ -1147,9 +1147,89 @@ function mvSave(){
   save();$('#dlg').close();render();toast('Scarico registrato: giacenze aggiornate.');
 }
 
-// ---- Rettifica manuale delle giacenze (giacenza 0 = l'articolo esce dall'inventario) ----
+// ---- Rettifica giacenza guidata: cerca un prodotto, scegli aggiungi/togli/imposta, conferma; se manca lo si crea ----
+let RQ=null;
+function rtOpen(){
+  if(!ME||lv('items')<2){toast('Non hai il permesso di rettificare le giacenze.');return}
+  RQ={q:'',id:0,mode:'add',qty:'',note:'',nw:null,done:[]};
+  const d=$('#dlg');d.oninput=null;d.classList.add('wide');
+  d.innerHTML=`<div class="dh"><h2>Rettifica giacenza</h2><div class="mut">Cerca il prodotto, indica la quantità e premi OK. Se il prodotto non esiste puoi crearlo.</div></div><div class="db" id="rq_body"></div>
+  <div class="df"><button class="b" onclick="rtOpenList()">Rettifica su tutto l’elenco</button><span class="gap" style="flex:1"></span><button class="b pri" onclick="$('#dlg').close();render()">Chiudi</button></div>`;
+  d.showModal();rqDraw();setTimeout(()=>{const e=$('#rq_q');if(e)e.focus()},50);
+}
+const rqIt=()=>RQ.id?D.items.find(x=>x.id==RQ.id):null;
+function rqRes(){
+  const t=RQ.q.trim().toLowerCase();if(!t)return [];
+  return D.items.filter(i=>(i.code+' '+i.desc).toLowerCase().includes(t)).sort((a,b)=>a.code.localeCompare(b.code)).slice(0,30);
+}
+function rqDraw(){
+  const it=rqIt(),b=$('#rq_body');if(!b)return;
+  if(RQ.nw){rqDrawNew(b);return}
+  let h='';
+  if(!it){
+    h+=`<div class="bl"><label class="w2">Cerca prodotto (codice o descrizione)<input id="rq_q" autocomplete="off" placeholder="Digita per cercare" value="${esc(RQ.q)}" oninput="rtQ(this.value)"></label><button class="b" onclick="rtNewOpen()">+ Nuovo prodotto</button></div><div id="rq_res"></div>`;
+  }else{
+    h+=`<div class="panel" style="margin:0 0 10px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>${esc(it.code)}</b> · ${esc(it.desc)}<div class="mut">Giacenza attuale: <b>${stkTxt(it)}</b>${it.out?' · <span class="tag late">fuori inventario</span>':''}</div></div><button class="b" onclick="rtPick(0)">Cambia prodotto</button></div></div>
+    <div class="bl"><label>Operazione<select id="rq_m" style="min-width:210px" onchange="rtMode(this.value)"><option value="add"${RQ.mode=='add'?' selected':''}>Aggiungi alla giacenza</option><option value="sub"${RQ.mode=='sub'?' selected':''}>Togli dalla giacenza</option><option value="set"${RQ.mode=='set'?' selected':''}>Imposta giacenza reale</option></select></label>
+    <label>Quantità (${esc(it.um)})<input id="rq_n" type="number" min="0" step="any" value="${esc(RQ.qty)}" oninput="rtQty(this.value)" onkeydown="if(event.key=='Enter')rtOk()"></label>
+    <label class="w2">Nota (facoltativa)<input id="rq_t" value="${esc(RQ.note)}" oninput="RQ.note=this.value" placeholder="es. inventario fisico, scarto, errore di carico" onkeydown="if(event.key=='Enter')rtOk()"></label>
+    <button class="b pri" onclick="rtOk()">OK</button></div><div class="mut" id="rq_pv"></div>`;
+  }
+  if(RQ.done.length)h+=`<div class="panel" style="margin:12px 0 0"><h2>Rettifiche registrate ora</h2>${RQ.done.map(x=>`<div class="mut">${esc(x)}</div>`).join('')}</div>`;
+  b.innerHTML=h;rqRes2();rqPv();
+}
+function rqRes2(){
+  const e=$('#rq_res');if(!e)return;const t=RQ.q.trim();if(!t){e.innerHTML='<div class="empty">Inizia a scrivere per trovare il prodotto.</div>';return}
+  const l=rqRes();
+  e.innerHTML=l.length?`<div class="tw" style="max-height:48vh;overflow:auto"><table><thead><tr><th>Codice</th><th>Descrizione</th><th class="n">Giacenza</th><th></th></tr></thead><tbody>${l.map(i=>`<tr style="cursor:pointer" onclick="rtPick(${i.id})"><td><b>${esc(i.code)}</b></td><td>${esc(i.desc)}${i.out?' <span class="tag late">fuori inventario</span>':''}</td><td class="n">${stkTxt(i)}</td><td><button class="b">Scegli</button></td></tr>`).join('')}</tbody></table></div>`
+  :`<div class="empty">Nessun prodotto trovato per «${esc(t)}».</div><div style="margin-top:8px"><button class="b pri" onclick="rtNewOpen()">Crea «${esc(t)}» come nuovo prodotto</button></div>`;
+}
+function rtQ(v){RQ.q=v;rqRes2()}
+function rtPick(id){RQ.id=id;RQ.qty='';RQ.note='';RQ.mode='add';rqDraw();setTimeout(()=>{const e=$(id?'#rq_n':'#rq_q');if(e)e.focus()},30)}
+function rtMode(v){RQ.mode=v;rqPv()}
+function rtQty(v){RQ.qty=v;rqPv()}
+function rqNew(){const it=rqIt(),q=RQ.qty===''?null:Math.max(0,+RQ.qty||0);if(!it||q===null)return null;const s=+it.stock||0;return r4(RQ.mode=='add'?s+q:RQ.mode=='sub'?s-q:q)}
+function rqPv(){
+  const e=$('#rq_pv'),it=rqIt();if(!e||!it)return;const n=rqNew();
+  if(n===null){e.textContent='Scrivi la quantità.';return}
+  e.innerHTML=n<0?`<span class="neg">La quantità supera la giacenza (${fN(it.stock)} ${esc(it.um)}).</span>`:`Giacenza: ${fN(it.stock)} → <b>${fN(n)} ${esc(it.um)}</b>${n===0?' · il prodotto esce dall’inventario':''}`;
+}
+function rtOk(){
+  const it=rqIt();if(!it)return;const n=rqNew();
+  if(n===null){toast('Scrivi la quantità.');return}
+  if(n<0){toast('La giacenza non può diventare negativa.');return}
+  if(Math.abs(n-it.stock)<1e-9){toast('La giacenza non cambia.');return}
+  const go=()=>{const old=it.stock;slCtx='Rettifica giacenza'+(RQ.note.trim()?' ('+RQ.note.trim()+')':'');it.stock=n;if(n===0)it.out=1;else delete it.out;
+    addLog('Rettifica giacenza '+it.code+': '+fN(old)+' → '+fN(n)+' '+it.um+(RQ.note.trim()?' · '+RQ.note.trim():''));save();
+    RQ.done.unshift(it.code+' · '+it.desc+': '+fN(old)+' → '+fN(n)+' '+it.um);RQ.id=0;RQ.q='';RQ.qty='';RQ.note='';rqDraw();toast('Giacenza rettificata: '+it.code+'.');setTimeout(()=>{const e=$('#rq_q');if(e)e.focus()},30)};
+  if(n===0)askConfirm('Con giacenza 0 l’articolo «'+it.code+'» viene rimosso dall’inventario (resta in Prodotti). Procedere?',go);else go();
+}
+function rtNewOpen(){const t=RQ.q.trim();RQ.nw={desc:t,code:genCode(t)||'',um:'pz',cost:'',min:''};rqDraw()}
+function rqDrawNew(b){
+  const n=RQ.nw;
+  b.innerHTML=`<div class="mut" style="margin-bottom:8px">Nuovo prodotto: viene creato in magazzino e potrai subito indicare la quantità.</div>
+  <div class="bl"><label class="w2">Descrizione<input id="rn_d" value="${esc(n.desc)}" oninput="rtNw('desc',this.value)"></label><label>Codice<input id="rn_c" value="${esc(n.code)}" oninput="rtNw('code',this.value)"></label>
+  <label>Unità di misura<select onchange="rtNw('um',this.value)">${['pz','m','kg','m²'].map(u=>`<option${n.um==u?' selected':''}>${u}</option>`).join('')}</select></label>
+  <label>Costo unitario (€)<input type="number" min="0" step="any" value="${esc(n.cost)}" oninput="rtNw('cost',this.value)"></label>
+  <label>Scorta minima<input type="number" min="0" step="any" value="${esc(n.min)}" oninput="rtNw('min',this.value)"></label></div>
+  <div style="margin-top:10px;display:flex;gap:8px"><button class="b pri" onclick="rtNewSave()">Crea e continua</button><button class="b" onclick="RQ.nw=null;rqDraw()">Annulla</button></div>`;
+  setTimeout(()=>{const e=$('#rn_d');if(e)e.focus()},30);
+}
+function rtNw(k,v){RQ.nw[k]=v;if(k=='desc'&&!RQ.nw._cm){const e=$('#rn_c');RQ.nw.code=genCode(v)||'';if(e)e.value=RQ.nw.code}if(k=='code')RQ.nw._cm=1}
+function rtNewSave(){
+  const n=RQ.nw,d=String(n.desc||'').trim(),code=String(n.code||'').trim();
+  if(!d){toast('Scrivi la descrizione del prodotto.');return}
+  if(!code){toast('Scrivi il codice del prodotto.');return}
+  if(D.items.some(x=>x.code.toLowerCase()==code.toLowerCase())){toast('Esiste già un prodotto con codice «'+code+'».');return}
+  const it={id:Date.now(),code,desc:d,um:n.um||'pz',stock:0,min:+n.min||0,cost:+n.cost||0,sup:0};
+  D.items.push(it);addLog('Nuovo prodotto '+code+' creato dalla rettifica giacenza');save();
+  RQ.nw=null;RQ.id=it.id;RQ.q='';RQ.qty='';RQ.note='';RQ.mode='add';rqDraw();toast('Prodotto '+code+' creato: indica la quantità.');
+  setTimeout(()=>{const e=$('#rq_n');if(e)e.focus()},30);
+}
+
+// ---- Rettifica manuale delle giacenze su elenco completo (giacenza 0 = l'articolo esce dall'inventario) ----
 let RT=null;
-function rtOpen(){RT={q:'',v:{}};
+function rtOpenList(){RT={q:'',v:{}};
   const d=$('#dlg');d.oninput=null;d.classList.add('wide');
   d.innerHTML=`<div class="dh"><h2>Rettifica giacenze</h2><div class="mut">Scrivi la giacenza reale nelle righe da correggere: le altre restano invariate. Con giacenza 0 l’articolo viene rimosso dall’inventario (resta nell’elenco Prodotti e rientra con un nuovo carico).</div></div><div class="db">
   <input class="full" id="rt_q" placeholder="Cerca per codice o descrizione" oninput="rtFilter(this.value)"><div class="full" id="rt_list" style="max-height:60vh;overflow:auto"></div></div>
@@ -2114,7 +2194,7 @@ function list(k){
     gh=gs.filter(g=>!catF||g.n==catF)}
   const rowH=x=>`<tr data-id="${x.id}" ${k=='items'?'':`class="row" onclick="${k=='cl'||k=='sup'?'anOpen':'ed'}('${k}',${x.id})"`} ${k=='items'&&incoming(x).length?'style="background:rgba(255,212,59,.35)" title="Ordinato al fornitore: merce in arrivo"':''}>${e.r(x).map(c=>`<td>${c}</td>`).join('')}</tr>`;
   const rows=grp&&gh?gh.map(g=>`<tr class="grp"><td colspan="${e.h.length}">${esc(g.n)}<small>${g.a.length} ${g.a.length==1?'articolo':'articoli'}</small></td></tr>`+g.a.map(rowH).join('')).join(''):a.map(rowH).join('');
-  return `${chips}<div class="tools"><input id="lq" placeholder="Cerca" style="flex:1;min-width:200px"><button class="b" onclick="pdfSection('${k}')">Esporta PDF</button>${['prod','cl','sup'].includes(k)&&lv(k=='prod'?'items':k)>=2?`<button class="b" onclick="impOpen('${k}')">Importa da Excel</button>`:''}${k=='prod'&&lv('items')>=2?`<button class="b" onclick="buOpen()">Categorie e prezzi</button>`:''}${k=='items'?`${lv('rcv')>0?'<button class="b" onclick="goView(\'rcv\')">Carico merce</button>':''}${lv('moves')>0?'<button class="b" onclick="goView(\'moves\')">Scarico merce</button>':''}<button class="b" onclick="rtOpen()">Rettifica giacenze</button><button class="b" onclick="invOpen()">Inventario a una data</button><button class="b" onclick="slOpen()">Storico movimenti</button><label style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" ${invZ?'checked':''} onchange="invZ=this.checked;render()"> Mostra anche esauriti</label>`:''}${k=='items'?'':`<button class="b pri" onclick="ed('${k}')">${e.nw}</button>`}</div>${k=='items'?'<div class="mut" style="margin:0 0 6px">Sono mostrati solo gli articoli con giacenza di almeno 1. Le giacenze si modificano solo con «Rettifica giacenze», «Carico merce» e «Scarico merce». Le caratteristiche dei prodotti si cambiano da Magazzino › Prodotti.</div>':''}
+  return `${chips}<div class="tools"><input id="lq" placeholder="Cerca" style="flex:1;min-width:200px"><button class="b" onclick="pdfSection('${k}')">Esporta PDF</button>${['prod','cl','sup'].includes(k)&&lv(k=='prod'?'items':k)>=2?`<button class="b" onclick="impOpen('${k}')">Importa da Excel</button>`:''}${k=='prod'&&lv('items')>=2?`<button class="b" onclick="buOpen()">Categorie e prezzi</button>`:''}${k=='items'?`${lv('rcv')>0?'<button class="b" onclick="goView(\'rcv\')">Carico merce</button>':''}${lv('moves')>0?'<button class="b" onclick="goView(\'moves\')">Scarico merce</button>':''}<button class="b" onclick="rtOpen()">Rettifica giacenza</button><button class="b" onclick="invOpen()">Inventario a una data</button><button class="b" onclick="slOpen()">Storico movimenti</button><label style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" ${invZ?'checked':''} onchange="invZ=this.checked;render()"> Mostra anche esauriti</label>`:''}${k=='items'?'':`<button class="b pri" onclick="ed('${k}')">${e.nw}</button>`}</div>${k=='items'?'<div class="mut" style="margin:0 0 6px">Sono mostrati solo gli articoli con giacenza di almeno 1. Le giacenze si modificano solo con «Rettifica giacenze», «Carico merce» e «Scarico merce». Le caratteristiche dei prodotti si cambiano da Magazzino › Prodotti.</div>':''}
   <div class="tw"><table id="lt"><thead><tr>${e.h.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${a.length?rows:`<tr><td colspan="${e.h.length}" class="empty">Ancora nessun dato. Usa il pulsante in alto per aggiungerne.</td></tr>`}</tbody></table></div>`;
 }
 const F=(id,l,v,t='text',x='')=>`<label ${x}>${l}<input id="${id}" type="${t}" value="${esc(v)}" ${t=='number'?'min="0" step="any"':''}></label>`;
