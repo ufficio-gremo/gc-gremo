@@ -80,6 +80,7 @@ dialog.wide{width:min(1180px,96vw)}
 .cfg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
 .cfl{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
 .cfl input,.cfl select{width:100%;box-sizing:border-box}
+.bl .wf{grid-column:1/-1}.bl label textarea{width:100%;box-sizing:border-box}
 .cfrun{border:1px solid var(--line);border-radius:4px;padding:8px;margin-bottom:8px;background:#fafbfc}
 .cfdet{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:900px){.cfdet{grid-template-columns:1fr}}
@@ -251,7 +252,7 @@ body.lock #sb,body.lock #rb{display:none}
 function toast(m){const t=document.getElementById('toast');m=(m==null?'':String(m)).trim();clearTimeout(t._t);try{t.hidePopover()}catch(e){}t.classList.remove('on');if(!m){t.textContent='';return}t.textContent=m;t.classList.add('on');try{t.showPopover()}catch(e){}t._t=setTimeout(()=>{try{t.hidePopover()}catch(e){}t.classList.remove('on')},7000)}
 window.alert=toast;
 function askConfirm(msg,yes){const d=document.getElementById('cfm');document.getElementById('cfmm').textContent=msg;document.getElementById('cfmy').onclick=()=>{d.close();yes()};d.showModal()}
-const APP_VER='2.5.1', KEY='gc_cloud_cache';
+const APP_VER='2.6.0', KEY='gc_cloud_cache';
 // data di oggi nel fuso del computer, sempre aggiornata (anche se il programma resta aperto la notte)
 Object.defineProperty(globalThis,'TODAY',{get(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}});
 const OLDPH=['Taglio','Saldatura','Assemblaggio','Verniciatura/zincatura','Collaudo','Montaggio'], PHMAP=[0,0,0,1,0,2];
@@ -270,7 +271,7 @@ function applyCfg(c){
 }
 // EMPTY_START = true: il programma parte senza dati (solo impostazioni di base); false: parte con dati di esempio
 const EMPTY_START=true;
-const emptyData=()=>({rates:{c:32,s:42,cc:22,cs:30},sl:[],cl:[],sup:[],items:[],jobs:[],quotes:[],orders:[],moves:[],hours:[],rcv:[],inv:[],cmov:[],cset:[],pdc:[],reg:[],ces:[],hre:[],hrd:[],anf:[],asc:[],ril:[],iv:[],sw:[],smc:[],scs:[],scf:[]});
+const emptyData=()=>({rates:{c:32,s:42,cc:22,cs:30},rif:[],sl:[],cl:[],sup:[],items:[],jobs:[],quotes:[],orders:[],moves:[],hours:[],rcv:[],inv:[],cmov:[],cset:[],pdc:[],reg:[],ces:[],hre:[],hrd:[],anf:[],asc:[],ril:[],iv:[],sw:[],smc:[],scs:[],scf:[]});
 const seed=()=>{
  if(EMPTY_START)return emptyData();
  const H=(job,op,ph,h,date)=>({job,op,phase:PH[PHMAP[ph]],h,date}), M=(job,item,qty,date)=>({job,item,qty,date});
@@ -417,8 +418,14 @@ const stkExtra=it=>{const u=nu(it.um),s=+it.stock||0,q=packQ(it),o=[];
 const stkTxt=it=>{const e=stkExtra(it);return `${fN(it.stock)} ${esc(it.um)}`+(e.length?` <small class="mut">= ${e.join(' · ')}</small>`:'')};
 const E={
 cl:{c:'cl',nw:'Nuovo cliente',h:['Ragione sociale','P. IVA','Referente','Telefono','Commesse / interventi'],req:'n',
- f:[{k:'n',l:'Ragione sociale',full:1},{k:'iva',l:'Partita IVA'},{k:'ref',l:'Referente'},{k:'tel',l:'Telefono'},{k:'cod',l:'Codice cliente (per i documenti)'},{k:'addr',l:'Indirizzo (via e numero)',full:1},{k:'cap',l:'CAP'},{k:'city',l:'Città'},{k:'prov',l:'Provincia'},{k:'naz',l:'Nazione (solo se estero)'},{k:'cf',l:'Codice fiscale'},{k:'email',l:'Email'},{k:'pec',l:'PEC'},{k:'pay',l:'Giorni di pagamento (per le scadenze)',t:'number'},{k:'iban',l:'IBAN'}],
- r:x=>[`<b>${x.n}</b>`,x.iva,x.ref,x.tel,D.jobs.filter(j=>j.client==x.id).length+((D.iv||[]).filter(v=>v.client==x.id).length?' + '+(D.iv||[]).filter(v=>v.client==x.id).length+' int.':'')],use:x=>D.jobs.some(j=>j.client==x.id)||(D.iv||[]).some(v=>v.client==x.id)},
+f:[{sec:'Dati generali',k:'n',l:'Ragione sociale / Nome e cognome',full:1},{k:'tipo',l:'Tipo di cliente',t:'sel',o:()=>['','Azienda','Ditta individuale / Professionista','Privato','Condominio','Pubblica amministrazione']},{k:'cod',l:'Codice cliente (per i documenti)'},{k:'stato',l:'Stato',t:'sel',o:()=>['Attivo','Sospeso','Non attivo']},{k:'since',l:'Cliente dal',t:'date'},{k:'ag',l:'Agente / commerciale di riferimento'},
+ {sec:'Contatti',k:'ref',l:'Referente'},{k:'ruolo',l:'Ruolo del referente'},{k:'tel',l:'Telefono'},{k:'cell',l:'Cellulare'},{k:'email',l:'Email'},{k:'pec',l:'PEC'},{k:'web',l:'Sito web'},
+ {sec:'Sede legale / residenza',k:'addr',l:'Indirizzo (via e numero)',full:1},{k:'cap',l:'CAP'},{k:'city',l:'Città'},{k:'prov',l:'Provincia'},{k:'naz',l:'Nazione (solo se estero)'},
+ {sec:'Sede operativa / cantiere abituale',k:'oaddr',l:'Indirizzo (se diverso dalla sede)',full:1},{k:'ocap',l:'CAP'},{k:'ocity',l:'Città'},{k:'oprov',l:'Provincia'},
+ {sec:'Dati fiscali',k:'iva',l:'Partita IVA'},{k:'cf',l:'Codice fiscale'},{k:'sdi',l:'Codice destinatario SDI (fattura elettronica)'},{k:'regime',l:'Trattamento IVA',t:'sel',o:()=>['Ordinario','Split payment (pubblica amministrazione)','Reverse charge','Esente con dichiarazione d’intento','Fuori campo IVA']},{k:'ivadef',l:'Aliquota IVA abituale (%)',t:'sel',o:()=>['22','10','4','0']},{k:'intento',l:'Dichiarazione d’intento (numero e data)'},{k:'rit',l:'Ritenuta d’acconto',t:'sel',o:()=>['No','Sì']},
+ {sec:'Condizioni economiche',k:'pagm',l:'Modalità di pagamento',t:'sel',o:()=>['Bonifico bancario','Ri.Ba.','Contanti','Assegno','Carta / POS','Altro']},{k:'pay',l:'Giorni di pagamento (per le scadenze)',t:'number'},{k:'fm',l:'Decorrenza della scadenza',t:'sel',o:()=>['Data fattura','Fine mese']},{k:'sconto',l:'Sconto abituale (%)',t:'number'},{k:'acc',l:'Acconto abituale (%)',t:'number'},{k:'fido',l:'Fido massimo (€)',t:'number'},{k:'iban',l:'IBAN del cliente'},{k:'banca',l:'Banca d’appoggio'},{k:'cond',l:'Note sulle condizioni economiche',t:'area'},
+ {sec:'Note',k:'note',l:'Note generali sul cliente',t:'area'}],
+r:x=>[`<b>${x.n}</b>`,x.iva,x.ref,x.tel,D.jobs.filter(j=>j.client==x.id).length+((D.iv||[]).filter(v=>v.client==x.id).length?' + '+(D.iv||[]).filter(v=>v.client==x.id).length+' int.':'')],use:x=>D.jobs.some(j=>j.client==x.id)||(D.iv||[]).some(v=>v.client==x.id)},
 sup:{c:'sup',nw:'Nuovo fornitore',h:['Ragione sociale','Categoria','P. IVA','Referente','Telefono'],req:'n',
  f:[{k:'n',l:'Ragione sociale',full:1},{k:'cat',l:'Categoria merceologica'},{k:'iva',l:'Partita IVA'},{k:'ref',l:'Referente'},{k:'tel',l:'Telefono'},{k:'pay',l:'Giorni di pagamento (per le scadenze)',t:'number'},{k:'iban',l:'IBAN'}],
  r:x=>[`<b>${x.n}</b>`,x.cat,x.iva,x.ref,x.tel],use:x=>D.items.some(i=>i.sup==x.id)},
@@ -2212,7 +2219,7 @@ function ed(k,id){
   if(k=='prod'&&rec.ca===undefined)rec.ca=(rec.uc&&+rec.fc>0)?r4((+rec.cost||0)*rec.fc):(+rec.cost||0);
   const blocked=old&&e.use&&e.use(old);
   $('#dlg').oninput=null;
-  $('#dlg').innerHTML=`<div class="dh"><h2>${old?'Modifica':e.nw}</h2></div><div class="db">${e.f.map(f=>f.t=='sel'?S(f.k,f.l,f.o(),rec[f.k]):f.t=='item'?IC(f.k,f.l,rec[f.k]):(k=='prod'&&f.k=='cat'?F(f.k,f.l,rec[f.k],'text','').replace('<input ','<input list="catdl" autocomplete="off" '):F(f.k,f.l,rec[f.k],f.t||'text',f.full?'class="full"':''))).join('')}<datalist id="catdl">${catList().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="artlist">${D.items.map(i=>`<option value="${esc(i.code)}">${esc(i.desc)}</option>`).join('')}</datalist></div>
+  $('#dlg').innerHTML=`<div class="dh"><h2>${old?'Modifica':e.nw}</h2></div><div class="db">${e.f.map(f=>(f.sec?'<h3>'+f.sec+'</h3>':'')+(f.t=='area'?`<label class="full">${f.l}<textarea id="${f.k}" rows="3">${esc(rec[f.k]||'')}</textarea></label>`:f.t=='sel'?S(f.k,f.l,f.o(),rec[f.k]):f.t=='item'?IC(f.k,f.l,rec[f.k]):(k=='prod'&&f.k=='cat'?F(f.k,f.l,rec[f.k],'text','').replace('<input ','<input list="catdl" autocomplete="off" '):F(f.k,f.l,rec[f.k],f.t||'text',f.full?'class="full"':'')))).join('')}<datalist id="catdl">${catList().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="artlist">${D.items.map(i=>`<option value="${esc(i.code)}">${esc(i.desc)}</option>`).join('')}</datalist></div>
   <div class="df">${old?(blocked?'<span class="mut l">Già usato in altri dati: non eliminabile.</span>':`<button class="b dng l" onclick="del('${k}',${id})">Elimina</button>`):''}<button class="b" onclick="$('#dlg').close()">Annulla</button><button class="b pri" onclick="sv('${k}',${id||0})">Salva</button></div>`;
   $('#dlg').showModal();
   if(k=='prod'){
@@ -2506,7 +2513,7 @@ let ED_RAW=0;
 function sv(k,id){
   const e=E[k], old=id?D[e.c].find(x=>x.id==id):null, r={};
   for(const f of e.f){
-    const v=$('#'+f.k).value;
+    const v=($('#dlg #'+f.k)||$('#'+f.k)).value;
     if(f.t=='item'){const it=findItem(v);if(!it){alert('Articolo non trovato: digita un codice presente in Inventario.');return}r[f.k]=it.id}
     else r[f.k]=(f.t=='number'||f.id)?+v:v;
   }
@@ -5691,7 +5698,7 @@ function shDraw(doc,j,s){
 const SECG=[['Produzione',[['dash','Cruscotto produzione'],['jobs','Commesse'],['iv','Interventi'],['items','Inventario'],['prod','Prodotti'],['rcv','Carico merce'],['moves','Scarico merce'],['orders','Ordini materiale'],['hours','Ore']]],
  ['Contabilità',[['cont','Contabilità: fatture, registrazioni, IVA, fiscale']]],
  ['Vendite',[['ril','Rilievi (creati da tablet)'],['quotes','Preventivi'],['ordc','Ordini cliente']]],
- ['Amministrazione',[['adash','Cruscotto amministrazione'],['asc','Scadenziario aziendale'],['cl','Clienti'],['sup','Fornitori'],['chr','Personale (paghe, ferie, presenze)']]],
+ ['Amministrazione',[['adash','Cruscotto amministrazione'],['asc','Scadenziario aziendale'],['cl','Clienti e contratti'],['sup','Fornitori'],['chr','Personale (paghe, ferie, presenze)'],['rif','Rifiuti (registro, formulari, giacenza)']]],
  ['Sicurezza',[['sic','Sicurezza aziendale: lavoratori, corsi, macchine, cantieri e POS']]],
  ['Sistema',[['imp','Impostazioni']]]];
 const SECS=[].concat(...SECG.map(g=>g[1]));
@@ -5709,7 +5716,7 @@ function authInit(){
 const roleOf=id=>id=='admin'?ADM:D.roles.find(r=>r.id==id);
 const roleName=id=>(roleOf(id)||{name:'(ruolo eliminato)'}).name;
 const ROLE=()=>(ME&&roleOf(ME.role))||{perm:{}};
-const lv=v=>!ME?0:ME.role=='admin'?2:v=='usr'?0:v=='vdash'?Math.max(...['ril','quotes','ordc'].map(k=>(ROLE().perm||{})[k]||0)):((ROLE().perm||{})[v=='sheets'||v=='cfg'?'jobs':SICV.includes(v)?'sic':['cdash','cinv','cscad','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','canf'].includes(v)?'cont':v]||0);
+const lv=v=>!ME?0:ME.role=='admin'?2:v=='usr'?0:v=='vdash'?Math.max(...['ril','quotes','ordc'].map(k=>(ROLE().perm||{})[k]||0)):((ROLE().perm||{})[v=='sheets'||v=='cfg'?'jobs':v=='ctr'?'cl':SICV.includes(v)?'sic':['cdash','cinv','cscad','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','canf'].includes(v)?'cont':v]||0);
 const canDel=()=>!!ME&&(ME.role=='admin'||!!ROLE().del), canPdf=()=>!!ME&&(ME.role=='admin'||!!ROLE().pdf);
 const isAdm=()=>!!ME&&ME.role=='admin';
 const hx=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -5844,7 +5851,7 @@ let lastAct=Date.now();
 setInterval(()=>{if(ME&&D.sec.idle>0&&Date.now()-lastAct>D.sec.idle*60000)logout('Sessione scaduta per inattività: accedi di nuovo.')},15000);
 
 // ---------- limiti in sola lettura / senza permesso
-const RO_FN=/(bomToStock|opt[A-Z]\w*|phZv|bomAdd|bomDel|bomPick|bomUnit|sd[A-Z]\w*|qSave|qDel|fattRowDel|sal[A-Z]\w*|jh[A-Z]\w*|rvOrdAll|ordBack\w*|om[A-Z]\w*|qcostT|orderReceive|orderPick|nc[A-Z]\w*|lnk[A-Z]\w*|hrAdd|hrDel|asc(Save|Del|Done)|sic(Save\w*|Del\w*|Doc(New|Save|Del|Regen)|W(import|cr|vi|ro)\w*|M(ver|ass)\w*|Cat\w*)|ril(Save|Del|Send|Pg\w*|W\w*)|cfg(New|Save)|iv(Save|Del\w*|Done|Invoice|Add\w*|Ex\w*)|saveJob|delJob|sh[A-Z]\w*|rv[A-Z]\w*|rcv(Undo|Open|Edit|Confirm|Manual)|phStep|ordConfirm\w*|oSave|oDel|rt[A-Z]\w*|codeAuto|mv[A-Z]\w*|po[A-Z]\w*|hSave|hDel|fatt(Undo|Save|Done)|convertQuote|qToOrder|dl(Add|Del|Mv|Pick\w*|Kid\w*|Mode|Hide|FromDoc)|jc[A-Z]\w*|xt(Open|Done|Cancel)|resetAll|del|sv)\(/;
+const RO_FN=/(bomToStock|opt[A-Z]\w*|phZv|bomAdd|bomDel|bomPick|bomUnit|sd[A-Z]\w*|qSave|qDel|fattRowDel|sal[A-Z]\w*|jh[A-Z]\w*|rvOrdAll|ordBack\w*|om[A-Z]\w*|qcostT|orderReceive|orderPick|nc[A-Z]\w*|lnk[A-Z]\w*|hrAdd|hrDel|asc(Save|Del|Done)|sic(Save\w*|Del\w*|Doc(New|Save|Del|Regen)|W(import|cr|vi|ro)\w*|M(ver|ass)\w*|Cat\w*)|ril(Save|Del|Send|Pg\w*|W\w*)|cfg(New|Save)|ctr(New|Save|Del)|rif(New|Save|Del|An(Save|New))|iv(Save|Del\w*|Done|Invoice|Add\w*|Ex\w*)|saveJob|delJob|sh[A-Z]\w*|rv[A-Z]\w*|rcv(Undo|Open|Edit|Confirm|Manual)|phStep|ordConfirm\w*|oSave|oDel|rt[A-Z]\w*|codeAuto|mv[A-Z]\w*|po[A-Z]\w*|hSave|hDel|fatt(Undo|Save|Done)|convertQuote|qToOrder|dl(Add|Del|Mv|Pick\w*|Kid\w*|Mode|Hide|FromDoc)|jc[A-Z]\w*|xt(Open|Done|Cancel)|resetAll|del|sv)\(/;
 const RO_TX=/^\s*(salva|crea|importa|rigenera|aggiungi|elimina|rimuovi|conferma|segna|converti|collega|nuov|\+)/i;
 const DEL_FN=/(Del|del)\w*\(/, DEL_TX=/^\s*(elimina|rimuovi)/i;
 const KEEP='#q,#fs,#lq,#oq,#qq,#qf';
@@ -6276,7 +6283,10 @@ function anData(){
     const jobs=D.jobs.filter(j=>j.client==id).sort((a,b)=>String(b.due||'').localeCompare(String(a.due||''))),
       qs=D.quotes.filter(q=>q.client==id&&(q.kind||'Q')=='Q').sort((a,b)=>String(b.date).localeCompare(String(a.date))),
       oc=D.quotes.filter(q=>q.client==id&&q.kind=='O').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-    return{jobs,qs,oc}}
+    const ril=(D.ril||[]).filter(r=>r.client==id).sort((a,b)=>String(b.date).localeCompare(String(a.date))),iv=(D.iv||[]).filter(v=>v.client==id).sort((a,b)=>String(b.date).localeCompare(String(a.date))),
+      ctr=((D.cl.find(c=>c.id==id)||{}).ctr||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),sch=[];
+    jobs.forEach(j=>(j.docs||[]).forEach(d=>sch.push({j,d})));
+    return{jobs,qs,oc,ril,iv,ctr,sch}}
   const ords=D.orders.filter(o=>ordSup(o)==id).sort((a,b)=>String(b.due||'').localeCompare(String(a.due||''))),
     rc=D.rcv.filter(r=>r.sup==id).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id),
     prods=D.items.filter(i=>i.sup==id).sort((a,b)=>String(a.code).localeCompare(String(b.code),'it',{numeric:true}));
@@ -6286,15 +6296,20 @@ function anOpen(k,id,tab){
   const d=$('#dlg');d.oninput=null;d.classList.add('wide');d.oncancel=null;
   d.innerHTML=`<div class="dh"><h2>${esc(r.n)}</h2></div><div class="db" style="display:block" id="an_b"></div>
   <div class="df"><button class="b" onclick="$('#dlg').close()">Chiudi</button>${lv(k)>=2?`<button class="b pri" onclick="ed('${k}',${id})">Modifica anagrafica</button>`:''}</div>`;
-  anDraw();d.showModal()}
-function anDraw(){
+  anCard();d.showModal()}
+function anCard(){
   const {k,id}=AN,r=D[k].find(x=>x.id==id),e=$('#an_b');if(!r||!e)return;const x=anData();
-  const info=[['P. IVA',r.iva],['Referente',r.ref],['Telefono',r.tel],['Pagamento',r.pay?r.pay+' giorni':''],['IBAN',r.iban],...(k=='sup'?[['Categoria',r.cat]]:[])].filter(a=>a[1]);
+  const info=k=='cl'?[]:[['P. IVA',r.iva],['Referente',r.ref],['Telefono',r.tel],['Pagamento',r.pay?r.pay+' giorni':''],['IBAN',r.iban],...(k=='sup'?[['Categoria',r.cat]]:[])].filter(a=>a[1]);
   let tabs,stats;
   if(k=='cl'){
     const openJ=x.jobs.filter(j=>!['Consegnata','Fatturata'].includes(j.status)),totJ=x.jobs.reduce((a,j)=>a+(+j.price||0),0),openQ=x.qs.filter(q=>QK.Q.open.includes(q.status));
-    stats=[[x.jobs.length,'commesse'+(openJ.length?' ('+openJ.length+' aperte)':'')],[eur(totJ),'valore commesse'],[openQ.length,'preventivi aperti'+(openQ.length?' · '+eur(openQ.reduce((a,q)=>a+(+q.price||0),0)):'')]];
-    tabs=[['jobs','Commesse',x.jobs.length],['qs','Preventivi',x.qs.length],['oc','Ordini cliente',x.oc.length]]}
+    stats=[[x.jobs.length,'commesse'+(openJ.length?' ('+openJ.length+' aperte)':'')],[eur(totJ),'valore commesse'],[openQ.length,'preventivi aperti'+(openQ.length?' · '+eur(openQ.reduce((a,q)=>a+(+q.price||0),0)):'')],[x.ril.length,'rilievi'],[x.ctr.length,'contratti e dichiarazioni']];
+    tabs=[['all','Tutti i documenti',anAll(id,x,lv('cont')>0?D.inv.filter(i=>i.dir=='E'&&i.party==id):[]).length]];
+    if(lv('ril')>0)tabs.push(['ril','Rilievi',x.ril.length]);
+    tabs.push(['qs','Preventivi',x.qs.length],['oc','Ordini cliente',x.oc.length],['jobs','Commesse',x.jobs.length]);
+    if(lv('iv')>0)tabs.push(['iv','Interventi',x.iv.length]);
+    if(lv('sheets')>0)tabs.push(['sch','Schede',x.sch.length]);
+    tabs.push(['ctr','Contratti',x.ctr.length])}
   else{
     const openO=x.ords.filter(o=>o.status!='Ricevuto'),rec=x.ords.filter(o=>o.status=='Ricevuto');
     stats=[[openO.length,'ordini aperti'+(openO.length?' · '+eur(openO.reduce((a,o)=>a+o.qty*o.price,0)):'')],[x.rc.length,'arrivi merce'],[eur(rec.reduce((a,o)=>a+o.qty*o.price,0)),'ordinato e ricevuto']];
@@ -6306,12 +6321,43 @@ function anDraw(){
   if(AN.tab=='inv')body=T(['Numero','Data','Scadenza','Stato','>Totale','>Residuo'],aiv.map(i=>`<tr class="row" onclick="$('#dlg').close();goView('cinv');invEdit(${i.id})"><td><b>${esc(i.num||'-')}</b></td><td>${dt(i.date)}</td><td>${i.due?dt(i.due):'-'}</td><td>${aStTag(i)}</td><td class="n">${eur2(aTot(i))}</td><td class="n">${eur2(aOpen(i))}</td></tr>`),'Nessuna fattura registrata.');
   if(AN.tab=='jobs')body=T(['Commessa','Descrizione','Consegna','Stato','>Importo'],x.jobs.map(j=>`<tr class="row" onclick="editJob(${j.id})"><td><b>${esc(j.code)}</b></td><td>${esc(j.desc||'')}</td><td>${j.due?dt(j.due):'-'}</td><td>${esc(j.status||'')}</td><td class="n">${eur(j.price)}</td></tr>`),'Nessuna commessa per questo cliente.');
   if(AN.tab=='qs'||AN.tab=='oc'){const l=AN.tab=='qs'?x.qs:x.oc;body=T(['Numero','Oggetto','Data','Stato','>Imponibile'],l.map(q=>`<tr class="row" onclick="editQuote(${q.id})"><td><b>${esc(q.num)}</b></td><td>${esc(q.desc||'')}</td><td>${dt(q.date)}</td><td>${esc(q.status)}${q.job?' · '+esc(jcode(q.job)):''}</td><td class="n">${eur(q.price)}</td></tr>`),AN.tab=='qs'?'Nessun preventivo.':'Nessun ordine cliente.')}
-  if(AN.tab=='ords')body=T(['Ordine','Articolo','Commessa','Consegna','Stato','>Totale'],x.ords.map(o=>`<tr class="row" onclick="ed('orders',${o.id})"><td>${esc(o.poNum||'-')}</td><td>${esc(ordName(o))} <span class="mut">${fN(o.qty)} ${esc(ordUm(o))}</span></td><td>${esc(jb(o.job))}</td><td>${o.due?dt(o.due):'-'}</td><td>${esc(o.status)}</td><td class="n">${eur2(o.qty*o.price)}</td></tr>`),'Nessun ordine a questo fornitore.');
+  if(AN.tab=='all')body=T(['Data','Documento','Numero','Oggetto','Stato','>Importo'],anAll(id,x,aiv).map(o=>`<tr class="row" onclick="${o.go}"><td>${o.d?dt(o.d):'-'}</td><td><span class="tag">${o.t}</span></td><td><b>${esc(o.n||'-')}</b></td><td>${esc(o.s||'')}</td><td>${esc(o.st||'')}</td><td class="n">${o.a!=null&&o.a!==''?eur(o.a):''}</td></tr>`),'Ancora nessun documento intestato a questo cliente.');
+      if(AN.tab=='ril')body=T(['Rilievo','Data','Oggetto','Luogo','Stato'],x.ril.map(r2=>`<tr class="row" onclick="rilEdit(${r2.id})"><td><b>${esc(r2.num)}</b></td><td>${dt(r2.date)}</td><td>${esc(r2.t||'')}</td><td>${esc(r2.addr||'')}</td><td>${esc(r2.st||'')}</td></tr>`),'Nessun rilievo per questo cliente.');
+      if(AN.tab=='iv')body=T(['Intervento','Data','Descrizione','Stato'],x.iv.map(v=>`<tr class="row" onclick="ivEdit(${v.id})"><td><b>${esc(v.num)}</b></td><td>${dt(v.date)}</td><td>${esc(v.desc||'')}</td><td>${esc(v.status||'')}</td></tr>`),'Nessun intervento per questo cliente.');
+      if(AN.tab=='sch')body=T(['Commessa','Documento','Tipo'],x.sch.map(s=>`<tr class="row" onclick="sheetOpen(${s.j.id})"><td><b>${esc(s.j.code)}</b></td><td>${esc(s.d.title||'')}</td><td>${esc({dist:'Distinta di taglio',ab:'Abaco piastre'}[s.d.type]||'Scheda di lavorazione')}${s.d.cfg?' · configuratore':''}</td></tr>`),'Nessuna scheda di lavorazione per le commesse di questo cliente.');
+      if(AN.tab=='ctr')body=(lv('ctr')>=2?`<div class="tools"><button class="b pri" onclick="ctrNew('app',${id})">+ Contratto di appalto</button><button class="b pri" onclick="ctrNew('iva',${id})">+ Dichiarazione IVA agevolata</button></div>`:'')+T(['Documento','Numero','Data','Riferimento','>Importo',''],x.ctr.map(y=>`<tr class="row" onclick="ctrEdit(${id},${y.id})"><td><b>${CTR_T[y.k]}</b></td><td>${esc(y.num)}</td><td>${dt(y.date)}</td><td>${esc(ctrSum(y))}</td><td class="n">${y.k=='app'&&y.importo?eur2(y.importo):''}</td><td><button class="b" onclick="event.stopPropagation();ctrPdf(${id},${y.id})">PDF</button></td></tr>`),'Nessun contratto o dichiarazione per questo cliente.');
+      if(AN.tab=='ords')body=T(['Ordine','Articolo','Commessa','Consegna','Stato','>Totale'],x.ords.map(o=>`<tr class="row" onclick="ed('orders',${o.id})"><td>${esc(o.poNum||'-')}</td><td>${esc(ordName(o))} <span class="mut">${fN(o.qty)} ${esc(ordUm(o))}</span></td><td>${esc(jb(o.job))}</td><td>${o.due?dt(o.due):'-'}</td><td>${esc(o.status)}</td><td class="n">${eur2(o.qty*o.price)}</td></tr>`),'Nessun ordine a questo fornitore.');
   if(AN.tab=='rc')body=T(['Data','N. documento','Articoli','Commessa'],x.rc.map(r2=>`<tr class="row" onclick="rcvOpen(${r2.id})"><td>${dt(r2.date)}</td><td>${esc(r2.doc||'-')}</td><td>${(r2.lines||[]).length}</td><td>${r2.job?esc(jcode(r2.job)):'<span class="mut">Scorta</span>'}</td></tr>`),'Nessun arrivo di merce da questo fornitore.');
   if(AN.tab=='prods')body=T(['Codice','Descrizione','Categoria','>Giacenza','>Costo unitario'],x.prods.map(i=>`<tr class="row" onclick="ed('prod',${i.id})"><td><b>${esc(i.code)}</b></td><td>${esc(i.desc)}</td><td>${esc(catName(i.cat))||'<span class="mut">-</span>'}</td><td class="n">${fN(i.stock)} ${esc(i.um)}</td><td class="n">${eur2(i.cost)}/${esc(i.um)}</td></tr>`),'Nessun prodotto abbinato a questo fornitore.');
-  e.innerHTML=`${info.length?`<div class="mut" style="margin-bottom:10px">${info.map(a=>a[0]+': <b>'+esc(a[1])+'</b>').join(' &nbsp;·&nbsp; ')}</div>`:''}
+  e.innerHTML=`${k=='cl'?anClInfo(r):''}${info.length?`<div class="mut" style="margin-bottom:10px">${info.map(a=>a[0]+': <b>'+esc(a[1])+'</b>').join(' &nbsp;·&nbsp; ')}</div>`:''}
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:12px">${stats.map(s=>`<div class="tw" style="padding:8px 12px"><div style="font-size:20px;font-weight:700">${typeof s[0]=='number'?s[0]:s[0]}</div><div class="mut" style="font-size:12px">${esc(s[1])}</div></div>`).join('')}</div>
-  <div class="cchips">${tabs.map(t=>`<button class="${AN.tab==t[0]?'on':''}" onclick="AN.tab='${t[0]}';anDraw()">${t[1]} (${t[2]})</button>`).join('')}</div>${body}`;
+  <div class="cchips">${tabs.map(t=>`<button class="${AN.tab==t[0]?'on':''}" onclick="AN.tab='${t[0]}';anCard()">${t[1]} (${t[2]})</button>`).join('')}</div>${body}`;
+}
+
+// ---------- scheda cliente: riepilogo anagrafico e tutti i documenti intestati al cliente
+function anClInfo(r){
+  const L=a=>a.filter(x=>x[1]!==''&&x[1]!=null&&x[1]!==0).map(x=>`<div><span class="mut">${x[0]}:</span> <b>${esc(String(x[1]))}</b></div>`).join('')||'<div class="mut">-</div>';
+  const loc=(a,c,ci,p)=>[a,[c,ci].filter(Boolean).join(' ')+(p?' ('+p+')':'')].filter(s=>s&&String(s).trim()).join(', ');
+  const box=(t,a)=>`<div style="border:1px solid var(--line);border-radius:4px;padding:8px 12px;background:var(--soft)"><h3 style="margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)">${t}</h3>${L(a)}</div>`;
+  const pay=[r.pagm,r.pay?r.pay+' giorni'+(r.fm=='Fine mese'?' fine mese':''):''].filter(Boolean).join(' · ');
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-bottom:12px">
+  ${box('Dati generali',[['Tipo',r.tipo],['Codice',r.cod],['Stato',r.stato&&r.stato!='Attivo'?r.stato:''],['Cliente dal',r.since?dt(r.since):''],['Agente',r.ag],['Sede',loc(r.addr,r.cap,r.city,r.prov)+(r.naz?' - '+r.naz:'')],['Cantiere abituale',loc(r.oaddr,r.ocap,r.ocity,r.oprov)]])}
+  ${box('Contatti',[['Referente',(r.ref||'')+(r.ruolo?' ('+r.ruolo+')':'')],['Telefono',r.tel],['Cellulare',r.cell],['Email',r.email],['PEC',r.pec],['Sito',r.web]])}
+  ${box('Dati fiscali',[['P. IVA',r.iva],['C.F.',r.cf],['Codice SDI',r.sdi],['Trattamento IVA',r.regime&&r.regime!='Ordinario'?r.regime:''],['IVA abituale',r.ivadef?r.ivadef+'%':''],['Dichiarazione d’intento',r.intento],['Ritenuta d’acconto',r.rit=='Sì'?'Sì':'']])}
+  ${box('Condizioni economiche',[['Pagamento',pay],['Sconto',r.sconto?r.sconto+'%':''],['Acconto',r.acc?r.acc+'%':''],['Fido massimo',r.fido?eur(r.fido):''],['IBAN',r.iban],['Banca',r.banca],['Note',r.cond]])}
+  </div>${r.note?`<div class="mut" style="margin:-4px 0 12px">Note: ${esc(r.note)}</div>`:''}`;
+}
+function anAll(id,x,aiv){
+  const o=[];
+  x.jobs.forEach(j=>o.push({d:j.due,t:'Commessa',n:j.code,s:j.desc,st:j.status,a:j.price,go:`editJob(${j.id})`}));
+  x.qs.forEach(q=>o.push({d:q.date,t:'Preventivo',n:q.num,s:q.desc,st:q.status,a:q.price,go:`editQuote(${q.id})`}));
+  x.oc.forEach(q=>o.push({d:q.date,t:'Ordine cliente',n:q.num,s:q.desc,st:q.status,a:q.price,go:`editQuote(${q.id})`}));
+  if(lv('ril')>0)x.ril.forEach(r=>o.push({d:r.date,t:'Rilievo',n:r.num,s:r.t||r.addr,st:r.st,go:`rilEdit(${r.id})`}));
+  if(lv('iv')>0)x.iv.forEach(v=>o.push({d:v.date,t:'Intervento',n:v.num,s:v.desc,st:v.status,go:`ivEdit(${v.id})`}));
+  aiv.forEach(i=>o.push({d:i.date,t:'Fattura',n:i.num,s:'',st:aOpen(i)>0.005?'Da incassare':'Saldata',a:aTot(i),go:`$('#dlg').close();goView('cinv');invEdit(${i.id})`}));
+  x.ctr.forEach(y=>o.push({d:y.date,t:CTR_T[y.k],n:y.num,s:ctrSum(y),st:'',a:y.k=='app'?y.importo:'',go:`ctrEdit(${id},${y.id})`}));
+  if(lv('sheets')>0)x.sch.forEach(s=>o.push({d:'',t:'Scheda di lavorazione',n:s.j.code,s:s.d.title||'',st:'',go:`sheetOpen(${s.j.id})`}));
+  return o.sort((a,b)=>String(b.d||'').localeCompare(String(a.d||'')));
 }
 
 // ---------- finestre: pulsante X in alto e salvataggio automatico alla chiusura
@@ -6547,11 +6593,11 @@ function srtDir(){const L=srtTables(),{st}=srtState(L);SRT[view]={k:st.k,d:-st.d
 // ===================== MODULO CONTABILITÀ =====================
 // Dati propri: D.inv (fatture emesse/ricevute) e D.cmov (prima nota: movimenti di cassa e banca).
 // Dialoga con la produzione tramite: anagrafica clienti/fornitori, commesse (fatturazione, ore) e ordini ricevuti.
-const CV=['vdash','sdash','swk','sem','smac','scan','scfg','adash','asc','ril','cdash','cinv','cscad','canf','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','chr'];
+const CV=['vdash','sdash','swk','sem','smac','scan','scfg','adash','asc','ril','cdash','cinv','cscad','canf','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','chr','ctr','rif'];
 const tabsC=[['cdash','Cruscotto'],['cinv','Fatture'],['cscad','Scadenziario'],['canf','Anticipo FT'],{g:'reg',l:'Registrazioni',it:[['cpn','Prima nota'],['cces','Cespiti'],['cgio','Libro giornale'],['cmas','Mastro e mastrini'],['cbil','Bilancio']]},['civa','IVA'],['csim','Simulazione reddito'],['cimp','Impostazioni']];
-const tabsA=[['adash','Cruscotto'],['asc','Scadenziario aziendale'],{g:'ana',l:'Anagrafiche',it:[['cl','Clienti'],['sup','Fornitori']]},['chr','Personale']];
+const tabsA=[['adash','Cruscotto'],['asc','Scadenziario aziendale'],{g:'ana',l:'Anagrafiche',it:[['cl','Clienti'],['sup','Fornitori']]},['ctr','Contratti'],['rif','Rifiuti'],['chr','Personale']];
 const tabsV=[['vdash','Cruscotto'],['ril','Rilievi'],['quotes','Preventivi'],['ordc','Ordini cliente']];
-const AMMV=['adash','asc','cl','sup','chr'];
+const AMMV=['adash','asc','cl','sup','chr','ctr','rif'];
 const VENV=['vdash','ril','quotes','ordc'];
 const tabsS=[['sdash','Cruscotto'],['swk','Lavoratori e corsi'],['sem','Squadre di emergenza'],['smac','Macchine e attrezzature'],['scan','Cantieri e documenti'],['scfg','Impostazioni sicurezza']];
 const modTabs=()=>MOD=='cont'?tabsC:MOD=='amm'?tabsA:MOD=='sic'?tabsS:MOD=='ven'?tabsV:tabs;
@@ -6575,7 +6621,7 @@ const aDays=(c,id)=>+((D[c].find(x=>x.id==id)||{}).pay)||CS().pay||0;
 const aJobs=i=>[...new Set([...(i.jobs||[]),...(i.job?[i.job]:[])])];
 const aJobTxt=i=>aJobs(i).map(id=>esc(jb(id))).join(', ')||'<span class="mut">-</span>';
 const aInYr=d=>!cYr||(d||'').slice(0,4)==cYr;
-function accInit(){D.inv=D.inv||[];D.cmov=D.cmov||[];D.cset=D.cset||[];D.pdc=D.pdc||[];D.reg=D.reg||[];D.ces=D.ces||[];D.hre=D.hre||[];D.hrd=D.hrd||[];D.anf=D.anf||[];D.asc=D.asc||[];D.ril=D.ril||[];D.iv=D.iv||[];D.sw=D.sw||[];D.smc=D.smc||[];D.scs=D.scs||[];D.scf=D.scf||[]}
+function accInit(){D.rif=D.rif||[];D.inv=D.inv||[];D.cmov=D.cmov||[];D.cset=D.cset||[];D.pdc=D.pdc||[];D.reg=D.reg||[];D.ces=D.ces||[];D.hre=D.hre||[];D.hrd=D.hrd||[];D.anf=D.anf||[];D.asc=D.asc||[];D.ril=D.ril||[];D.iv=D.iv||[];D.sw=D.sw||[];D.smc=D.smc||[];D.scs=D.scs||[];D.scf=D.scf||[]}
 const aCok=()=>lv('cont')>0;
 const aAok=()=>AMMV.some(v=>lv(v)>0);
 const aVok=()=>VENV.some(v=>lv(v)>0);
@@ -6609,6 +6655,365 @@ function aNext(){
   let mx=0;D.inv.filter(i=>i.dir=='E'&&!i.nc&&(i.date||'').slice(0,4)==y).forEach(i=>{const m=String(i.num||'').match(re);if(m&&+m[1]>mx)mx=+m[1]});
   return f.fmt.replace('{n}',String(mx+1).padStart(f.dig||1,'0')).replace('{yyyy}',y).replace('{yy}',y.slice(2));
 }
+// ================= CONTRATTI (Amministrazione): contratto di appalto e dichiarazione IVA agevolata =================
+// I documenti sono salvati dentro la scheda del cliente (cl.ctr): nessuna nuova raccolta da sincronizzare.
+const CTR_T={app:'Contratto di appalto',iva:'Dichiarazione IVA agevolata'};
+let CT=null,CTC=0,CTQ={q:'',k:''};
+const ctrAll=()=>{const o=[];D.cl.forEach(c=>(c.ctr||[]).forEach(x=>o.push({c,x})));return o};
+function ctrNext(k){const y=TODAY.slice(0,4),p=k=='app'?'APP':'IVA';let mx=0;
+  ctrAll().forEach(({x})=>{if(x.k==k&&(x.date||'').slice(0,4)==y){const m=String(x.num||'').match(/^[A-Z]+ (\d+)\//);if(m&&+m[1]>mx)mx=+m[1]}});return p+' '+(mx+1)+'/'+y}
+const ctrCl=id=>D.cl.find(x=>x.id==id)||null;
+const ctrAddr=c=>c?[c.addr,[c.cap,c.city].filter(Boolean).join(' ')+(c.prov?' ('+c.prov+')':'')].filter(s=>s&&s.trim()).join(', '):'';
+const ctrSum=x=>x.k=='app'?(x.oggetto||'').split('\n')[0].slice(0,90):[x.immv,x.immc].filter(Boolean).join(', ');
+function ctrView(){
+  const w=lv('ctr')>=2;
+  return `<div class="panel"><h2>Contratti</h2><div class="mut" style="margin-bottom:8px">Crea il contratto di appalto o la dichiarazione per l’applicazione dell’IVA agevolata, scegliendo il cliente: il documento si stampa in PDF pronto per la firma.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">${w?`<button class="b pri" onclick="ctrNew('app')">+ Nuovo contratto di appalto</button><button class="b pri" onclick="ctrNew('iva')">+ Nuova dichiarazione IVA agevolata</button>`:''}
+  <input id="ctq" style="min-width:200px" placeholder="Cerca per cliente, numero, oggetto" value="${esc(CTQ.q)}" oninput="ctrFilter(this.value,null)"><select onchange="ctrFilter(null,this.value)"><option value="">Tutti i documenti</option><option value="app"${CTQ.k=='app'?' selected':''}>Contratti di appalto</option><option value="iva"${CTQ.k=='iva'?' selected':''}>Dichiarazioni IVA agevolata</option></select></div>
+  <div id="ctl">${ctrList()}</div></div>`;
+}
+function ctrFilter(q,k){if(q!==null)CTQ.q=q;if(k!==null)CTQ.k=k;$('#ctl').innerHTML=ctrList()}
+function ctrList(){
+  const t=CTQ.q.trim().toLowerCase(),w=lv('ctr')>=2;
+  const l=ctrAll().filter(({c,x})=>(!CTQ.k||x.k==CTQ.k)&&(!t||(c.n+' '+x.num+' '+ctrSum(x)).toLowerCase().includes(t))).sort((a,b)=>(b.x.date||'').localeCompare(a.x.date||'')||b.x.id-a.x.id);
+  if(!l.length)return '<div class="empty">Nessun documento. Usa i pulsanti sopra per crearne uno.</div>';
+  return `<div class="tw"><table><thead><tr><th>Documento</th><th>Numero</th><th>Data</th><th>Cliente</th><th>Riferimento</th><th class="n">Importo</th><th></th></tr></thead><tbody>${l.map(({c,x})=>`<tr><td><b>${CTR_T[x.k]}</b></td><td>${esc(x.num)}</td><td>${dt(x.date)}</td><td>${esc(c.n)}</td><td>${esc(ctrSum(x))}</td><td class="n">${x.k=='app'&&x.importo?eur2(x.importo):''}</td>
+  <td style="white-space:nowrap"><button class="b" onclick="ctrPdf(${c.id},${x.id})">PDF</button> <button class="b" onclick="ctrEdit(${c.id},${x.id})">${w?'Modifica':'Apri'}</button>${w&&canDel()?` <button class="b dng" onclick="ctrDel(${c.id},${x.id})">Elimina</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+// ---- modulo di inserimento
+const CTR_QUAL=['Proprietario','Comproprietario','Usufruttuario','Locatario','Comodatario','Titolare di diritto di abitazione'];
+const CTR_DEST=['Abitazione privata','Pertinenza di abitazione privata','Edificio a prevalente destinazione abitativa privata','Parti comuni di edificio a prevalente destinazione abitativa (condominio)'];
+const CTR_INT=['Manutenzione ordinaria','Manutenzione straordinaria','Restauro e risanamento conservativo','Ristrutturazione edilizia'];
+const CTR_TIT=['Edilizia libera (nessun titolo)','CILA','SCIA','Permesso di costruire'];
+function ctrFields(k){
+  const T=(key,l,o={})=>({k:key,l,...o});
+  return k=='app'?[
+    ['Documento',[T('num','Numero'),T('date','Data',{t:'date'}),T('job','Commessa collegata (facoltativa)',{t:'job'})]],
+    ['Opere',[T('oggetto','Oggetto dei lavori (descrizione delle opere)',{t:'area',full:1}),T('luogo','Luogo di esecuzione dei lavori (indirizzo del cantiere)',{full:1})]],
+    ['Corrispettivo e pagamenti',[T('importo','Importo dei lavori, IVA esclusa (€)',{t:'number'}),T('vat','IVA %',{t:'sel',o:['22','10','4','0']}),T('modo','Tipo di corrispettivo',{t:'sel',o:['a corpo','a misura','in economia']}),T('accPct','Acconto alla firma (% )',{t:'number'}),T('pagGg','Saldo entro giorni dalla fattura finale',{t:'number'}),T('pagDesc','Altre condizioni di pagamento (es. SAL, bonifico)',{full:1})]],
+    ['Tempi',[T('inizio','Inizio lavori',{t:'date'}),T('durata','Durata (giorni naturali consecutivi)',{t:'number'}),T('penale','Penale per ogni giorno di ritardo (€, 0 = nessuna)',{t:'number'})]],
+    ['Altre condizioni',[T('mat','Materiali',{t:'sel',o:['Forniti dall’Appaltatore','Forniti dal Committente','Forniti in parte dal Committente (indicare nelle note)']}),T('sub','Subappalto',{t:'sel',o:['Consentito all’Appaltatore','Non consentito']}),T('foro','Foro competente (città)'),T('note','Note e clausole aggiuntive',{t:'area',full:1})]]
+  ]:[
+    ['Documento',[T('num','Numero'),T('date','Data',{t:'date'}),T('luogo','Luogo di firma'),T('job','Commessa collegata (facoltativa)',{t:'job'})]],
+    ['Dati del dichiarante (committente)',[T('cf','Codice fiscale'),T('nato','Nato/a a'),T('nascita','Data di nascita',{t:'date'}),T('resc','Residente in: città'),T('resv','Residente in: via'),T('qual','In qualità di',{t:'sel',o:CTR_QUAL})]],
+    ['Immobile e titolo edilizio',[T('immc','Immobile sito a (città)'),T('immv','Immobile: via'),T('titn','SCIA / CILA numero'),T('titd','SCIA / CILA del',{t:'date'})]]
+  ];
+}
+function ctrNew(k,cid){
+  if(lv('ctr')<2){toast('Non hai il permesso di creare contratti.');return}
+  CT=k=='app'?{id:Date.now(),k,num:ctrNext(k),date:TODAY,client:0,job:0,oggetto:'',luogo:'',importo:'',vat:'22',modo:'a corpo',accPct:30,pagGg:30,pagDesc:'Bonifico bancario',inizio:'',durata:'',penale:0,mat:'Forniti dall’Appaltatore',sub:'Consentito all’Appaltatore',foro:CO().city||'',note:''}
+   :{id:Date.now(),k,num:ctrNext(k),date:TODAY,client:0,job:0,luogo:CO().city||'',cf:'',nato:'',nascita:'',resc:'',resv:'',qual:CTR_QUAL[0],immc:'',immv:'',titn:'',titd:''};
+  CTC=0;if(cid){CT.client=+cid;ctrPre()}ctrOpen();
+}
+function ctrEdit(cid,id){const c=ctrCl(cid),x=c&&(c.ctr||[]).find(y=>y.id==id);if(!x)return;CT=JSON.parse(JSON.stringify(x));CT.client=cid;CTC=cid;ctrOpen()}
+function ctrOpen(){
+  const d=$('#dlg'),ro=lv('ctr')<2;d.oninput=null;d.classList.add('wide');
+  d.innerHTML=`<div class="dh"><h2>${CTR_T[CT.k]}</h2><div class="mut">${CT.k=='app'?'Contratto standard di appalto per lavori: controlla le clausole con il tuo consulente prima di usarlo.':'Stampa il modulo di autocertificazione per l’IVA al 10% (manutenzione ordinaria e straordinaria di fabbricati abitativi) con i dati già compilati, da far firmare al cliente insieme alla copia del documento.'}</div></div><div class="db" id="ctr_f" style="display:block"></div>
+  <div class="df"><button class="b" onclick="$('#dlg').close()">${ro?'Chiudi':'Annulla'}</button>${ro?'':`<button class="b" onclick="ctrSave(0)">Salva</button><button class="b pri" onclick="ctrSave(1)">Salva e stampa PDF</button>`}</div>`;
+  d.showModal();ctrDraw();
+}
+function ctrDraw(){
+  const ro=lv('ctr')<2,c=ctrCl(CT.client),jobs=D.jobs.filter(j=>j.client==CT.client);
+  const inp=f=>{const v=CT[f.k]==null?'':CT[f.k],a=ro?' disabled':'';
+    if(f.t=='area')return `<textarea rows="3" oninput="ctrSet('${f.k}',this.value)"${a}>${esc(v)}</textarea>`;
+    if(f.t=='sel')return `<select onchange="ctrSet('${f.k}',this.value)"${a}>${f.o.map(o=>`<option${String(o)==String(v)?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    if(f.t=='job')return `<select onchange="ctrJob(this.value)"${a}><option value="0">— nessuna —</option>${jobs.map(j=>`<option value="${j.id}"${j.id==CT.job?' selected':''}>${esc(j.code+' · '+(j.desc||''))}</option>`).join('')}</select>`;
+    return `<input type="${f.t=='date'?'date':f.t=='number'?'number':'text'}"${f.t=='number'?' step="any" min="0"':''} value="${esc(v)}" oninput="ctrSet('${f.k}',this.value${f.t=='number'?',1':''})"${a}>`};
+  $('#ctr_f').innerHTML=`<div class="bl" style="margin-bottom:10px"><label class="w2">Cliente (committente)<select onchange="ctrClient(this.value)"${ro?' disabled':''}><option value="0">— scegli il cliente —</option>${D.cl.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(x=>`<option value="${x.id}"${x.id==CT.client?' selected':''}>${esc(x.n)}</option>`).join('')}</select></label>
+   <div class="bt w2">${c?`<b>${esc(c.n)}</b>${[ctrAddr(c),c.cf?'C.F. '+c.cf:'',c.iva?'P.IVA '+c.iva:''].filter(Boolean).map(esc).join(' · ')||'Dati anagrafici non compilati'}`:'Scegli il cliente per precompilare i dati.'}</div></div>`+
+  ctrFields(CT.k).map(([t,fs])=>`<h3 style="margin:12px 0 6px;font-size:14px">${t}</h3><div class="bl">${fs.map(f=>`<label class="${f.full?'wf':''}">${f.l}${inp(f)}</label>`).join('')}</div>`).join('');
+}
+function ctrSet(k,v,num){CT[k]=num?(v===''?'':Math.max(0,+v||0)):v}
+function ctrPre(){const c=ctrCl(CT.client);if(c&&CT.k=='iva'){if(!CT.cf)CT.cf=c.cf||'';if(!CT.resc)CT.resc=c.city||'';if(!CT.resv)CT.resv=c.addr||'';if(!CT.immc)CT.immc=c.city||'';if(!CT.immv)CT.immv=c.addr||''}}
+function ctrClient(id){CT.client=+id||0;CT.job=0;ctrPre();ctrDraw()}
+function ctrJob(id){
+  CT.job=+id||0;const j=D.jobs.find(x=>x.id==CT.job);
+  if(j&&CT.k=='app'){if(!CT.oggetto)CT.oggetto=j.desc||'';if(CT.importo===''||!CT.importo)CT.importo=r2(+j.price||0);CT.vat=String(j.vat??22)}
+  
+  ctrDraw();
+}
+function ctrSave(print){
+  if(!CT.client){toast('Scegli il cliente.');return}
+  if(CT.k=='app'&&!String(CT.oggetto||'').trim()){toast('Descrivi l’oggetto dei lavori.');return}
+  if(CT.k=='iva'&&!String(CT.immv||CT.immc||'').trim()){toast('Indica l’indirizzo dell’immobile.');return}
+  if(!String(CT.num||'').trim())CT.num=ctrNext(CT.k);
+  const rec=JSON.parse(JSON.stringify(CT));delete rec.client;
+  if(CTC&&CTC!=CT.client){const o=ctrCl(CTC);if(o)o.ctr=(o.ctr||[]).filter(y=>y.id!=rec.id)}
+  const c=ctrCl(CT.client);c.ctr=c.ctr||[];const i=c.ctr.findIndex(y=>y.id==rec.id);if(i<0)c.ctr.push(rec);else c.ctr[i]=rec;
+  addLog((i<0?'Nuovo ':'Modificato ')+CTR_T[rec.k].toLowerCase()+' '+rec.num+' · '+c.n);save();
+  const cid=c.id,id=rec.id;$('#dlg').close();render();toast(CTR_T[rec.k]+' salvato.');
+  if(print)ctrPdf(cid,id);
+}
+function ctrDel(cid,id){
+  const c=ctrCl(cid),x=c&&(c.ctr||[]).find(y=>y.id==id);if(!x)return;
+  askConfirm('Eliminare '+CTR_T[x.k].toLowerCase()+' '+x.num+' di '+c.n+'? L’operazione non si può annullare.',()=>{c.ctr=c.ctr.filter(y=>y.id!=id);if(!c.ctr.length)delete c.ctr;addLog('Eliminato '+CTR_T[x.k].toLowerCase()+' '+x.num+' · '+c.n);save();render()});
+}
+// ---- PDF
+function ctrW(doc,t,o={}){
+  const fs=o.fs||10,ind=o.ind||0;doc.setFont('helvetica',o.b?'bold':o.i?'italic':'normal');doc.setFontSize(fs);doc.setTextColor(0,0,0);
+  const ln=doc.splitTextToSize(String(t),doc.pw-28-ind),lh=fs*.45;
+  ln.forEach(s=>{pdfRoom(doc,22);doc.text(s,14+ind,doc.y,o.c?{align:'center'}:undefined);doc.y+=lh});doc.y+=(o.gap==null?2.5:o.gap);
+}
+function ctrSign(doc,a,b){
+  pdfRoom(doc,48);doc.y+=6;const y=doc.y+16,w=(doc.pw-28-20)/2;
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(a,14,doc.y);doc.text(b,14+w+20,doc.y);
+  doc.setDrawColor(0,0,0);doc.setLineWidth(.3);doc.line(14,y,14+w,y);if(b)doc.line(14+w+20,y,doc.pw-14,y);doc.y=y+8;
+}
+const ctrV=(v,d)=>String(v==null||String(v).trim()===''?(d==null?'……………………':d):v).trim();
+async function ctrPdf(cid,id){
+  const c=ctrCl(cid),x=c&&(c.ctr||[]).find(y=>y.id==id);if(!x)return;if(!pdfReady())return;
+  const doc=x.k=='app'?ctrPdfApp(c,x):ctrPdfIva(c,x);
+  await pdfSave(doc,(x.k=='app'?'Contratto_appalto_':'Dichiarazione_IVA_agevolata_')+String(x.num).replace(/[^\w]+/g,'-')+'_'+c.n.replace(/[^\w]+/g,'-').slice(0,30)+'.pdf',true);
+}
+function ctrPdfApp(c,x){
+  // stesso stile del modulo IVA: carattere Times, nessuna intestazione, campi da compilare con righe
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),PW=210,PH=297,L=16,R=PW-16,B='__________';let y=24;
+  const F=(b,s,i)=>{doc.setFont('times',b?'bold':i?'italic':'normal');doc.setFontSize(s||11);doc.setTextColor(0,0,0)},T=(t,x0,y0,o)=>doc.text(String(t),x0,y0,o);
+  const room=n=>{if(y>PH-n){doc.addPage();y=22}};
+  const par=(t,o={})=>{F(o.b,o.s,o.i);const lh=(o.s||11)*.47;doc.splitTextToSize(String(t),R-L-(o.ind||0)).forEach(s=>{room(22);T(s,L+(o.ind||0),y,o.c?{align:'center'}:undefined);y+=lh});y+=(o.gap==null?3:o.gap)};
+  const co=coInfo(),imp=+x.importo||0,vat=+x.vat||0,iva=r2(imp*vat/100),tot=r2(imp+iva),acc=+x.accPct||0,j=D.jobs.find(y2=>y2.id==x.job);
+  const V=(v,d)=>String(v==null||String(v).trim()===''?(d==null?B:d):v).trim();
+  F(1,13);T('CONTRATTO DI APPALTO',PW/2,y,{align:'center'});y+=6;F(0,11);T('N. '+x.num+' del '+dt(x.date),PW/2,y,{align:'center'});y+=14;
+  par('tra',{gap:1});
+  par(V(co.name,'L’impresa')+(co.addr?', con sede in '+co.addr:'')+(co.fisc?', '+co.fisc:'')+', di seguito denominata «Appaltatore»,');
+  par('e',{gap:1});
+  par(c.n+(ctrAddr(c)?', con sede/residenza in '+ctrAddr(c):'')+[c.cf?'C.F. '+c.cf:'',c.iva?'P.IVA '+c.iva:''].filter(Boolean).map(s=>', '+s).join('')+', di seguito denominato «Committente»,');
+  par('si conviene e si stipula quanto segue.',{gap:6});
+  let a=0;const art=(t,body)=>{room(34);par('Art. '+(++a)+' – '+t,{b:1,gap:1.5});(Array.isArray(body)?body:[body]).forEach(p=>par(p))};
+  art('Oggetto',['L’Appaltatore si obbliga a eseguire, con organizzazione dei mezzi necessari e a proprio rischio, le seguenti opere:',(x.oggetto||'').trim()+(j?' (rif. commessa '+j.code+')':'')]);
+  art('Luogo di esecuzione','I lavori saranno eseguiti presso: '+V(x.luogo)+'.');
+  art('Corrispettivo','Il corrispettivo dell’appalto, determinato '+(x.modo||'a corpo')+', è pari a € '+pn(imp)+' oltre IVA al '+vat+'% (€ '+pn(iva)+'), per un totale di € '+pn(tot)+'. Il prezzo è fisso e invariabile, salvo le varianti concordate per iscritto ai sensi dell’art. 7.');
+  const nPag=a+1;art('Pagamenti',['Il pagamento avviene come segue: '+(acc>0?'acconto del '+acc+'% (€ '+pn(r2(tot*acc/100))+' IVA inclusa) alla firma del presente contratto; ':'')+'saldo entro '+(+x.pagGg||0)+' giorni dalla data della fattura emessa a ultimazione dei lavori.'+(x.pagDesc?' Modalità: '+x.pagDesc+'.':''),'In caso di ritardato pagamento sono dovuti gli interessi moratori previsti dal D.Lgs. 231/2002.']);
+  const nTer=a+1;art('Termini di esecuzione e penali',['I lavori avranno inizio il '+(x.inizio?dt(x.inizio):B)+' e saranno ultimati entro '+(+x.durata?x.durata:B)+' giorni naturali e consecutivi dalla data di inizio. Il termine è sospeso per cause non imputabili all’Appaltatore (maltempo, ritardi o impedimenti del Committente, forza maggiore).',+x.penale>0?'In caso di ritardo imputabile all’Appaltatore è dovuta una penale di € '+pn(+x.penale)+' per ogni giorno di ritardo, fino a un massimo del 10% del corrispettivo.':'Non è prevista alcuna penale per il ritardo.']);
+  art('Materiali e modalità di esecuzione',['Materiali: '+(x.mat||'forniti dall’Appaltatore').replace(/^./,m=>m.toLowerCase())+'.','L’Appaltatore esegue i lavori a regola d’arte, nel rispetto delle norme tecniche applicabili e delle indicazioni del Committente, con personale e attrezzature proprie.']);
+  const nVar=a+1;art('Varianti e lavori aggiuntivi','Le varianti e i lavori non previsti sono eseguiti solo se concordati per iscritto tra le parti, con indicazione del maggior corrispettivo e dei tempi.');
+  art('Sicurezza','L’Appaltatore è responsabile dell’osservanza delle norme in materia di sicurezza (D.Lgs. 81/2008) per il proprio personale. Il Committente garantisce l’accesso al luogo dei lavori, fornisce le informazioni sui rischi specifici dell’area e mette a disposizione, ove necessario, energia elettrica e acqua.');
+  art('Verifica, accettazione e garanzia','Alla ultimazione il Committente verifica l’opera ai sensi dell’art. 1665 c.c. L’Appaltatore garantisce l’opera per difformità e vizi secondo gli artt. 1667 e 1668 c.c. (denuncia entro 60 giorni dalla scoperta, azione entro due anni dalla consegna); per gli immobili si applica l’art. 1669 c.c.');
+  art('Subappalto','Il subappalto di parte delle opere è: '+(x.sub||'consentito all’Appaltatore').replace(/^./,m=>m.toLowerCase())+'.');
+  const nRis=a+1;art('Risoluzione e recesso','In caso di grave inadempimento di una parte, l’altra può diffidarla ad adempiere entro 15 giorni e, decorso inutilmente il termine, risolvere il contratto (artt. 1453 e 1454 c.c.). Il Committente può recedere ai sensi dell’art. 1671 c.c., tenendo indenne l’Appaltatore delle spese sostenute, dei lavori eseguiti e del mancato guadagno.');
+  const nForo=a+1;art('Foro competente','Per ogni controversia è competente in via esclusiva il foro di '+V(x.foro)+'.');
+  art('Trattamento dei dati personali','Le parti si autorizzano reciprocamente al trattamento dei dati personali per le finalità connesse al presente contratto, ai sensi del Regolamento UE 2016/679.');
+  art('Disposizioni finali','Per quanto non previsto si applicano gli artt. 1655 e seguenti del Codice civile. Ogni modifica deve risultare da atto scritto firmato da entrambe le parti.'+(x.note&&x.note.trim()?' Condizioni aggiuntive: '+x.note.trim():''));
+  const sign=(l1,l2)=>{room(50);y+=10;F(0);T(l1,L,y);if(l2)T(l2,R-60,y);doc.setDrawColor(0,0,0);doc.setLineWidth(.2);y+=14;doc.line(L,y,L+70,y);if(l2)doc.line(R-60,y,R,y);y+=10};
+  room(60);par('Letto, confermato e sottoscritto.',{gap:2});par(V(CO().city)+', lì '+dt(x.date),{gap:2});
+  sign('Il Committente','L’Appaltatore');
+  par('Ai sensi e per gli effetti degli artt. 1341 e 1342 c.c. il Committente dichiara di approvare specificamente le clausole degli articoli '+[nPag,nTer,nVar,nRis,nForo].join(', ')+' (pagamenti, termini e penali, varianti, risoluzione e recesso, foro competente).',{s:10,gap:2});
+  sign('Il Committente','');
+  const n=doc.internal.getNumberOfPages();if(n>1)for(let i=1;i<=n;i++){doc.setPage(i);F(0,9);T('Pagina '+i+' di '+n,PW/2,PH-8,{align:'center'})}
+  return doc;
+}
+function ctrPdfIva(c,x){
+  // stesso formato del modulo di autocertificazione dello studio: una pagina, carattere Times, campi sottolineati
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),PW=210,L=16,R=PW-16;let y=24;
+  const F=(b,s)=>{doc.setFont('times',b?'bold':'normal');doc.setFontSize(s||11);doc.setTextColor(0,0,0)},W=t=>doc.getTextWidth(t);
+  const T=(t,x0,y0,o)=>doc.text(String(t),x0,y0,o);
+  // campo: etichetta + valore su riga sottolineata (vuota = riga da compilare a penna)
+  const fld=(lab,val,x0,w)=>{F(0);T(lab,x0,y);const a=x0+W(lab)+1.5,b=Math.min(a+w,R);doc.setDrawColor(0,0,0);doc.setLineWidth(.2);doc.line(a,y+1,b,y+1);if(val){F(0);T(String(val),a+1,y-.3)}return b};
+  const par=(t,o={})=>{F(o.b,o.s);const ln=doc.splitTextToSize(t,R-L-(o.ind||0));ln.forEach(s=>{T(s,L+(o.ind||0),y,o.c?{align:'center'}:undefined);y+=5.2})};
+  F(1,13);['Dichiarazione per applicazione aliquota IVA agevolata prestazione servizi','contratto appalto per manutenzione ordinaria o straordinaria'].forEach((s,i)=>T(s,PW/2,y+i*6,{align:'center'}));y+=26;
+  const dt2=d=>d?dt(d):'';
+  fld('Io Sottoscritto:',c.n,L,R-L-30);y+=10;
+  const e1=fld('nato a',x.nato,L,62);fld('il:',dt2(x.nascita),e1+8,40);y+=10;
+  fld('CF.',x.cf||c.cf,L,90);y+=10;
+  const e2=fld('residente in: Città:',x.resc,L,45);fld('; Via:',x.resv,e2+1,R-e2-14);y+=10;
+  const q='in qualità di '+String(x.qual||'proprietario').toLowerCase()+' dell’immobile sito a:';F(0);
+  if(L+W(q)+95<R){T(q,L,y);const a=L+W(q)+2;doc.setLineWidth(.2);doc.line(a,y+1,a+33,y+1);if(x.immc)T(x.immc,a+1,y-.3);T('via',a+36,y);doc.line(a+43,y+1,R,y+1);if(x.immv)T(x.immv,a+44,y-.3)}
+  else{par(q);y+=1;const e3=fld('Città:',x.immc,L,50);fld('Via:',x.immv,e3+6,R-e3-14)}
+  y+=14;par('con la presente sotto la sua personale responsabilità,');y+=6;
+  F(1);T('DICHIARA',PW/2,y,{align:'center'});y+=10;
+  par('che l’intervento edilizio concernente l’immobile suddetto, è relativo a:');
+  doc.setDrawColor(0,0,0);doc.setLineWidth(.3);doc.rect(L+4,y-3,3.2,3.2);doc.line(L+4.4,y-2.6,L+6.8,y-.2);doc.line(L+6.8,y-2.6,L+4.4,y-.2);
+  par('MANUTENZIONE ORDINARIA E STRAORDINARIA PER IL RECUPERO EDILIZIO DI FABBRICATI A PREVALENTE DESTINAZIONE ABITATIVA PRIVATA',{ind:12});y+=5;
+  const e4=fld('Presentata SCIA/CILA  N',x.titn,L+1,38);fld('del',dt2(x.titd),e4+8,38);y+=16;
+  par('Rientra quindi nelle previsioni di cui all’art. 7, comma 1 lettera b) della Legge 23 dicembre 1999 n. 488 e successive modifiche e proroghe e, pertanto');y+=14;
+  F(1);T('CHIEDE',L,y);y+=11;
+  par('che sulle prestazioni di servizi da Voi eseguite venga applicata l’aliquota nella misura agevolata del 10%.');y+=9;
+  par('Il sottoscritto si impegna a comunicare tempestivamente ogni eventuale fatto o circostanza che faccia venire meno il diritto alla sopra indicata agevolazione, al fine di consentirvi l’emissione della fattura integrativa per la differenza di aliquota, secondo quanto previsto dall’articolo 26, comma 1, del d.P.R. 26 ottobre 1972 n. 633 e successive modifiche.');y+=12;
+  const e5=fld('',x.luogo,L,40);F(0);T('lì',e5+1,y);fld('',dt2(x.date),e5+7,36);y+=14;
+  fld('In fede',null,L,52);y+=14;
+  F(0);T('Allegati: copia della carta di identità in corso di validità fronte e retro',L,y);
+  return doc;
+}
+
+// ================= RIFIUTI (Amministrazione): registro di carico e scarico, formulari, giacenza e riepilogo annuale =================
+// Raccolta 'rif' (una riga per movimento): k = C carico (produzione) · S scarico (conferimento) · T trasportatore · I impianto destinatario · R codice CER aggiunto
+const RIF_CER=[['12 01 01','Limatura e trucioli di materiali ferrosi'],['12 01 02','Polveri e particolato di materiali ferrosi'],['12 01 05','Limatura e trucioli di materiali plastici'],['12 01 09*','Emulsioni e soluzioni per macchinari, non contenenti alogeni'],['12 01 10*','Oli sintetici per macchinari'],['12 01 12*','Cere e grassi esauriti'],['12 01 13','Rifiuti di saldatura'],['12 01 16*','Rifiuti di materiale di sabbiatura contenenti sostanze pericolose'],['12 01 17','Rifiuti di materiale di sabbiatura, diversi da 12 01 16'],['12 01 20*','Corpi d’utensile e materiali di rettifica esauriti, contenenti sostanze pericolose'],['12 01 21','Corpi d’utensile e materiali di rettifica esauriti, diversi da 12 01 20'],['12 01 99','Rifiuti non specificati altrimenti'],
+ ['13 02 05*','Scarti di olio minerale per motori, ingranaggi e lubrificazione, non clorurati'],['13 02 08*','Altri oli per motori, ingranaggi e lubrificazione'],
+ ['08 01 11*','Pitture e vernici di scarto contenenti solventi organici o altre sostanze pericolose'],['08 01 12','Pitture e vernici di scarto, diverse da 08 01 11'],['08 01 17*','Rifiuti da rimozione di pitture o vernici contenenti solventi organici o sostanze pericolose'],['08 04 09*','Adesivi e sigillanti di scarto contenenti solventi organici o sostanze pericolose'],
+ ['15 01 01','Imballaggi in carta e cartone'],['15 01 02','Imballaggi in plastica'],['15 01 03','Imballaggi in legno'],['15 01 04','Imballaggi metallici'],['15 01 06','Imballaggi in materiali misti'],['15 01 10*','Imballaggi contenenti residui di sostanze pericolose o contaminati da tali sostanze'],['15 02 02*','Assorbenti, filtri, stracci e indumenti protettivi contaminati da sostanze pericolose'],['15 02 03','Assorbenti, filtri, stracci e indumenti protettivi, diversi da 15 02 02'],
+ ['16 01 07*','Filtri dell’olio'],['16 02 14','Apparecchiature fuori uso, diverse da quelle di cui alle voci da 16 02 09 a 16 02 13'],['16 05 04*','Gas in contenitori a pressione (bombole, aerosol) contenenti sostanze pericolose'],['16 06 01*','Batterie al piombo'],
+ ['17 04 01','Rame, bronzo, ottone'],['17 04 02','Alluminio'],['17 04 04','Zinco'],['17 04 05','Ferro e acciaio'],['17 04 07','Metalli misti'],['17 04 11','Cavi, diversi da quelli di cui alla voce 17 04 10'],
+ ['20 01 21*','Tubi fluorescenti e altri rifiuti contenenti mercurio'],['20 03 01','Rifiuti urbani non differenziati']];
+const RIF_ST=['Solido non polverulento','Solido polverulento','Fangoso palabile','Liquido'];
+const RIF_OP=['R13 – Messa in riserva','R12 – Scambio di rifiuti','R4 – Riciclo/recupero di metalli','R3 – Riciclo di sostanze organiche','R5 – Riciclo di altre sostanze inorganiche','D15 – Deposito preliminare','D9 – Trattamento chimico-fisico','D10 – Incenerimento','D1 – Deposito sul suolo'];
+let RF={tab:'reg',y:String(new Date().getFullYear()),k:'',cer:'',q:''},RFE=null;
+const rifL=()=>D.rif=D.rif||[];
+const rifMov=()=>rifL().filter(x=>x.k=='C'||x.k=='S');
+const rifCat=()=>{const m=new Map(RIF_CER.map(c=>[c[0],c[1]]));rifL().filter(x=>x.k=='R').forEach(x=>m.set(x.cer,x.desc));return m};
+const rifDesc=c=>rifCat().get(c)||'';
+const rifHaz=c=>/\*$/.test(String(c||''));
+function rifNorm(v){let s=String(v||'').toUpperCase().replace(/[^0-9*]/g,'');const st=s.includes('*');s=s.replace(/\*/g,'');if(s.length!=6)return String(v||'').trim();return s.slice(0,2)+' '+s.slice(2,4)+' '+s.slice(4)+(st?'*':'')}
+const rifYears=()=>{const s=new Set([String(new Date().getFullYear())]);rifMov().forEach(x=>x.date&&s.add(x.date.slice(0,4)));return [...s].sort().reverse()};
+const rifDays=d=>d?Math.round((Date.parse(TODAY)-Date.parse(d))/864e5):0;
+const rifKg=n=>fN(r4(n))+' kg';
+function rifGiac(){
+  const m={};
+  rifMov().slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id-b.id).forEach(x=>{
+    const g=m[x.cer]=m[x.cer]||{cer:x.cer,c:0,s:0,q:[]},q=+x.qty||0;
+    if(x.k=='C'){g.c+=q;g.q.push({d:x.date,q})}
+    else{g.s+=q;let r=q;while(r>1e-9&&g.q.length){const f=g.q[0],t=Math.min(f.q,r);f.q-=t;r-=t;if(f.q<=1e-9)g.q.shift()}}});
+  return Object.values(m).map(g=>({...g,dep:r4(g.c-g.s),old:g.q.length?g.q[0].d:''})).map(g=>({...g,days:g.old?rifDays(g.old):0})).sort((a,b)=>a.cer.localeCompare(b.cer));
+}
+const rifNextN=y=>Math.max(0,...rifMov().filter(x=>(x.date||'').slice(0,4)==y).map(x=>+x.n||0))+1;
+const rifName=(k,id)=>(rifL().find(x=>x.k==k&&x.id==id)||{}).n||'';
+// ---- vista principale
+function rifView(){
+  const t=[['reg','Registro'],['giac','Giacenza e deposito'],['fir','Formulari'],['riep','Riepilogo annuale'],['anag','Anagrafiche']];
+  const al=rifAlerts();
+  return `<div class="panel"><h2>Rifiuti</h2><div class="mut" style="margin-bottom:8px">Registro di carico e scarico, formulari di trasporto e giacenza del deposito temporaneo. È un supporto operativo: per gli obblighi (registro, RENTRI, MUD) fai verificare l’impostazione al tuo consulente ambientale.</div>
+  ${al.length?`<div style="border:1px solid var(--bad);border-radius:4px;padding:8px 12px;margin-bottom:10px;background:rgba(196,43,28,.06)">${al.map(a=>`<div>⚠ ${a}</div>`).join('')}</div>`:''}
+  <div class="cchips">${t.map(x=>`<button class="${RF.tab==x[0]?'on':''}" onclick="RF.tab='${x[0]}';rifDraw()">${x[1]}</button>`).join('')}</div><div id="rif_b">${rifBody()}</div></div>`;
+}
+function rifDraw(){const e=$('#rif_b');if(e){e.parentNode.querySelector('.cchips').innerHTML=[['reg','Registro'],['giac','Giacenza e deposito'],['fir','Formulari'],['riep','Riepilogo annuale'],['anag','Anagrafiche']].map(x=>`<button class="${RF.tab==x[0]?'on':''}" onclick="RF.tab='${x[0]}';rifDraw()">${x[1]}</button>`).join('');e.innerHTML=rifBody()}}
+function rifAlerts(){
+  const o=[];rifGiac().filter(g=>g.dep>0.0005&&g.days>=80).forEach(g=>o.push(`CER ${esc(g.cer)}: il rifiuto è in deposito da ${g.days} giorni (${rifKg(g.dep)}): va conferito entro 3 mesi dal primo carico.`));
+  const f=rifL().filter(x=>x.k=='S'&&x.fir&&!x.q4&&rifDays(x.date)>90);if(f.length)o.push(`${f.length} formulari senza quarta copia da oltre 90 giorni: da segnalare all’ente competente.`);
+  return o;
+}
+function rifBody(){return RF.tab=='reg'?rifReg():RF.tab=='giac'?rifGiacV():RF.tab=='fir'?rifFir():RF.tab=='riep'?rifRiep():rifAnag()}
+const rifWr=()=>lv('rif')>=2;
+const rifYSel=()=>`<select onchange="RF.y=this.value;rifDraw()">${rifYears().map(y=>`<option${y==RF.y?' selected':''}>${y}</option>`).join('')}</select>`;
+// ---- registro
+function rifRegList(){
+  const q=RF.q.trim().toLowerCase();
+  return rifMov().filter(x=>(x.date||'').slice(0,4)==RF.y&&(!RF.k||x.k==RF.k)&&(!RF.cer||x.cer==RF.cer)&&(!q||(x.cer+' '+rifDesc(x.cer)+' '+(x.fir||'')+' '+(x.note||'')).toLowerCase().includes(q))).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(+a.n||0)-(+b.n||0)||a.id-b.id);
+}
+function rifReg(){
+  const cers=[...new Set(rifMov().map(x=>x.cer))].sort();
+  return `<div class="tools">${rifWr()?`<button class="b pri" onclick="rifNew('C')">+ Carico (rifiuto prodotto)</button><button class="b pri" onclick="rifNew('S')">+ Scarico (conferimento)</button>`:''}${rifYSel()}
+  <select onchange="RF.k=this.value;rifList()"><option value="">Carichi e scarichi</option><option value="C"${RF.k=='C'?' selected':''}>Solo carichi</option><option value="S"${RF.k=='S'?' selected':''}>Solo scarichi</option></select>
+  <select onchange="RF.cer=this.value;rifList()"><option value="">Tutti i codici CER</option>${cers.map(c=>`<option${c==RF.cer?' selected':''}>${esc(c)}</option>`).join('')}</select>
+  <input style="min-width:180px" placeholder="Cerca" value="${esc(RF.q)}" oninput="RF.q=this.value;rifList()"><button class="b" onclick="rifPdfReg()">Stampa registro PDF</button></div><div id="rif_l">${rifListH()}</div>`;
+}
+function rifList(){const e=$('#rif_l');if(e)e.innerHTML=rifListH()}
+function rifListH(){
+  const l=rifRegList(),w=rifWr(),c=r4(l.filter(x=>x.k=='C').reduce((a,x)=>a+(+x.qty||0),0)),s=r4(l.filter(x=>x.k=='S').reduce((a,x)=>a+(+x.qty||0),0));
+  if(!l.length)return '<div class="empty">Nessun movimento per i filtri scelti. Registra un carico quando produci un rifiuto e uno scarico quando lo fai ritirare.</div>';
+  return `<div class="tw"><table><thead><tr><th>N.</th><th>Data</th><th>Operazione</th><th>CER</th><th>Descrizione</th><th class="n">Quantità</th><th>Dettagli</th><th></th></tr></thead><tbody>${l.map(x=>`<tr class="row" onclick="rifEdit('${x.k}',${x.id})"><td>${esc(x.n||'')}</td><td>${dt(x.date)}</td><td><span class="tag${x.k=='S'?' ok':''}">${x.k=='C'?'Carico':'Scarico'}</span></td><td><b>${esc(x.cer)}</b>${rifHaz(x.cer)?' <span class="tag late">pericoloso</span>':''}</td><td>${esc(rifDesc(x.cer))}</td><td class="n">${rifKg(x.qty)}</td><td>${x.k=='S'?esc([x.fir?'FIR '+x.fir:'',rifName('I',x.dst),rifName('T',x.tr)].filter(Boolean).join(' · ')):esc(x.st||'')}</td><td>${w&&canDel()?`<button class="b dng" onclick="event.stopPropagation();rifDel(${x.id})">Elimina</button>`:''}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5"><b>Totali dell’elenco</b></td><td class="n"><b>Carico ${rifKg(c)}<br>Scarico ${rifKg(s)}</b></td><td colspan="2"></td></tr></tfoot></table></div>`;
+}
+// ---- giacenza
+function rifGiacV(){
+  const g=rifGiac();
+  return `<div class="mut" style="margin-bottom:8px">Giacenza di ogni codice CER = carichi − scarichi. Il rifiuto va avviato a recupero o smaltimento entro 3 mesi dal carico (deposito temporaneo): qui si controlla l’età del carico più vecchio ancora in deposito.</div>`+(g.length?`<div class="tw"><table><thead><tr><th>CER</th><th>Descrizione</th><th class="n">Prodotto</th><th class="n">Conferito</th><th class="n">In deposito</th><th>Carico più vecchio</th><th>Stato</th></tr></thead><tbody>${g.map(x=>{const bad=x.dep<-0.0005,late=x.dep>0.0005&&x.days>=90,warn=x.dep>0.0005&&x.days>=75&&!late;
+   return `<tr><td><b>${esc(x.cer)}</b>${rifHaz(x.cer)?' <span class="tag late">pericoloso</span>':''}</td><td>${esc(rifDesc(x.cer))}</td><td class="n">${rifKg(x.c)}</td><td class="n">${rifKg(x.s)}</td><td class="n"><b>${rifKg(x.dep)}</b></td><td>${x.dep>0.0005&&x.old?dt(x.old)+' ('+x.days+' gg)':'-'}</td><td>${bad?'<span class="neg">Scarichi superiori ai carichi</span>':late?'<span class="tag late">Da conferire subito</span>':warn?'<span class="tag s1">In scadenza</span>':x.dep>0.0005?'<span class="tag ok">Nei termini</span>':'<span class="mut">Vuoto</span>'}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Nessun movimento registrato.</div>');
+}
+// ---- formulari
+function rifFir(){
+  const l=rifL().filter(x=>x.k=='S').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id-a.id);
+  return `<div class="tools">${rifWr()?`<button class="b pri" onclick="rifNew('S')">+ Nuovo scarico con formulario</button>`:''}</div><div class="mut" style="margin-bottom:8px">Elenco dei conferimenti con il numero di formulario (FIR). La quarta copia firmata dal destinatario va ricevuta entro 90 giorni dal conferimento: registra la data di ritorno aprendo la riga.</div>`+
+  (l.length?`<div class="tw"><table><thead><tr><th>Data</th><th>Formulario</th><th>CER</th><th class="n">Quantità</th><th>Trasportatore</th><th>Destinatario</th><th>Operazione</th><th class="n">Peso a destino</th><th>Quarta copia</th></tr></thead><tbody>${l.map(x=>{const d=rifDays(x.date);
+   return `<tr class="row" onclick="rifEdit('S',${x.id})"><td>${dt(x.date)}</td><td><b>${esc(x.fir||'-')}</b></td><td>${esc(x.cer)}</td><td class="n">${rifKg(x.qty)}</td><td>${esc(rifName('T',x.tr))}</td><td>${esc(rifName('I',x.dst))}</td><td>${esc((x.op||'').split(' – ')[0])}</td><td class="n">${x.qd?rifKg(x.qd):''}</td><td>${x.q4?'<span class="tag ok">ricevuta '+dt(x.q4)+'</span>':x.fir?(d>90?'<span class="tag late">non ricevuta · '+d+' gg</span>':'<span class="tag s1">in attesa · '+d+' gg</span>'):'-'}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Nessun scarico registrato.</div>');
+}
+// ---- riepilogo annuale
+function rifRiepData(y){
+  const m={},end=y+'-12-31';
+  rifMov().forEach(x=>{const g=m[x.cer]=m[x.cer]||{cer:x.cer,c:0,s:0,fin:0};const q=+x.qty||0,d=x.date||'';
+    if(d.slice(0,4)==y){if(x.k=='C')g.c+=q;else g.s+=q}
+    if(d<=end)g.fin+=x.k=='C'?q:-q});
+  return Object.values(m).filter(g=>g.c||g.s||Math.abs(g.fin)>1e-6).sort((a,b)=>a.cer.localeCompare(b.cer));
+}
+function rifRiep(){
+  const d=rifRiepData(RF.y),tc=r4(d.reduce((a,g)=>a+g.c,0)),ts=r4(d.reduce((a,g)=>a+g.s,0)),th=r4(d.filter(g=>rifHaz(g.cer)).reduce((a,g)=>a+g.c,0));
+  return `<div class="tools">${rifYSel()}<button class="b" onclick="rifPdfRiep()">Stampa riepilogo PDF</button></div><div class="mut" style="margin-bottom:8px">Quantità prodotte e conferite nell’anno per codice CER, utili per la dichiarazione annuale (MUD).</div>`+(d.length?`<div class="tw"><table><thead><tr><th>CER</th><th>Descrizione</th><th class="n">Prodotto nell’anno</th><th class="n">Conferito nell’anno</th><th class="n">Giacenza al 31/12</th></tr></thead><tbody>${d.map(g=>`<tr><td><b>${esc(g.cer)}</b>${rifHaz(g.cer)?' <span class="tag late">pericoloso</span>':''}</td><td>${esc(rifDesc(g.cer))}</td><td class="n">${rifKg(g.c)}</td><td class="n">${rifKg(g.s)}</td><td class="n">${rifKg(g.fin)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2"><b>Totale</b> (di cui pericolosi prodotti: ${rifKg(th)})</td><td class="n"><b>${rifKg(tc)}</b></td><td class="n"><b>${rifKg(ts)}</b></td><td></td></tr></tfoot></table></div>`:'<div class="empty">Nessun movimento nell’anno scelto.</div>');
+}
+// ---- anagrafiche: trasportatori, impianti, codici CER aggiunti
+function rifAnag(){
+  const w=rifWr(),blk=(t,k,l,cols,btn)=>`<div class="tw" style="margin-bottom:12px"><div style="display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)"><b style="flex:1">${t}</b>${w?`<button class="b pri" onclick="rifAnNew('${k}')">${btn}</button>`:''}</div><table><tbody>${l.map(x=>`<tr class="row" onclick="rifAnEdit(${x.id})">${cols(x).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')||`<tr><td class="empty">Nessun elemento.</td></tr>`}</tbody></table></div>`;
+  return blk('Trasportatori','T',rifL().filter(x=>x.k=='T'),x=>[`<b>${esc(x.n)}</b>`,esc(x.albo?'Albo gestori: '+x.albo:''),esc(x.tel||'')],'+ Trasportatore')+
+   blk('Impianti di destinazione (recupero / smaltimento)','I',rifL().filter(x=>x.k=='I'),x=>[`<b>${esc(x.n)}</b>`,esc(x.aut?'Autorizzazione: '+x.aut:''),esc(x.addr||'')],'+ Impianto')+
+   blk('Codici CER aggiunti (oltre all’elenco predefinito)','R',rifL().filter(x=>x.k=='R'),x=>[`<b>${esc(x.cer)}</b>`,esc(x.desc)],'+ Codice CER')+
+   `<div class="mut">L’elenco predefinito comprende ${RIF_CER.length} codici usati di solito in carpenteria (ferrosi, saldatura, oli, vernici, imballaggi, assorbenti, metalli).</div>`;
+}
+let RFA=null;
+function rifAnNew(k){if(!rifWr())return;RFA={id:Date.now(),k,n:'',albo:'',tel:'',aut:'',addr:'',cer:'',desc:''};rifAnOpen(false)}
+function rifAnEdit(id){const x=rifL().find(y=>y.id==id);if(!x)return;RFA=JSON.parse(JSON.stringify(x));rifAnOpen(true)}
+function rifAnOpen(old){
+  const k=RFA.k,d=$('#dlg'),ro=!rifWr(),F2=(f,l,full)=>`<label class="${full?'wf':''}">${l}<input value="${esc(RFA[f]||'')}" oninput="RFA['${f}']=this.value"${ro?' disabled':''}></label>`;
+  d.oninput=null;d.classList.add('wide');
+  d.innerHTML=`<div class="dh"><h2>${k=='T'?'Trasportatore':k=='I'?'Impianto di destinazione':'Codice CER'}</h2></div><div class="db" style="display:block"><div class="bl">${k=='T'?F2('n','Ragione sociale',1)+F2('albo','Iscrizione Albo gestori ambientali')+F2('tel','Telefono'):k=='I'?F2('n','Ragione sociale',1)+F2('aut','Autorizzazione (numero)')+F2('addr','Indirizzo',1)+F2('tel','Telefono'):F2('cer','Codice CER (es. 12 01 21)')+F2('desc','Descrizione',1)}</div></div>
+  <div class="df">${old&&!ro&&canDel()?`<button class="b dng l" onclick="rifDel(${RFA.id},1)">Elimina</button>`:''}<button class="b" onclick="$('#dlg').close()">${ro?'Chiudi':'Annulla'}</button>${ro?'':`<button class="b pri" onclick="rifAnSave()">Salva</button>`}</div>`;
+  d.showModal();
+}
+function rifAnSave(){
+  const x=RFA,k=x.k;
+  if(k=='R'){x.cer=rifNorm(x.cer);if(!/^\d\d \d\d \d\d\*?$/.test(x.cer)){toast('Scrivi il codice CER nel formato 12 01 21 (con * se pericoloso).');return}if(!String(x.desc||'').trim()){toast('Scrivi la descrizione del codice.');return}
+    if(rifCat().has(x.cer)&&!rifL().some(y=>y.id==x.id)){toast('Il codice '+x.cer+' è già presente.');return}}
+  else if(!String(x.n||'').trim()){toast('Scrivi la ragione sociale.');return}
+  const l=rifL(),i=l.findIndex(y=>y.id==x.id);if(i<0)l.push(x);else l[i]=x;addLog('Rifiuti: '+(k=='T'?'trasportatore ':k=='I'?'impianto ':'codice CER ')+(x.n||x.cer));save();$('#dlg').close();render();
+}
+// ---- movimento di carico / scarico
+function rifNew(k){
+  if(!rifWr()){toast('Non hai il permesso di registrare movimenti.');return}
+  RFE={id:Date.now(),k,n:rifNextN(TODAY.slice(0,4)),date:TODAY,cer:'',qty:'',st:RIF_ST[0],job:0,note:'',fir:'',tr:0,dst:0,op:RIF_OP[0],qd:'',q4:'',desc:''};rifOpen(false);
+}
+function rifEdit(k,id){const x=rifL().find(y=>y.id==id);if(!x)return;RFE=JSON.parse(JSON.stringify(x));RFE.desc='';rifOpen(true)}
+function rifOpen(old){
+  const k=RFE.k,d=$('#dlg'),ro=!rifWr(),a=ro?' disabled':'';
+  const I=(f,l,t,o)=>`<label class="${o&&o.full?'wf':''}">${l}<input type="${t||'text'}"${t=='number'?' step="any" min="0"':''} value="${esc(RFE[f]==null?'':RFE[f])}" oninput="rifSet('${f}',this.value${t=='number'?',1':''})"${a}></label>`;
+  const S2=(f,l,opts,o)=>`<label class="${o&&o.full?'wf':''}">${l}<select onchange="rifSet('${f}',this.value${o&&o.n?',2':''})"${a}>${opts.map(p=>`<option value="${esc(p[0])}"${String(p[0])==String(RFE[f])?' selected':''}>${esc(p[1])}</option>`).join('')}</select></label>`;
+  d.oninput=null;d.classList.add('wide');
+  d.innerHTML=`<div class="dh"><h2>${k=='C'?'Carico di rifiuti (rifiuto prodotto)':'Scarico di rifiuti (conferimento)'}</h2><div class="mut">${k=='C'?'Registra la quantità di rifiuto prodotta e messa in deposito.':'Registra il ritiro del rifiuto da parte del trasportatore con i dati del formulario.'}</div></div><div class="db" style="display:block"><div class="bl">
+  ${I('date','Data','date')}${I('n','N. registro','number')}
+  <label class="w2">Codice CER<input id="rf_cer" list="rf_cerl" autocomplete="off" placeholder="es. 12 01 21" value="${esc(RFE.cer)}" oninput="rifSet('cer',this.value)"${a}></label><datalist id="rf_cerl">${[...rifCat()].map(c=>`<option value="${esc(c[0])}" label="${esc(c[1])}">`).join('')}</datalist>
+  ${I('qty','Quantità (kg)','number')}
+  <div class="bt wf" id="rf_ci"></div><label class="wf" id="rf_dl" style="display:none">Descrizione del nuovo codice (non presente in elenco)<input value="${esc(RFE.desc)}" oninput="RFE.desc=this.value"${a}></label>
+  ${k=='C'?S2('st','Stato fisico',RIF_ST.map(s=>[s,s]))+S2('job','Commessa di provenienza (facoltativa)',[[0,'— nessuna —'],...D.jobs.map(j=>[j.id,j.code+' · '+(j.desc||'')])],{n:1}):
+   I('fir','Numero formulario (FIR)')+S2('tr','Trasportatore',[[0,'— scegli —'],...rifL().filter(x=>x.k=='T').map(x=>[x.id,x.n])],{n:1})+S2('dst','Impianto di destinazione',[[0,'— scegli —'],...rifL().filter(x=>x.k=='I').map(x=>[x.id,x.n])],{n:1})+S2('op','Operazione di destinazione',RIF_OP.map(s=>[s,s]))+I('qd','Peso a destino (kg)','number')+I('q4','Quarta copia ricevuta il','date')}
+  ${I('note','Note','text',{full:1})}</div><div class="mut" id="rf_inf" style="margin-top:8px"></div></div>
+  <div class="df">${old&&!ro&&canDel()?`<button class="b dng l" onclick="rifDel(${RFE.id})">Elimina</button>`:''}<button class="b" onclick="$('#dlg').close()">${ro?'Chiudi':'Annulla'}</button>${ro?'':`<button class="b pri" onclick="rifSave()">Salva</button>`}</div>`;
+  d.showModal();rifInfo();
+}
+function rifSet(f,v,m){RFE[f]=m==1?(v===''?'':Math.max(0,+v||0)):m==2?(+v||0):v;if(f=='cer'||f=='qty'||f=='date')rifInfo()}
+function rifInfo(){
+  const c=rifNorm(RFE.cer),e=$('#rf_ci'),dl=$('#rf_dl'),inf=$('#rf_inf');if(!e)return;
+  const known=rifCat().has(c);
+  e.innerHTML=c?(known?`<b>${esc(c)}</b> · ${esc(rifDesc(c))}${rifHaz(c)?' <span class="tag late">rifiuto pericoloso</span>':''}`:'<span class="mut">Codice non presente in elenco.</span>'):'<span class="mut">Scrivi o scegli il codice CER.</span>';
+  if(dl)dl.style.display=known||!c?'none':'';
+  if(inf&&c&&RFE.k=='S'){const g=rifGiac().find(x=>x.cer==c),own=rifL().some(y=>y.id==RFE.id&&y.k=='S'&&y.cer==c)?(+(rifL().find(y=>y.id==RFE.id)||{}).qty||0):0,av=r4((g?g.dep:0)+own),q=+RFE.qty||0;
+    inf.innerHTML=q>av+1e-9?`<span class="neg">In deposito ci sono ${rifKg(av)}: lo scarico è superiore.</span>`:`In deposito: ${rifKg(av)}${q?' · dopo lo scarico: '+rifKg(r4(av-q)):''}`}
+  else if(inf)inf.textContent='';
+}
+function rifSave(){
+  const x=RFE,c=rifNorm(x.cer);
+  if(!c){toast('Scrivi il codice CER.');return}
+  if(!/^\d\d \d\d \d\d\*?$/.test(c)){toast('Il codice CER deve avere sei cifre (es. 12 01 21).');return}
+  if(!(+x.qty>0)){toast('Indica la quantità in kg.');return}
+  if(!x.date){toast('Indica la data.');return}
+  if(!rifCat().has(c)){if(!String(x.desc||'').trim()){toast('Il codice non è in elenco: scrivi la descrizione per aggiungerlo.');return}rifL().push({id:Date.now()+1,k:'R',cer:c,desc:x.desc.trim()})}
+  const rec=JSON.parse(JSON.stringify(x));delete rec.desc;rec.cer=c;rec.qty=r4(+rec.qty);
+  if(rec.k=='C'){['fir','tr','dst','op','qd','q4'].forEach(f=>delete rec[f])}else{['st','job'].forEach(f=>delete rec[f])}
+  const l=rifL(),i=l.findIndex(y=>y.id==rec.id);if(i<0)l.push(rec);else l[i]=rec;
+  addLog('Rifiuti: '+(rec.k=='C'?'carico ':'scarico ')+c+' '+fN(rec.qty)+' kg');save();$('#dlg').close();render();toast('Movimento registrato.');
+}
+function rifDel(id,an){
+  const x=rifL().find(y=>y.id==id);if(!x)return;
+  if(an&&x.k!='C'&&x.k!='S'){const inUse=x.k=='T'?rifL().some(y=>y.tr==id):x.k=='I'?rifL().some(y=>y.dst==id):rifMov().some(y=>y.cer==x.cer);if(inUse){toast('Elemento già usato nel registro: non si può eliminare.');return}}
+  askConfirm('Eliminare questo elemento? L’operazione non si può annullare.',()=>{D.rif=rifL().filter(y=>y.id!=id);addLog('Rifiuti: eliminato '+(x.cer||x.n));save();$('#dlg').close();render()});
+}
+// ---- PDF
+async function rifPdfReg(){
+  if(!pdfReady())return;const l=rifRegList(),doc=pdfDoc('REGISTRO DI CARICO E SCARICO RIFIUTI','Anno '+RF.y+(RF.cer?' · CER '+RF.cer:''),true);
+  pdfTbl(doc,['N.','Data','Oper.','CER','Descrizione','Quantità (kg)','Dettagli'],l.map(x=>[x.n||'',dt(x.date),x.k=='C'?'Carico':'Scarico',x.cer+(rifHaz(x.cer)?' (P)':''),rifDesc(x.cer),pn(x.qty),x.k=='S'?[x.fir?'FIR '+x.fir:'',rifName('I',x.dst),rifName('T',x.tr),(x.op||'').split(' – ')[0]].filter(Boolean).join(' · '):x.st||'']),{columnStyles:{5:{halign:'right'}}});
+  pdfNote(doc,'Totale carico: '+pn(r4(l.filter(x=>x.k=='C').reduce((a,x)=>a+(+x.qty||0),0)))+' kg · Totale scarico: '+pn(r4(l.filter(x=>x.k=='S').reduce((a,x)=>a+(+x.qty||0),0)))+' kg. (P) = rifiuto pericoloso.');
+  await pdfSave(doc,'Registro_rifiuti_'+RF.y+'.pdf');
+}
+async function rifPdfRiep(){
+  if(!pdfReady())return;const d=rifRiepData(RF.y),doc=pdfDoc('RIEPILOGO ANNUALE RIFIUTI','Anno '+RF.y);
+  pdfTbl(doc,['CER','Descrizione','Prodotto (kg)','Conferito (kg)','Giacenza al 31/12 (kg)'],d.map(g=>[g.cer+(rifHaz(g.cer)?' (P)':''),rifDesc(g.cer),pn(g.c),pn(g.s),pn(g.fin)]),{columnStyles:{2:{halign:'right'},3:{halign:'right'},4:{halign:'right'}}});
+  pdfNote(doc,'Totale prodotto: '+pn(r4(d.reduce((a,g)=>a+g.c,0)))+' kg · Totale conferito: '+pn(r4(d.reduce((a,g)=>a+g.s,0)))+' kg. (P) = rifiuto pericoloso.');
+  await pdfSave(doc,'Riepilogo_rifiuti_'+RF.y+'.pdf');
+}
+
 // ================= SCADENZIARIO AZIENDALE (Amministrazione) =================
 const ASC_CAT=[['Sicurezza','#d9480f'],['Tasse e imposte','#1971c2'],['Assicurazioni','#7048e8'],['Mezzi e attrezzature','#2f9e44'],['Contratti','#f08c00'],['Certificazioni','#0c8599'],['Altro','#6c757d']];
 const ASC_REC=[['','Non si ripete'],['m1','Ogni mese'],['m3','Ogni 3 mesi'],['m6','Ogni 6 mesi'],['m12','Ogni anno'],['m24','Ogni 2 anni']];
@@ -7352,7 +7757,7 @@ async function sicDocPdf(id){
 
 // ---- vista principale
 function accView(){
-  accEnsure();return view=='sdash'?sicDash():view=='swk'?sicWorkers():view=='sem'?sicEmerg():view=='smac'?sicMach():view=='scan'?sicSites():view=='scfg'?sicSettings():view=='adash'?cAdash():view=='vdash'?cVdash():view=='ril'?rilView_():view=='asc'?cAsc():view=='cdash'?cDash():view=='cinv'?cInv():view=='cscad'?cScadV():view=='cpn'?cPn():view=='cgio'?cGio():view=='cmas'?cMas():view=='cbil'?cBil():view=='cimp'?cImp():view=='chr'?cHr():view=='canf'?cAnf():view=='cces'?cCes():view=='csim'?cSim():cIva();
+  accEnsure();return view=='sdash'?sicDash():view=='swk'?sicWorkers():view=='sem'?sicEmerg():view=='smac'?sicMach():view=='scan'?sicSites():view=='scfg'?sicSettings():view=='adash'?cAdash():view=='vdash'?cVdash():view=='ril'?rilView_():view=='asc'?cAsc():view=='cdash'?cDash():view=='cinv'?cInv():view=='cscad'?cScadV():view=='cpn'?cPn():view=='cgio'?cGio():view=='cmas'?cMas():view=='cbil'?cBil():view=='cimp'?cImp():view=='chr'?cHr():view=='ctr'?ctrView():view=='rif'?rifView():view=='canf'?cAnf():view=='cces'?cCes():view=='csim'?cSim():cIva();
 }
 function cDash(){
   const E_=D.inv.filter(i=>i.dir=='E'&&aSt(i)!='ok'),R_=D.inv.filter(i=>i.dir=='R'&&aSt(i)!='ok');
@@ -9096,7 +9501,7 @@ async function anPdf(id){
 (function(){
 const C=window.GC_CLOUD;if(!C)return;
 const API=C.url.replace(/\/+$/,''),PK=C.key,SK='gc_cloud_session',DOM='@gc-gremo.app';
-const COLL=['cl','sup','items','jobs','quotes','orders','moves','hours','rcv','xsheets','sl','nt','inv','cmov','cset','pdc','reg','ces','hre','hrd','anf','asc','ril','iv','sw','smc','scs','scf'];
+const COLL=['cl','sup','items','jobs','quotes','orders','moves','hours','rcv','xsheets','sl','nt','inv','cmov','cset','pdc','reg','ces','hre','hrd','anf','asc','ril','iv','rif','sw','smc','scs','scf'];
 const NOCONF=new Set([...COLL,'users','roles','log']);
 let SES=null,SYNC={},CONFV=null,WM='',PEND=[],pushing=0,again=0,pushT=null,pollT=null,authT=null,online=true,errCnt=0,LOADED=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
