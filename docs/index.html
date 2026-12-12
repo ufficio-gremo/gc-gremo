@@ -277,7 +277,7 @@ table.cmp tr.xd td{background:#f7fbff!important;padding:14px 16px;border-bottom:
 function toast(m){const t=document.getElementById('toast');m=(m==null?'':String(m)).trim();clearTimeout(t._t);try{t.hidePopover()}catch(e){}t.classList.remove('on');if(!m){t.textContent='';return}t.textContent=m;t.classList.add('on');try{t.showPopover()}catch(e){}t._t=setTimeout(()=>{try{t.hidePopover()}catch(e){}t.classList.remove('on')},7000)}
 window.alert=toast;
 function askConfirm(msg,yes){const d=document.getElementById('cfm');document.getElementById('cfmm').textContent=msg;document.getElementById('cfmy').onclick=()=>{d.close();yes()};d.showModal()}
-const APP_VER='2.6.1', KEY='gc_cloud_cache';
+const APP_VER='2.7.0', KEY='gc_cloud_cache';
 // data di oggi nel fuso del computer, sempre aggiornata (anche se il programma resta aperto la notte)
 Object.defineProperty(globalThis,'TODAY',{get(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}});
 const OLDPH=['Taglio','Saldatura','Assemblaggio','Verniciatura/zincatura','Collaudo','Montaggio'], PHMAP=[0,0,0,1,0,2];
@@ -296,7 +296,7 @@ function applyCfg(c){
 }
 // EMPTY_START = true: il programma parte senza dati (solo impostazioni di base); false: parte con dati di esempio
 const EMPTY_START=true;
-const emptyData=()=>({rates:{c:32,s:42,cc:22,cs:30},rif:[],sl:[],cl:[],sup:[],items:[],jobs:[],quotes:[],orders:[],moves:[],hours:[],rcv:[],inv:[],cmov:[],cset:[],pdc:[],reg:[],ces:[],hre:[],hrd:[],anf:[],asc:[],ril:[],iv:[],sw:[],smc:[],scs:[],scf:[]});
+const emptyData=()=>({rates:{c:32,s:42,cc:22,cs:30},ddt:[],rib:[],prt:[],rif:[],sl:[],cl:[],sup:[],items:[],jobs:[],quotes:[],orders:[],moves:[],hours:[],rcv:[],inv:[],cmov:[],cset:[],pdc:[],reg:[],ces:[],hre:[],hrd:[],anf:[],asc:[],ril:[],iv:[],sw:[],smc:[],scs:[],scf:[]});
 const seed=()=>{
  if(EMPTY_START)return emptyData();
  const H=(job,op,ph,h,date)=>({job,op,phase:PH[PHMAP[ph]],h,date}), M=(job,item,qty,date)=>({job,item,qty,date});
@@ -493,6 +493,7 @@ $('#dlg').addEventListener('close',()=>{if(view=='sheets'&&ME)render()});
 
 function render(){
   if(!ME)return;
+  try{gsMount()}catch(e){}
   if(view!='usr'?lv(view)<1:!isAdm())view=firstView();
   lsq='';if(qvw!=view){qvw=view;qfs='';qq=''}
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==view||b.dataset.g==gOf(view)&&!!b.dataset.g));
@@ -532,7 +533,7 @@ const MESI_S=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov',
 const jCost=j=>Math.max(cp(j),cc(j));
 function dashStats(){
   const yrs=[...new Set(D.jobs.map(j=>(j.due||'').slice(0,4)).filter(Boolean))].sort();
-  const y=dyr&&yrs.includes(dyr)?dyr:'';
+  const y=dyr&&(yrs.includes(dyr)||dyr==WY)?dyr:'';
   const L=D.jobs.filter(j=>!y||(j.due||'').slice(0,4)==y);
   const rev=L.reduce((t,j)=>t+j.price,0),cost=L.reduce((t,j)=>t+jCost(j),0),mg=rev-cost,mp=rev?Math.round(mg/rev*100):0;
   const sum=(a,f)=>a.reduce((t,j)=>t+f(j),0);
@@ -557,7 +558,7 @@ function dashStats(){
   const parts=[['Materiali',sum(L,j=>bomTot(j.bom)+bomTot(j.xBom))],['Manodopera',sum(L,j=>cpMan(j)+xMan(j))],['Lavorazioni esterne',sum(L,j=>bomTot(j.ext||[])+bomTot(j.xExt||[]))],['Altri costi / opzioni',sum(L,j=>optCost(j.opt))]];
   const pt=parts.reduce((t,x)=>t+x[1],0)||1;
   const bar=(v,mx,col)=>`<div class="bar" style="flex:1"><i style="width:${Math.max(0,v)/mx*100}%;${col?'background:'+col:''}"></i></div>`;
-  return `<div class="tools" style="margin-top:22px;align-items:center"><h2 style="margin:0;flex:1">Statistiche</h2><span class="mut">Periodo</span><select onchange="dyr=this.value;render()"><option value="">Tutti gli anni</option>${yrs.map(a=>`<option ${a==y?'selected':''}>${a}</option>`).join('')}</select></div>
+  return `<div class="tools" style="margin-top:22px;align-items:center"><h2 style="margin:0;flex:1">Statistiche</h2><span class="mut">Periodo</span><select onchange="setWY(this.value)"><option value="">Tutti gli anni</option>${[...new Set([...yrs,...(WY?[WY]:[])])].sort().map(a=>`<option ${a==y?'selected':''}>${a}</option>`).join('')}</select></div>${y?wyCmp(y,rev):''}
   <div class="mut" style="margin:-2px 0 10px">Le commesse sono assegnate al mese e all’anno della data di consegna. Costi = il maggiore tra costo previsto e costo effettivo di ogni commessa.</div>
   <div class="kpis">
    <div class="kpi"><b>${L.length}</b><span>Commesse nel periodo</span></div>
@@ -580,7 +581,7 @@ function dashStats(){
    <div class="panel"><h2>Margini più bassi</h2>${worst.map(mr).join('')||'<div class="empty">Nessun dato.</div>'}</div>
   </div>`;
 }
-const fj=()=>[...D.jobs].sort((a,b)=>a.due.localeCompare(b.due)||a.code.localeCompare(b.code)).filter(j=>(!fs||j.status==fs)&&(j.code+j.desc+cn(j.client)+j.quote+j.ordCli).toLowerCase().includes(q.toLowerCase()));
+const fj=()=>[...D.jobs].sort((a,b)=>a.due.localeCompare(b.due)||a.code.localeCompare(b.code)).filter(j=>wyJob(j)&&(!fs||j.status==fs)&&(j.code+j.desc+cn(j.client)+j.quote+j.ordCli).toLowerCase().includes(q.toLowerCase()));
 const kidsOf=id=>D.jobs.filter(c=>c.parent==id&&id);
 const linkTag=j=>{const pj=j.parent&&D.jobs.find(x=>x.id==j.parent),k=kidsOf(j.id).length;
   return pj?`<br><span class="tag">Aggiunta a ${esc(pj.code)}</span>`:(k?`<br><span class="tag">+${k} ${k==1?'aggiunta':'aggiunte'}</span>`:'')};
@@ -1123,7 +1124,7 @@ async function pdfOrdine(pid){
   if(a.poPrices===false)pdfTblDash(doc,['Codice','Descrizione','Quantità'],ls.map(o=>[o.item?itm(o.item).code:(o.code||'-'),pD(o),pQ(o)]),{columnStyles:{0:{cellWidth:40},2:{halign:'right',cellWidth:45}}});
   else pdfTblDash(doc,['Codice','Descrizione','Quantità','Prezzo unit.','Totale'],[...ls.map(o=>[o.item?itm(o.item).code:(o.code||'-'),pD(o),pQ(o),o.pIn!==undefined?pe(o.pIn)+'/'+o.uIn:pe(o.price),pe(o.qty*o.price)]),[{content:'Totale ordine (IVA esclusa)',colSpan:4,styles:{fontStyle:'bold'}},pB(pe(tot))]],{columnStyles:{0:{cellWidth:40},2:{halign:'right',cellWidth:40},3:{halign:'right',cellWidth:35},4:{halign:'right',cellWidth:35}}});
   if(a.note){pdfSec(doc,'Note');pdfNote(doc,a.note)}
-  await pdfSave(doc,'Ordine_'+String(num).replace(/[^\w.-]+/g,'-')+'.pdf');
+  await pdfSave(doc,'Ordine_'+String(num).replace(/[^\w.-]+/g,'-')+'.pdf',false,{key:'po:'+pid,t:'po',tipo:'Preventivo / Ordine',oggetto:'Ordine materiale '+num});
 }
 
 // ---- Scarico merce: solo articoli in inventario con giacenza sufficiente ----
@@ -1389,7 +1390,7 @@ function nextQuoteNum(kind){
   const mx=Math.max(0,...src.map(n=>{const m=re.exec(String(n||''));return m?+m[1]:0}));
   return K.pre+'-'+y+'-'+String(mx+1).padStart(3,'0');
 }
-const fq=()=>{const k=qkView();return [...D.quotes].filter(x=>(x.kind||'Q')==k&&(!qfs||x.status==qfs)&&(x.num+x.desc+qcn(x)+(x.ref||'')).toLowerCase().includes(qq.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date)||b.num.localeCompare(a.num))};
+const fq=()=>{const k=qkView();return [...D.quotes].filter(x=>(x.kind||'Q')==k&&wyQuote(x)&&(!qfs||x.status==qfs)&&(x.num+x.desc+qcn(x)+(x.ref||'')).toLowerCase().includes(qq.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date)||b.num.localeCompare(a.num))};
 function qRows(){
   const k=qkView(),K=QK[k],l=fq(); if(!l.length)return `<div class="tw"><table><tbody><tr><td class="empty">Nessun documento in elenco. Usa «${K.nw}» per crearne uno.</td></tr></tbody></table></div>`;
   return `<div class="tw"><table><thead><tr><th>${K.n}</th><th>Cliente e oggetto</th><th>${k=='Q'?'Valido fino al':'Consegna richiesta'}</th><th>Stato</th><th class="n">Imponibile</th><th class="n">Margine</th><th>Scheda</th></tr></thead><tbody>`+l.map(x=>{const c=qCost(x),m=x.price-c;
@@ -1586,7 +1587,7 @@ function ivView(){
   <div class="mut" style="margin:-4px 0 0">Piccoli interventi di manutenzione e prestazioni di manodopera, anche periodici. Ore, materiali e fattura sono collegati al resto del programma.</div><div id="ivl">${ivRows()}</div>`;
 }
 function ivRows(){
-  const t=ivq.toLowerCase().trim(),L=ivList().filter(v=>(!ivf||(ivf=='_open'?ivOpen(v):v.status==ivf))&&(!t||(v.num+' '+cn(v.client)+' '+(v.site||'')+' '+(v.desc||'')).toLowerCase().includes(t)));
+  const t=ivq.toLowerCase().trim(),L=ivList().filter(v=>wyIv(v)&&(!ivf||(ivf=='_open'?ivOpen(v):v.status==ivf))&&(!t||(v.num+' '+cn(v.client)+' '+(v.site||'')+' '+(v.desc||'')).toLowerCase().includes(t)));
   if(!L.length)return `<div class="tw"><table><tbody><tr><td class="empty">Nessun intervento trovato. Crea un nuovo intervento con il pulsante in alto.</td></tr></tbody></table></div>`;
   const cal=ivList().map(v=>({v,c:ivCalc(v)})),ok=ivList().filter(ivOpen),dafat=ivList().filter(v=>v.status=='Eseguito');
   const kp=`<div class="kpis" style="margin:10px 0"><div class="kpi"><b>${ok.length}</b><span>Da fare</span></div><div class="kpi ${ok.filter(ivLate).length?'late':''}"><b>${ok.filter(ivLate).length}</b><span>In ritardo</span></div><div class="kpi acc"><b>${dafat.length}</b><span>Eseguiti da fatturare</span></div><div class="kpi"><b>${eur(dafat.reduce((a,v)=>a+ivCalc(v).net,0))}</b><span>Imponibile da fatturare</span></div></div>`;
@@ -1719,7 +1720,7 @@ async function ivPdf(id){
   if(v.notes)pdfNote(doc,v.notes);
   pdfRoom(doc,40);doc.setDrawColor(120,120,120);doc.setLineWidth(.3);doc.rect(14,doc.y,(doc.pw-28)/2-4,28);doc.rect(doc.pw/2+4,doc.y,(doc.pw-28)/2-4,28);
   doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(90,90,90);doc.text('Firma dell’operatore',16,doc.y+4.5);doc.text('Firma del cliente per presa visione',doc.pw/2+6,doc.y+4.5);doc.y+=34;
-  await pdfSave(doc,'Intervento_'+v.num+'.pdf');
+  await pdfSave(doc,'Intervento_'+v.num+'.pdf',false,{key:'iv:'+v.id,t:'iv',tipo:'Documento tecnico',oggetto:'Intervento '+v.num+' - '+(v.client?cn(v.client):(v.cname||'')),party:v.client?cn(v.client):(v.cname||'')});
 }
 // cruscotto di produzione
 function ivKpi(){if(lv('iv')<1)return '';const o=ivList().filter(ivOpen),l=o.filter(ivLate);return `<div class="kpi ${l.length?'late':''}" style="cursor:pointer" onclick="goView('iv')"><b>${o.length}</b><span>Interventi da fare${l.length?' · '+l.length+' in ritardo':''}</span></div>`}
@@ -1771,7 +1772,7 @@ function convertQuote(qid){
   const q=D.quotes.find(x=>x.id==qid); if(!q||q.job)return; const o=(q.kind||'Q')=='O';
   askConfirm('Generare la commessa '+(o?'dall’ordine cliente ':'dal preventivo ')+q.num+'? Prezzo, ore, materiali e lavorazioni esterne vengono copiati e non saranno più modificabili dalla commessa: lì potrai aggiungere voci extra preventivo e i consumi effettivi. Il documento passa allo stato Convertito.',()=>{
     if(!q.client){const nm=(q.cname||'').trim()||'Cliente senza nome';let c=D.cl.find(x=>x.n.trim().toLowerCase()==nm.toLowerCase());if(!c){c={id:Date.now()-1,n:nm,iva:'',ref:'',tel:''};D.cl.push(c)}q.client=c.id;q.cname=''}
-    const nx=Math.max(0,...D.jobs.map(j=>parseInt(String(j.code).split('/')[1])||0))+1, due=new Date();due.setDate(due.getDate()+30);
+    const nx=jobNx(), due=new Date();due.setDate(due.getDate()+30);
     const j={id:Date.now()+1,code:new Date().getFullYear()+'/'+String(nx).padStart(3,'0'),quote:o?(q.pref||''):q.num,ordCli:o?(q.ref||q.num):'',client:q.client,desc:q.desc||(q.rows&&q.rows[0]&&q.rows[0].d)||q.num,due:(o&&q.due)?q.due:due.toISOString().slice(0,10),status:ST[0],prio:PRIO[Math.min(1,PRIO.length-1)],
       price:q.price,vat:q.vat,poC:q.poC,poS:q.poS,mC:q.mC||0,mS:q.mS||0,xC:0,xS:0,xHrs:[],bom:JSON.parse(JSON.stringify(q.bom)),xBom:[],ext:JSON.parse(JSON.stringify(q.ext)),opt:optNorm(q.opt),xExt:[],xCost:[],v2:1,src:{k:q.kind||'Q',id:q.id},ph:PH.map(()=>0),parent:0};
     D.jobs.push(j); q.status='Convertito'; q.job=j.id;
@@ -1870,7 +1871,187 @@ async function pdfQuoteGo(id){
   const np=doc.internal.getNumberOfPages(),f1=(co.qfoot||'Nel rispetto della normativa vigente, ivi incluso DL 196/03 e reg. UE 2016/679, informiamo che i Vs. dati saranno utilizzati ai soli fini connessi ai rapporti commerciali tra di noi in essere.');
   for(let p=1;p<=np;p++){doc.setPage(p);hl(M,PH-16,R,LN);wrap(f1,R-M-26,5.6).slice(0,2).forEach((z,n)=>tx(z,M,PH-12.5+n*2.6,{s:5.6,c:GR}));
     tx('Il presente '+(isO?'ordine':'preventivo')+' non costituisce documento fiscale.',M,PH-6.5,{s:5.6,c:GR});tx('Pag. '+p+' / '+np,R,PH-6.5,{s:7,c:GR,a:'right'})}
-  await pdfSave(doc,K.pdf.replace(/ /g,'_')+'_'+String(q.num).replace(/[^\w.-]+/g,'-')+'.pdf',true);
+  await pdfSave(doc,K.pdf.replace(/ /g,'_')+'_'+String(q.num).replace(/[^\w.-]+/g,'-')+'.pdf',true,{key:'q:'+q.id,t:'q',tipo:'Preventivo / Ordine',oggetto:K.pdf+' '+q.num+' - '+qcn(q),party:qcn(q)});
+}
+// ================= DOCUMENTO DI TRASPORTO (DDT) =================
+const DDT_C=['Vendita','Conto lavorazione','Reso','Riparazione','Conto visione','Trasferimento tra sedi','Altro'];
+const DDT_ST=['Bozza','Emesso','Consegnato','Annullato'];
+const ddtL=()=>D.ddt=D.ddt||[];
+let ddtq='',ddtfs='',DDTC=null;
+const ddtCn=x=>x.client?cn(x.client):(x.cname||'(cliente non indicato)');
+const ddtOpen=x=>x.st=='Bozza'||x.st=='Emesso';
+function nextDdtNum(date){
+  const y=(date||TODAY).slice(0,4),re=new RegExp('^DDT-'+y+'-(\\d+)$');
+  const mx=Math.max(0,...ddtL().map(x=>{const m=re.exec(String(x.num||''));return m?+m[1]:0}));
+  return 'DDT-'+y+'-'+String(mx+1).padStart(3,'0');
+}
+function ddtFlt(){return ddtL().filter(x=>wyOk((x.date||'').slice(0,4),ddtOpen(x))&&(!ddtfs||x.st==ddtfs)&&((x.num||'')+' '+ddtCn(x)+' '+(x.dest||'')+' '+(x.desc||'')+' '+(x.job?jcode(x.job):'')+' '+(x.ref||'')).toLowerCase().includes(ddtq.toLowerCase())).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.num).localeCompare(String(a.num)))}
+function ddtRows(){
+  const l=ddtFlt();
+  if(!l.length)return `<div class="tw"><table><tbody><tr><td class="empty">Nessun documento di trasporto in elenco. Usa «Nuovo DDT» per crearne uno.</td></tr></tbody></table></div>`;
+  return `<div class="tw"><table><thead><tr><th>DDT</th><th>Destinatario</th><th>Causale</th><th class="n">Colli</th><th class="n">Peso kg</th><th>Commessa</th><th>Stato</th><th></th></tr></thead><tbody>`+l.map(x=>`<tr class="row" onclick="ddtEdit(${x.id})"><td><b>${esc(x.num)}</b><br><small class="mut">${dt(x.date)}</small></td><td>${esc(ddtCn(x))}${x.dest?`<br><small class="mut">${esc(String(x.dest).split('\n')[0])}</small>`:''}</td><td>${esc(x.caus||'-')}</td><td class="n">${esc(x.colli||'')}</td><td class="n">${esc(x.peso||'')}</td><td>${x.job?esc(jcode(x.job)):'<span class="mut">-</span>'}</td><td><span class="tag${x.st=='Consegnato'?' ok':x.st=='Annullato'?' late':''}">${esc(x.st)}</span></td>
+  <td style="white-space:nowrap" onclick="event.stopPropagation()"><button class="b" onclick="pdfDdt(${x.id})">PDF</button> <button class="b" onclick="ddtDup(${x.id})">Duplica</button> <button class="b dng" onclick="ddtDel(${x.id})">Elimina</button></td></tr>`).join('')+`</tbody></table></div>`;
+}
+function ddtView(){
+  const l=ddtL(),ap=l.filter(x=>ddtOpen(x));
+  return `<div class="tools"><input id="ddq" placeholder="Cerca per numero, cliente, destinazione, commessa" value="${esc(ddtq)}" style="flex:1;min-width:200px" oninput="ddtq=this.value;$('#ddl').innerHTML=ddtRows()">
+  <select id="ddf" onchange="ddtfs=this.value;$('#ddl').innerHTML=ddtRows()"><option value="">Tutti gli stati</option>${DDT_ST.map(s=>`<option ${s==ddtfs?'selected':''}>${s}</option>`).join('')}</select>
+  <button class="b" onclick="ddtPdfList()">Esporta PDF</button><button class="b pri" onclick="ddtEdit(0)">Nuovo DDT</button></div>
+  <div class="mut" style="margin:0 0 10px">${l.length} documenti di trasporto · da consegnare o in bozza: <b>${ap.length}</b>.</div><div id="ddl">${ddtRows()}</div>`;
+}
+// ---- modulo
+function ddtEdit(id,pre){
+  const old=id?ddtL().find(x=>x.id==id):null;
+  DDTC=old?JSON.parse(JSON.stringify(old)):Object.assign({id:0,num:nextDdtNum(TODAY),date:TODAY,client:0,cname:'',dest:'',job:0,ref:'',caus:'Vendita',cura:'Mittente',vett:'',porto:'Franco',aspetto:'A vista',colli:'',peso:'',tdate:TODAY,ttime:'',note:'',st:'Bozza',rows:[{d:'',um:'pz',q:1}]},pre||{});
+  const d=$('#dlg');d.oninput=null;d.onchange=null;d.classList.add('wide');
+  d.innerHTML=`<div class="dh"><h2>${old?'Documento di trasporto '+esc(DDTC.num):'Nuovo documento di trasporto'}</h2></div><div class="db" id="ddmain">
+  ${F('ddNum','N. documento',DDTC.num)}${F('ddDate','Data',DDTC.date,'date')}
+  ${S('ddCl','Destinatario (cliente)',[{v:0,t:'— scrivi il nome a mano —'},...D.cl.map(c=>({v:c.id,t:c.n}))],DDTC.client||0)}${S('ddSt','Stato',DDT_ST,DDTC.st)}
+  <label class="full" id="ddCnw" style="${DDTC.client?'display:none':''}">Nome del destinatario (scritto a mano)<input id="ddCn" value="${esc(DDTC.cname||'')}" placeholder="Ragione sociale o nome"></label>
+  <label class="full">Destinazione della merce (se diversa dalla sede del destinatario)<textarea id="ddDest" rows="2" placeholder="es. Cantiere Via Roma 12, 18038 Sanremo (IM)">${esc(DDTC.dest||'')}</textarea><span><button class="b" type="button" onclick="ddtSede()">Usa la sede operativa del cliente</button></span></label>
+  ${S('ddJob','Commessa collegata',[{v:0,t:'— nessuna —'},...D.jobs.map(j=>({v:j.id,t:j.code+' · '+(j.desc||'').slice(0,40)}))],DDTC.job||0)}${F('ddRef','Rif. ordine / preventivo',DDTC.ref||'')}
+  ${S('ddCaus','Causale del trasporto',DDT_C,DDTC.caus)}${S('ddCura','Trasporto a cura del',['Mittente','Destinatario','Vettore'],DDTC.cura)}
+  ${F('ddVett','Vettore (nome e indirizzo)',DDTC.vett||'','text','class="full"')}
+  ${S('ddPorto','Porto',['Franco','Assegnato'],DDTC.porto)}${F('ddAsp','Aspetto esteriore dei beni',DDTC.aspetto||'','text','list="ddAspL"')}<datalist id="ddAspL"><option value="A vista"><option value="Scatole"><option value="Pallet"><option value="Fasci"><option value="Sfusi"><option value="Imballo in legno"></datalist>
+  ${F('ddColli','N. colli',DDTC.colli||'')}${F('ddPeso','Peso (kg)',DDTC.peso||'')}${F('ddTd','Data inizio trasporto',DDTC.tdate||'','date')}${F('ddTt','Ora inizio trasporto',DDTC.ttime||'','time')}
+  <div class="full"><div style="font-size:12px;font-weight:600;margin:6px 0 4px">Merce trasportata</div><div id="ddRows"></div>
+   <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="b" type="button" onclick="ddtRowAdd()">+ Riga</button><select id="ddImp" style="max-width:260px"></select><button class="b" type="button" onclick="ddtImport()">Importa righe</button></div></div>
+  <label class="full">Annotazioni<textarea id="ddNote" rows="2">${esc(DDTC.note||'')}</textarea></label></div>
+  <div class="df"><button class="b" onclick="$('#dlg').close()">Annulla</button>${old?`<button class="b" onclick="ddtSave(${id},1)">Salva e stampa</button>`:'<button class="b" onclick="ddtSave(0,1)">Salva e stampa</button>'}<button class="b pri" onclick="ddtSave(${id||0},0)">Salva</button></div>`;
+  d.onchange=e=>{if(e.target.id=='ddCl'){const v=+e.target.value;$('#ddCnw').style.display=v?'none':'';ddtImpList()}if(e.target.id=='ddJob'){const j=D.jobs.find(x=>x.id==+e.target.value);if(j&&!+$('#ddCl').value&&j.client){$('#ddCl').value=j.client;$('#ddCnw').style.display='none';ddtImpList()}}};
+  d.showModal();ddtRowsDraw();ddtImpList();
+}
+function ddtSede(){
+  const c=D.cl.find(x=>x.id==+$('#ddCl').value);if(!c)return toast('Scegli prima il cliente.');
+  const l=(c.oaddr||c.ocap||c.ocity)?[c.oaddr,[c.ocap,c.ocity].filter(Boolean).join(' ')+(c.oprov?' ('+c.oprov+')':'')]:[c.addr,[c.cap,c.city].filter(Boolean).join(' ')+(c.prov?' ('+c.prov+')':'')];
+  $('#ddDest').value=l.filter(x=>x&&x.trim()).join('\n');
+}
+function ddtRead(){
+  if(!DDTC)return;
+  const g=i=>{const e=$('#'+i);return e?e.value:''};
+  Object.assign(DDTC,{num:g('ddNum').trim(),date:g('ddDate'),client:+g('ddCl')||0,cname:g('ddCn').trim(),st:g('ddSt'),dest:g('ddDest').trim(),job:+g('ddJob')||0,ref:g('ddRef').trim(),caus:g('ddCaus'),cura:g('ddCura'),vett:g('ddVett').trim(),porto:g('ddPorto'),aspetto:g('ddAsp').trim(),colli:g('ddColli').trim(),peso:g('ddPeso').trim(),tdate:g('ddTd'),ttime:g('ddTt'),note:g('ddNote').trim()});
+  DDTC.rows=[...document.querySelectorAll('.dd_r')].map(r=>({d:r.querySelector('.dd_d').value.trim(),um:r.querySelector('.dd_u').value.trim(),q:r.querySelector('.dd_q').value}));
+}
+function ddtRowsDraw(){
+  const R=DDTC.rows;
+  $('#ddRows').innerHTML=`<div class="tw"><table><thead><tr><th>Descrizione</th><th style="width:80px">U.M.</th><th class="n" style="width:100px">Quantità</th><th style="width:36px"></th></tr></thead><tbody>${R.map((r,k)=>`<tr class="dd_r"><td><input class="dd_d" style="width:100%" value="${esc(r.d||'')}"></td><td><input class="dd_u" style="width:70px" value="${esc(r.um||'')}"></td><td><input class="dd_q" type="number" min="0" step="any" style="width:90px" value="${esc(r.q==null?'':r.q)}"></td><td><button class="b dng" type="button" onclick="ddtRowDel(${k})">×</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+function ddtRowAdd(){ddtRead();DDTC.rows.push({d:'',um:'pz',q:1});ddtRowsDraw()}
+function ddtRowDel(k){ddtRead();DDTC.rows.splice(k,1);if(!DDTC.rows.length)DDTC.rows.push({d:'',um:'pz',q:1});ddtRowsDraw()}
+function ddtImpList(){
+  const e=$('#ddImp');if(!e)return;const c=+$('#ddCl').value;
+  const q=D.quotes.filter(x=>!c||x.client==c).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  e.innerHTML='<option value="">Importa da preventivo / ordine…</option>'+q.map(x=>`<option value="${x.id}">${esc(x.num)} · ${esc((x.desc||'').slice(0,40))}</option>`).join('');
+}
+function ddtImport(){
+  const id=+$('#ddImp').value;if(!id)return toast('Scegli un preventivo o un ordine.');
+  const q=D.quotes.find(x=>x.id==id);if(!q)return;ddtRead();
+  const rows=(q.rows&&q.rows.length)?q.rows.map(r=>({d:r.d||'',um:r.um||'pz',q:r.q})):[{d:q.desc||q.num,um:'pz',q:1}];
+  DDTC.rows=DDTC.rows.filter(r=>r.d||(+r.q&&r.q!=1)).concat(rows);
+  if(!DDTC.ref)DDTC.ref=q.num;const e=$('#ddRef');if(e&&!e.value)e.value=q.num;
+  ddtRowsDraw();
+}
+function ddtSave(id,print){
+  ddtRead();const x=DDTC;
+  if(!x.num)return alert('Indica il numero del documento.');
+  if(!x.date)return alert('Indica la data.');
+  if(!x.client&&!x.cname)return alert('Scegli il destinatario o scrivi il suo nome.');
+  x.rows=x.rows.filter(r=>r.d);
+  if(!x.rows.length)return alert('Inserisci almeno una riga di merce.');
+  if(ddtL().some(o=>o.id!=id&&o.num==x.num))return alert('Il numero '+x.num+' è già usato da un altro documento.');
+  let rec;
+  if(id){rec=ddtL().find(o=>o.id==id);Object.assign(rec,x,{id})}
+  else{rec=Object.assign({},x,{id:aId()});ddtL().push(rec)}
+  addLog('Documento di trasporto '+rec.num+' salvato');save();$('#dlg').close();render();
+  if(print)pdfDdt(rec.id);else toast('DDT '+rec.num+' salvato');
+}
+function ddtDup(id){
+  const o=ddtL().find(x=>x.id==id);if(!o)return;
+  ddtEdit(0,Object.assign(JSON.parse(JSON.stringify(o)),{id:0,num:nextDdtNum(TODAY),date:TODAY,tdate:TODAY,ttime:'',st:'Bozza'}));
+}
+function ddtDel(id){
+  const o=ddtL().find(x=>x.id==id);if(!o)return;
+  if(o.st=='Emesso'||o.st=='Consegnato')return alert('Un DDT emesso non si elimina: aprilo e mettilo in stato «Annullato».');
+  askConfirm('Eliminare il documento di trasporto '+o.num+'?',()=>{D.ddt=ddtL().filter(x=>x.id!=id);save();render()});
+}
+// ---- stampa (stesso modello dei preventivi)
+function ddtMiss(x){
+  const m=[],cl=x.client?D.cl.find(c=>c.id==x.client):null;
+  if(!CO().name)m.push('ragione sociale dell’azienda');
+  if(cl&&!(cl.addr&&cl.city))m.push('indirizzo del cliente');
+  if(cl&&!(cl.iva||cl.cf))m.push('partita IVA o codice fiscale del cliente');
+  return m;
+}
+function pdfDdt(id){
+  const x=ddtL().find(o=>o.id==id);if(!x||!pdfReady())return;
+  const m=ddtMiss(x);
+  if(m.length)askConfirm('Nel documento stampato mancheranno: '+m.join('; ')+'. Puoi completarli nell’anagrafica clienti e nelle Impostazioni (dati aziendali). Stampare comunque?',()=>pdfDdtGo(id));
+  else pdfDdtGo(id);
+}
+async function pdfDdtGo(id){
+  const x=ddtL().find(o=>o.id==id);if(!x||!pdfReady())return;
+  const co=CO(),ci=coInfo(),cl=x.client?D.cl.find(c=>c.id==x.client):null;
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});doc.pw=210;
+  const PH=297,M=14,R=196,INK=[51,51,51],LT=[238,238,238],GR=[102,102,102],LN=[207,207,207];
+  const tx=(t,x_,y_,o={})=>{doc.setFont('helvetica',o.b?'bold':(o.i?'italic':'normal'));doc.setFontSize(o.s||9);doc.setTextColor(...(o.c||[0,0,0]));doc.text(String(t),x_,y_,{align:o.a||'left'})};
+  const fill=(x_,y_,w,h,c,r)=>{doc.setFillColor(...c);if(r)doc.roundedRect(x_,y_,w,h,r,r,'F');else doc.rect(x_,y_,w,h,'F')};
+  const hl=(x1,y_,x2,c,w)=>{doc.setDrawColor(...c);doc.setLineWidth(w||.15);doc.line(x1,y_,x2,y_)};
+  const wrap=(t,w,sz,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(sz);return doc.splitTextToSize(String(t||''),w)};
+  const rows=(x.rows||[]).filter(r=>r.d),title='DOCUMENTO DI TRASPORTO';
+  // intestazione
+  fill(0,0,210,4,INK);
+  let x0=M;
+  if(ci.logo){const hh=14,ww=Math.min(hh*ci.logo.w/ci.logo.h,34),h2=Math.min(hh,ww*ci.logo.h/ci.logo.w);try{doc.addImage(ci.logo.d,'PNG',M,8+(hh-h2)/2,ww,h2)}catch(e){}x0=M+ww+4}
+  doc.setFont('helvetica','bold');doc.setFontSize(14);
+  {const tw=doc.getTextWidth(title),nmw=R-x0-tw-8;let nl=wrap(ci.name||'(ragione sociale)',nmw,14,1);const two=nl.length>1;if(two)nl=wrap(ci.name,nmw,12.5,1).slice(0,2);
+   nl.forEach((z,n)=>tx(z,x0,two?13.5+n*4.8:15.5,{b:1,s:two?12.5:14,c:INK}));
+   [ci.addr,ci.cont,ci.fisc].filter(Boolean).forEach((t,n)=>tx(t,x0,two?24+n*3.5:21+n*4,{s:7.8,c:GR}))}
+  tx(title,R,15.5,{b:1,s:14,c:INK,a:'right'});tx('n. '+x.num,R,21.5,{b:1,s:10.5,a:'right'});tx('del '+dt(x.date),R,26.5,{s:9.5,c:GR,a:'right'});tx('D.P.R. 472/1996',R,31,{s:7,c:GR,a:'right'});
+  hl(M,34,R,INK,.45);
+  // destinatario e destinazione
+  const y0=39,bw=89;
+  const box=(bx,lab,L)=>{fill(bx,y0,bw,31,LT,1.5);tx(lab,bx+4,y0+5,{b:1,s:6.8,c:GR});let yy=y0+10.5;L.forEach(l=>{wrap(l.t,bw-8,l.s||9,l.b).slice(0,2).forEach(z=>{if(yy<y0+30){tx(z,bx+4,yy,{b:l.b,s:l.s||9});yy+=4.3}})})};
+  {const loc=cl?[[cl.cap,cl.city].filter(Boolean).join(' ')+(cl.prov?' ('+cl.prov+')':'')].filter(t=>t.trim()):[];
+   box(M,'DESTINATARIO',[{t:ddtCn(x),b:1,s:9.5},...(cl&&cl.addr?[{t:cl.addr}]:[]),...loc.map(t=>({t})),...(cl&&(cl.iva||cl.cf)?[{t:[cl.iva?'P.IVA '+cl.iva:'',cl.cf?'C.F. '+cl.cf:''].filter(Boolean).join('  ')}]:[])]);
+   const dl=String(x.dest||'').split('\n').filter(t=>t.trim());
+   box(R-bw,'DESTINAZIONE DELLA MERCE',dl.length?dl.map((t,n)=>({t,b:n==0})):[{t:'Come il destinatario',s:8.5}])}
+  // dati del trasporto
+  let y=y0+31+4;
+  const cell=(cx,cy,w,lab,val)=>{tx(lab,cx,cy,{b:1,s:6.3,c:GR});wrap(val||'-',w-3,8.8,1).slice(0,2).forEach((z,n)=>tx(z,cx,cy+4.4+n*3.8,{b:1,s:8.8}))};
+  const cw=(R-M)/4;
+  doc.setDrawColor(...LN);doc.setLineWidth(.3);doc.roundedRect(M,y,R-M,27,2,2,'S');hl(M,y+13.5,R,LN,.15);
+  const ora=[x.tdate?dt(x.tdate):'',x.ttime||''].filter(Boolean).join('  ore ');
+  cell(M+3,y+4,cw,'CAUSALE DEL TRASPORTO',x.caus);cell(M+cw+3,y+4,cw,'TRASPORTO A CURA DEL',x.cura);cell(M+2*cw+3,y+4,cw,'PORTO',x.porto);cell(M+3*cw+3,y+4,cw,'INIZIO TRASPORTO',ora);
+  cell(M+3,y+17.5,cw,'N. COLLI',x.colli);cell(M+cw+3,y+17.5,cw,'PESO (kg)',x.peso);cell(M+2*cw+3,y+17.5,cw,'ASPETTO ESTERIORE DEI BENI',x.aspetto);cell(M+3*cw+3,y+17.5,cw,'COMMESSA / RIF. ORDINE',[x.job?jcode(x.job):'',x.ref].filter(Boolean).join(' · '));
+  y+=27+5;
+  if(x.vett){const vl=wrap(x.vett,R-M-26,9,1);tx('Vettore',M,y+3.5,{s:8,c:GR});vl.slice(0,2).forEach((z,n)=>tx(z,M+24,y+3.5+n*4.3,{b:1,s:9}));y+=Math.min(2,vl.length)*4.3+3}
+  const th=yy=>{fill(M,yy,R-M,6.5,INK);[['Descrizione della merce',M+3,'left'],['U.M.',160,'left'],['Quantità',R-3,'right']].forEach(c=>tx(c[0],c[1],yy+4.5,{b:1,s:7.8,c:[255,255,255],a:c[2]}))};
+  const newPage=()=>{doc.addPage();fill(0,0,210,4,INK);tx(ci.name||'',M,12,{b:1,s:10,c:INK});tx(title+' n. '+x.num,R,12,{b:1,s:9,c:INK,a:'right'});hl(M,15,R,INK,.3);y=19;th(y);y+=8.5};
+  th(y);y+=8.5;
+  rows.forEach((r,n)=>{
+    const dl=wrap((n+1)+'.  '+(r.d||''),136,9,1),rowH=dl.length*4.3+2.6;
+    if(y+rowH+4>PH-22&&y>30)newPage();
+    dl.forEach((z,i2)=>tx(z,M+3,y+3.8+i2*4.3,{b:1,s:9}));
+    tx(r.um||'',160,y+3.8,{s:9});tx(dlQ(r.q),R-3,y+3.8,{b:1,s:9,a:'right'});
+    y+=rowH;hl(M,y+1,R,LN);y+=3.5});
+  // blocco finale: annotazioni e firme
+  const nl2=x.note?wrap(x.note,R-M-6,8.3).slice(0,6):[],bh=(nl2.length?7+nl2.length*4:0)+30;
+  if(y+4+bh>PH-18)newPage();
+  let y2=Math.max(y+4,PH-18-bh);
+  if(nl2.length){tx('ANNOTAZIONI',M,y2,{b:1,s:6.8,c:GR});nl2.forEach((z,n)=>tx(z,M,y2+5+n*4,{s:8.3}));y2+=7+nl2.length*4}
+  const sw=(R-M-8)/3;
+  [['FIRMA DEL MITTENTE'],['FIRMA DEL VETTORE / CONDUCENTE'],['FIRMA DEL DESTINATARIO']].forEach((s,n)=>{const bx=M+n*(sw+4);doc.setDrawColor(...LN);doc.setLineWidth(.3);doc.roundedRect(bx,y2,sw,24,2,2,'S');tx(s[0],bx+3,y2+5,{b:1,s:6.3,c:GR});tx('Data ____ / ____ / ______',bx+3,y2+20,{s:7.5})});
+  const np=doc.internal.getNumberOfPages(),f1=(co.qfoot||'Nel rispetto della normativa vigente, ivi incluso DL 196/03 e reg. UE 2016/679, informiamo che i Vs. dati saranno utilizzati ai soli fini connessi ai rapporti commerciali tra di noi in essere.');
+  for(let p=1;p<=np;p++){doc.setPage(p);hl(M,PH-16,R,LN);wrap(f1,R-M-26,5.6).slice(0,2).forEach((z,n)=>tx(z,M,PH-12.5+n*2.6,{s:5.6,c:GR}));
+    tx('Documento di trasporto emesso ai sensi del D.P.R. 472/1996.',M,PH-6.5,{s:5.6,c:GR});tx('Pag. '+p+' / '+np,R,PH-6.5,{s:7,c:GR,a:'right'})}
+  await pdfSave(doc,'DDT_'+String(x.num).replace(/[^\w.-]+/g,'-')+'.pdf',true,{key:'ddt:'+x.id,t:'ddt',tipo:'Documento di trasporto',oggetto:'DDT '+x.num+' - '+ddtCn(x),party:ddtCn(x)});
+}
+async function ddtPdfList(){
+  const l=ddtFlt();if(!l.length){toast('Nessun documento da esportare.');return}
+  if(!pdfReady())return;
+  const doc=pdfDoc('Documenti di trasporto',l.length+(l.length==1?' documento':' documenti')+(ddtfs?'   |   Stato: '+ddtfs:'')+'   |   Generato il '+today(),true);
+  pdfTbl(doc,['DDT','Data','Destinatario','Causale','Colli','Peso kg','Commessa','Stato'],l.map(x=>[x.num,dt(x.date),ddtCn(x),x.caus||'-',x.colli||'',x.peso||'',x.job?jcode(x.job):'-',x.st]),aRO([4,5]));
+  await pdfSave(doc,'Documenti_di_trasporto_'+TODAY+'.pdf');
 }
 async function pdfQuoteList(){
   const k=qkView(),K=QK[k],l=fq(); if(!l.length){toast('Nessun documento da esportare.');return}
@@ -2562,8 +2743,8 @@ function del(k,id){const e=E[k],o=D[e.c].find(x=>x.id==id);askConfirm('Eliminare
 
 function editJob(id,par){
   const old=D.jobs.find(j=>j.id==id), pj=!old&&par?D.jobs.find(j=>j.id==par):null;
-  const nx=Math.max(0,...D.jobs.map(j=>parseInt(String(j.code).split('/')[1])||0))+1;
-  cur=old?JSON.parse(JSON.stringify(old)):{id:0,code:'2026/'+String(nx).padStart(3,'0'),quote:'',ordCli:'',client:D.cl[0]?.id,desc:'',due:TODAY,status:ST[0],prio:PRIO[Math.min(1,PRIO.length-1)],price:0,vat:D.cfg.vat??22,poC:0,poS:0,mC:0,mS:0,xC:0,xS:0,xHrs:[],bom:[],xBom:[],ext:[],xExt:[],xCost:[],v2:1,ph:PH.map(()=>0),parent:0};
+  const nx=jobNx();
+  cur=old?JSON.parse(JSON.stringify(old)):{id:0,code:new Date().getFullYear()+'/'+String(nx).padStart(3,'0'),quote:'',ordCli:'',client:D.cl[0]?.id,desc:'',due:TODAY,status:ST[0],prio:PRIO[Math.min(1,PRIO.length-1)],price:0,vat:D.cfg.vat??22,poC:0,poS:0,mC:0,mS:0,xC:0,xS:0,xHrs:[],bom:[],xBom:[],ext:[],xExt:[],xCost:[],v2:1,ph:PH.map(()=>0),parent:0};
   cur.xCost=cur.xCost||[];cur.opt=optNorm(cur.opt);cur.locked=!!cur.src;
   if(pj){cur.parent=pj.id;cur.client=pj.client;cur.desc='Aggiunta: ';cur.ordCli=pj.ordCli;cur.code=pj.code+'-'+String.fromCharCode(65+kidsOf(pj.id).length)}
   const kids=kidsOf(cur.id);
@@ -3129,9 +3310,10 @@ function pdfFoot(doc){
 }
 // ---------- anteprima PDF: ogni PDF si apre prima in una finestra dove puoi guardarlo, stamparlo o salvarlo sul PC
 let PV=null;
-async function pdfSave(doc,name,nf){
+async function pdfSave(doc,name,nf,src){
   if(!nf)pdfFoot(doc);
-  PV={doc,name,buf:doc.output('arraybuffer'),pdf:null,pg:[]};pvOpen();
+  let pr=null;if(src){try{pr=await prtGen(doc,name,src)}catch(e){console.error(e)}}
+  PV={doc,name,buf:doc.output('arraybuffer'),pdf:null,pg:[],prt:pr};pvOpen();
 }
 function pvCss(){if(document.getElementById('pvcss'))return;const s=document.createElement('style');s.id='pvcss';
   s.textContent='dialog#pvd{width:min(96vw,1080px);height:94vh;max-height:94vh;padding:0;border:0;border-radius:6px;overflow:hidden;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.5)}dialog#pvd[open]{display:flex}'+
@@ -3147,7 +3329,7 @@ async function pvJs(){
 async function pvOpen(){
   pvCss();let d=document.getElementById('pvd');
   if(!d){d=document.createElement('dialog');d.id='pvd';d.dataset.nox='1';document.body.appendChild(d);d.addEventListener('close',pvClose)}
-  d.innerHTML=`<div class="pvh"><b title="${esc(PV.name)}">${esc(PV.name)}</b><span style="flex:1"></span><button class="b pri" onclick="pvPrint()">Stampa</button><button class="b" onclick="pvSave()">Salva sul PC</button><button class="b" onclick="document.getElementById('pvd').close()">Chiudi</button></div>
+  d.innerHTML=`<div class="pvh"><b title="${esc(PV.name)}">${esc(PV.name)}</b><span style="flex:1"></span>${prtPvBar()}<button class="b pri" onclick="pvPrint()">Stampa</button><button class="b" onclick="pvSave()">Salva sul PC</button><button class="b" onclick="document.getElementById('pvd').close()">Chiudi</button></div>
    <div class="pvb" id="pvb"><div style="padding:40px;text-align:center;color:#fff">Preparo l’anteprima…</div></div>`;
   d.showModal();const my=PV;
   try{
@@ -4965,7 +5147,7 @@ async function sheetPdf(id,did){
   if((!s.views||!s.views.length)&&!(s.rows||[]).some(r=>r.inc)){toast('Aggiungi almeno una posizione alla distinta di taglio prima di generare il PDF.');return}
   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape'});
   shDraw(doc,j,s);
-  await pdfSave(doc,'Scheda_lavorazione_'+sl+'.pdf',true);
+  await pdfSave(doc,'Scheda_lavorazione_'+sl+'.pdf',true,{key:'sh:'+j.id+':'+did,t:'sh',tipo:'Documento tecnico',oggetto:'Scheda di lavorazione '+j.code,party:cn(j.client)});
 }
 // ================= OTTIMIZZAZIONE TAGLIO BARRE (distinta di taglio) =================
 const CUT_LIN=['Montante','Traverso','Profilo','Piatto','Tubo','Altro'];
@@ -5722,8 +5904,8 @@ function shDraw(doc,j,s){
 // ================= ACCESSI, UTENTI E PERMESSI =================
 const SECG=[['Produzione',[['dash','Cruscotto produzione'],['jobs','Commesse'],['iv','Interventi'],['items','Inventario'],['prod','Prodotti'],['rcv','Carico merce'],['moves','Scarico merce'],['orders','Ordini materiale'],['hours','Ore']]],
  ['Contabilità',[['cont','Contabilità: fatture, registrazioni, IVA, fiscale']]],
- ['Vendite',[['ril','Rilievi (creati da tablet)'],['quotes','Preventivi'],['ordc','Ordini cliente']]],
- ['Amministrazione',[['adash','Cruscotto amministrazione'],['asc','Scadenziario aziendale'],['cl','Clienti e contratti'],['sup','Fornitori'],['chr','Personale (paghe, ferie, presenze)'],['rif','Rifiuti (registro, formulari, giacenza)']]],
+ ['Vendite',[['ril','Rilievi (creati da tablet)'],['quotes','Preventivi e documenti di trasporto'],['ordc','Ordini cliente']]],
+ ['Amministrazione',[['adash','Cruscotto amministrazione'],['asc','Scadenziario aziendale'],['cl','Clienti e contratti'],['sup','Fornitori'],['chr','Personale (paghe, ferie, presenze)'],['rif','Rifiuti (registro, formulari, giacenza)'],['prt','Archivio documenti (protocollo)']]],
  ['Sicurezza',[['sic','Sicurezza aziendale: lavoratori, corsi, macchine, cantieri e POS']]],
  ['Sistema',[['imp','Impostazioni']]]];
 const SECS=[].concat(...SECG.map(g=>g[1]));
@@ -5741,7 +5923,7 @@ function authInit(){
 const roleOf=id=>id=='admin'?ADM:D.roles.find(r=>r.id==id);
 const roleName=id=>(roleOf(id)||{name:'(ruolo eliminato)'}).name;
 const ROLE=()=>(ME&&roleOf(ME.role))||{perm:{}};
-const lv=v=>!ME?0:ME.role=='admin'?2:v=='usr'?0:v=='vdash'?Math.max(...['ril','quotes','ordc'].map(k=>(ROLE().perm||{})[k]||0)):((ROLE().perm||{})[v=='sheets'||v=='cfg'?'jobs':v=='ctr'?'cl':SICV.includes(v)?'sic':['cdash','cinv','cscad','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','canf'].includes(v)?'cont':v]||0);
+const lv=v=>!ME?0:ME.role=='admin'?2:v=='usr'?0:v=='vdash'?Math.max(...['ril','quotes','ordc'].map(k=>(ROLE().perm||{})[k]||0)):((ROLE().perm||{})[v=='sheets'||v=='cfg'?'jobs':v=='ctr'?'cl':v=='ddt'?'quotes':v=='anni'?'adash':SICV.includes(v)?'sic':['cdash','cinv','cscad','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','canf','criba'].includes(v)?'cont':v]||0);
 const canDel=()=>!!ME&&(ME.role=='admin'||!!ROLE().del), canPdf=()=>!!ME&&(ME.role=='admin'||!!ROLE().pdf);
 const isAdm=()=>!!ME&&ME.role=='admin';
 const hx=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -5866,7 +6048,7 @@ function buildNav(){
   $('#nav').innerHTML=modTabs().map(t=>{
     if(t.g){const it=t.it.filter(vis);return it.length?`<div class="dd"><button data-g="${t.g}">${t.l} ▾</button><div class="ddm" id="dd_${t.g}" hidden>${it.map(i=>`<button data-v="${i[0]}">${i[1]}</button>`).join('')}</div></div>`:''}
     return vis(t)?`<button data-v="${t[0]}">${t[1]}</button>`:''}).join('');
-  $('#me').innerHTML=`${accSwitch()}<b>${esc(ME.name)}</b> <span class="mut2">· ${esc(roleName(ME.role))}</span> <button class="b" onclick="pwdOpen(false)">Password</button> <button class="b" onclick="logout()">Esci</button>`;
+  $('#me').innerHTML=`${wySel()}${accSwitch()}<b>${esc(ME.name)}</b> <span class="mut2">· ${esc(roleName(ME.role))}</span> <button class="b" onclick="pwdOpen(false)">Password</button> <button class="b" onclick="logout()">Esci</button>`;
   $('footer').style.display=isAdm()?'':'none';
   try{bkWarn()}catch(e){}
 }
@@ -5876,7 +6058,7 @@ let lastAct=Date.now();
 setInterval(()=>{if(ME&&D.sec.idle>0&&Date.now()-lastAct>D.sec.idle*60000)logout('Sessione scaduta per inattività: accedi di nuovo.')},15000);
 
 // ---------- limiti in sola lettura / senza permesso
-const RO_FN=/(bomToStock|opt[A-Z]\w*|phZv|bomAdd|bomDel|bomPick|bomUnit|sd[A-Z]\w*|qSave|qDel|fattRowDel|sal[A-Z]\w*|jh[A-Z]\w*|rvOrdAll|ordBack\w*|om[A-Z]\w*|qcostT|orderReceive|orderPick|nc[A-Z]\w*|lnk[A-Z]\w*|hrAdd|hrDel|asc(Save|Del|Done)|sic(Save\w*|Del\w*|Doc(New|Save|Del|Regen)|W(import|cr|vi|ro)\w*|M(ver|ass)\w*|Cat\w*)|ril(Save|Del|Send|Pg\w*|W\w*)|cfg(New|Save)|ctr(New|Save|Del)|rif(New|Save|Del|An(Save|New))|iv(Save|Del\w*|Done|Invoice|Add\w*|Ex\w*)|saveJob|delJob|sh[A-Z]\w*|rv[A-Z]\w*|rcv(Undo|Open|Edit|Confirm|Manual)|phStep|ordConfirm\w*|oSave|oDel|rt[A-Z]\w*|codeAuto|mv[A-Z]\w*|po[A-Z]\w*|hSave|hDel|fatt(Undo|Save|Done)|convertQuote|qToOrder|dl(Add|Del|Mv|Pick\w*|Kid\w*|Mode|Hide|FromDoc)|jc[A-Z]\w*|xt(Open|Done|Cancel)|resetAll|del|sv)\(/;
+const RO_FN=/(bomToStock|opt[A-Z]\w*|phZv|bomAdd|bomDel|bomPick|bomUnit|sd[A-Z]\w*|qSave|qDel|fattRowDel|sal[A-Z]\w*|jh[A-Z]\w*|rvOrdAll|ordBack\w*|om[A-Z]\w*|qcostT|orderReceive|orderPick|nc[A-Z]\w*|lnk[A-Z]\w*|hrAdd|hrDel|asc(Save|Del|Done)|sic(Save\w*|Del\w*|Doc(New|Save|Del|Regen)|W(import|cr|vi|ro)\w*|M(ver|ass)\w*|Cat\w*)|ril(Save|Del|Send|Pg\w*|W\w*)|cfg(New|Save)|ctr(New|Save|Del)|rif(New|Save|Del|An(Save|New))|anInc\w*|ddt(Edit|Save|Del|Dup|RowAdd|RowDel|Import|Sede)|rib(Edit|Save|Gen|Del|Es\w*|Set\w*|Pick|Val)|prt(Up\w*|Edit\w*|Ann|Gen|FromPv)|anno(Close|Open)|iv(Save|Del\w*|Done|Invoice|Add\w*|Ex\w*)|saveJob|delJob|sh[A-Z]\w*|rv[A-Z]\w*|rcv(Undo|Open|Edit|Confirm|Manual)|phStep|ordConfirm\w*|oSave|oDel|rt[A-Z]\w*|codeAuto|mv[A-Z]\w*|po[A-Z]\w*|hSave|hDel|fatt(Undo|Save|Done)|convertQuote|qToOrder|dl(Add|Del|Mv|Pick\w*|Kid\w*|Mode|Hide|FromDoc)|jc[A-Z]\w*|xt(Open|Done|Cancel)|resetAll|del|sv)\(/;
 const RO_TX=/^\s*(salva|crea|importa|rigenera|aggiungi|elimina|rimuovi|conferma|segna|converti|collega|nuov|\+)/i;
 const DEL_FN=/(Del|del)\w*\(/, DEL_TX=/^\s*(elimina|rimuovi)/i;
 const KEEP='#q,#fs,#lq,#oq,#qq,#qf';
@@ -6618,12 +6800,12 @@ function srtDir(){const L=srtTables(),{st}=srtState(L);SRT[view]={k:st.k,d:-st.d
 // ===================== MODULO CONTABILITÀ =====================
 // Dati propri: D.inv (fatture emesse/ricevute) e D.cmov (prima nota: movimenti di cassa e banca).
 // Dialoga con la produzione tramite: anagrafica clienti/fornitori, commesse (fatturazione, ore) e ordini ricevuti.
-const CV=['vdash','sdash','swk','sem','smac','scan','scfg','adash','asc','ril','cdash','cinv','cscad','canf','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','chr','ctr','rif'];
-const tabsC=[['cdash','Cruscotto'],['cinv','Fatture'],['cscad','Scadenziario'],['canf','Anticipo FT'],{g:'reg',l:'Registrazioni',it:[['cpn','Prima nota'],['cces','Cespiti'],['cgio','Libro giornale'],['cmas','Mastro e mastrini'],['cbil','Bilancio']]},['civa','IVA'],['csim','Simulazione reddito'],['cimp','Impostazioni']];
-const tabsA=[['adash','Cruscotto'],['asc','Scadenziario aziendale'],{g:'ana',l:'Anagrafiche',it:[['cl','Clienti'],['sup','Fornitori']]},['ctr','Contratti'],['rif','Rifiuti'],['chr','Personale']];
-const tabsV=[['vdash','Cruscotto'],['ril','Rilievi'],['quotes','Preventivi'],['ordc','Ordini cliente']];
-const AMMV=['adash','asc','cl','sup','chr','ctr','rif'];
-const VENV=['vdash','ril','quotes','ordc'];
+const CV=['vdash','sdash','swk','sem','smac','scan','scfg','adash','asc','ril','ddt','cdash','cinv','cscad','canf','criba','cpn','cgio','cmas','cbil','cces','civa','csim','cimp','chr','ctr','rif','anni','prt'];
+const tabsC=[['cdash','Cruscotto'],['cinv','Fatture'],['cscad','Scadenziario'],['canf','Anticipo FT'],['criba','Incasso Ri.Ba.'],{g:'reg',l:'Registrazioni',it:[['cpn','Prima nota'],['cces','Cespiti'],['cgio','Libro giornale'],['cmas','Mastro e mastrini'],['cbil','Bilancio']]},['civa','IVA'],['csim','Simulazione reddito'],['cimp','Impostazioni']];
+const tabsA=[['adash','Cruscotto'],['asc','Scadenziario aziendale'],{g:'ana',l:'Anagrafiche',it:[['cl','Clienti'],['sup','Fornitori']]},['ctr','Contratti'],['rif','Rifiuti'],['anni','Anni di lavoro'],['prt','Archivio documenti'],['chr','Personale']];
+const tabsV=[['vdash','Cruscotto'],['ril','Rilievi'],['quotes','Preventivi'],['ordc','Ordini cliente'],['ddt','Documenti di trasporto']];
+const AMMV=['adash','asc','cl','sup','chr','ctr','rif','anni','prt'];
+const VENV=['vdash','ril','quotes','ordc','ddt'];
 const tabsS=[['sdash','Cruscotto'],['swk','Lavoratori e corsi'],['sem','Squadre di emergenza'],['smac','Macchine e attrezzature'],['scan','Cantieri e documenti'],['scfg','Impostazioni sicurezza']];
 const modTabs=()=>MOD=='cont'?tabsC:MOD=='amm'?tabsA:MOD=='sic'?tabsS:MOD=='ven'?tabsV:tabs;
 let MOD='prod',cDir='E',cQ='',cYr=String(new Date().getFullYear()),cScad='tutte',cAcc='',cMese='',cPQ='',cIvaP='a',cOnlyOpen=false,cGC='',cMC='',cBT='ver',cMM='mas',cMT='cli',cMP='';
@@ -6646,7 +6828,7 @@ const aDays=(c,id)=>+((D[c].find(x=>x.id==id)||{}).pay)||CS().pay||0;
 const aJobs=i=>[...new Set([...(i.jobs||[]),...(i.job?[i.job]:[])])];
 const aJobTxt=i=>aJobs(i).map(id=>esc(jb(id))).join(', ')||'<span class="mut">-</span>';
 const aInYr=d=>!cYr||(d||'').slice(0,4)==cYr;
-function accInit(){D.rif=D.rif||[];D.inv=D.inv||[];D.cmov=D.cmov||[];D.cset=D.cset||[];D.pdc=D.pdc||[];D.reg=D.reg||[];D.ces=D.ces||[];D.hre=D.hre||[];D.hrd=D.hrd||[];D.anf=D.anf||[];D.asc=D.asc||[];D.ril=D.ril||[];D.iv=D.iv||[];D.sw=D.sw||[];D.smc=D.smc||[];D.scs=D.scs||[];D.scf=D.scf||[]}
+function accInit(){D.ddt=D.ddt||[];D.rib=D.rib||[];D.prt=D.prt||[];D.rif=D.rif||[];D.inv=D.inv||[];D.cmov=D.cmov||[];D.cset=D.cset||[];D.pdc=D.pdc||[];D.reg=D.reg||[];D.ces=D.ces||[];D.hre=D.hre||[];D.hrd=D.hrd||[];D.anf=D.anf||[];D.asc=D.asc||[];D.ril=D.ril||[];D.iv=D.iv||[];D.sw=D.sw||[];D.smc=D.smc||[];D.scs=D.scs||[];D.scf=D.scf||[]}
 const aCok=()=>lv('cont')>0;
 const aAok=()=>AMMV.some(v=>lv(v)>0);
 const aVok=()=>VENV.some(v=>lv(v)>0);
@@ -6661,7 +6843,7 @@ function accSwitch(){
   return `<span class="msw">${m.map(x=>`<button class="${MOD==x[0]?'on':''}" onclick="accMod('${x[0]}')">${x[1]}</button>`).join('')}</span> `;
 }
 const aYears=()=>{const s=new Set([String(new Date().getFullYear())]);D.inv.forEach(i=>i.date&&s.add(i.date.slice(0,4)));D.cmov.forEach(m=>m.date&&s.add(m.date.slice(0,4)));return [...s].sort().reverse()};
-const aYSel=()=>`<select onchange="cYr=this.value;render()"><option value="" ${cYr?'':'selected'}>Tutti gli anni</option>${aYears().map(y=>`<option ${y==cYr?'selected':''}>${y}</option>`).join('')}</select>`;
+const aYSel=()=>`<select onchange="setWY(this.value)"><option value="" ${cYr?'':'selected'}>Tutti gli anni</option>${aYears().map(y=>`<option ${y==cYr?'selected':''}>${y}</option>`).join('')}</select>`;
 const aSaldo=a=>r2(D.cmov.filter(m=>!a||m.acc==a).reduce((t,m)=>t+(+m.amt||0),0));
 const aN=(v,c)=>`<td class="n" ${c?`style="color:var(--${c})"`:''}>${eur2(v)}</td>`;
 // ---- da registrare: fatture di commessa non ancora in contabilità
@@ -6700,7 +6882,7 @@ function ctrView(){
 function ctrFilter(q,k){if(q!==null)CTQ.q=q;if(k!==null)CTQ.k=k;$('#ctl').innerHTML=ctrList()}
 function ctrList(){
   const t=CTQ.q.trim().toLowerCase(),w=lv('ctr')>=2;
-  const l=ctrAll().filter(({c,x})=>(!CTQ.k||x.k==CTQ.k)&&(!t||(c.n+' '+x.num+' '+ctrSum(x)).toLowerCase().includes(t))).sort((a,b)=>(b.x.date||'').localeCompare(a.x.date||'')||b.x.id-a.x.id);
+  const l=ctrAll().filter(({c,x})=>wyCtr(x)&&(!CTQ.k||x.k==CTQ.k)&&(!t||(c.n+' '+x.num+' '+ctrSum(x)).toLowerCase().includes(t))).sort((a,b)=>(b.x.date||'').localeCompare(a.x.date||'')||b.x.id-a.x.id);
   if(!l.length)return '<div class="empty">Nessun documento. Usa i pulsanti sopra per crearne uno.</div>';
   return `<div class="tw"><table><thead><tr><th>Documento</th><th>Numero</th><th>Data</th><th>Cliente</th><th>Riferimento</th><th class="n">Importo</th><th></th></tr></thead><tbody>${l.map(({c,x})=>`<tr><td><b>${CTR_T[x.k]}</b></td><td>${esc(x.num)}</td><td>${dt(x.date)}</td><td>${esc(c.n)}</td><td>${esc(ctrSum(x))}</td><td class="n">${x.k=='app'&&x.importo?eur2(x.importo):''}</td>
   <td style="white-space:nowrap"><button class="b" onclick="ctrPdf(${c.id},${x.id})">PDF</button> <button class="b" onclick="ctrEdit(${c.id},${x.id})">${w?'Modifica':'Apri'}</button>${w&&canDel()?` <button class="b dng" onclick="ctrDel(${c.id},${x.id})">Elimina</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
@@ -6788,7 +6970,7 @@ const ctrV=(v,d)=>String(v==null||String(v).trim()===''?(d==null?'…………�
 async function ctrPdf(cid,id){
   const c=ctrCl(cid),x=c&&(c.ctr||[]).find(y=>y.id==id);if(!x)return;if(!pdfReady())return;
   const doc=x.k=='app'?ctrPdfApp(c,x):ctrPdfIva(c,x);
-  await pdfSave(doc,(x.k=='app'?'Contratto_appalto_':'Dichiarazione_IVA_agevolata_')+String(x.num).replace(/[^\w]+/g,'-')+'_'+c.n.replace(/[^\w]+/g,'-').slice(0,30)+'.pdf',true);
+  await pdfSave(doc,(x.k=='app'?'Contratto_appalto_':'Dichiarazione_IVA_agevolata_')+String(x.num).replace(/[^\w]+/g,'-')+'_'+c.n.replace(/[^\w]+/g,'-').slice(0,30)+'.pdf',true,{key:'ctr:'+x.id,t:'ctr',tipo:'Contratto',oggetto:CTR_T[x.k]+' '+x.num+' - '+c.n,party:c.n});
 }
 function ctrPdfApp(c,x){
   // stesso stile del modulo IVA: carattere Times, nessuna intestazione, campi da compilare con righe
@@ -7039,6 +7221,353 @@ async function rifPdfRiep(){
   await pdfSave(doc,'Riepilogo_rifiuti_'+RF.y+'.pdf');
 }
 
+// ================= ANNO DI LAVORO: selettore, filtri per anno, chiusura anno e archivio =================
+// Ogni documento sta nell'anno della sua data (le commesse e gli ordini cliente: anno di consegna). Le pratiche ancora aperte
+// di anni precedenti restano visibili nell'anno nuovo. L'anno scelto vale per elenchi, statistiche, contabilità e rifiuti.
+let WY=null,WYNEW='';
+try{const cy=String(new Date().getFullYear()),last=localStorage.getItem('gc_wy_cur'),s=localStorage.getItem('gc_wy');
+  if(last&&last!=cy){WY=cy;WYNEW=last}else WY=s===null?cy:s;
+  localStorage.setItem('gc_wy_cur',cy);localStorage.setItem('gc_wy',WY)}catch(e){}
+if(WY===null)WY=String(new Date().getFullYear());
+const wyCur=()=>String(new Date().getFullYear());
+const wyYr=d=>String(d||'').slice(0,4);
+// true se un documento dell'anno y (aperto o no) va mostrato nell'anno di lavoro scelto
+const wyOk=(y,open)=>!WY||y==WY||!!(open&&y&&y<WY)||!y;
+const wyJob=j=>wyOk(wyYr(j.due||j.date),open_(j));
+const wyQuote=x=>{const k=x.kind||'Q';return wyOk(wyYr(k=='O'?(x.due||x.date):x.date),(QK[k].open||[]).includes(x.status))};
+const wyIv=v=>wyOk(wyYr(v.date||v.plan),ivOpen(v));
+const wyRil=r=>wyOk(wyYr(r.date),false);
+const wyCtr=x=>wyOk(wyYr(x.date),false);
+function wyYears(){
+  const s=new Set([wyCur()]);
+  D.jobs.forEach(j=>{const y=wyYr(j.due||j.date);y&&s.add(y)});
+  D.quotes.forEach(x=>{const y=wyYr((x.kind=='O'?(x.due||x.date):x.date));y&&s.add(y)});
+  (D.inv||[]).forEach(i=>{const y=wyYr(i.date);y&&s.add(y)});
+  (D.ril||[]).forEach(r=>{const y=wyYr(r.date);y&&s.add(y)});
+  (D.iv||[]).forEach(v=>{const y=wyYr(v.date);y&&s.add(y)});
+  D.cl.forEach(c=>(c.ctr||[]).forEach(x=>{const y=wyYr(x.date);y&&s.add(y)}));
+  (D.rif||[]).forEach(x=>{const y=wyYr(x.date);y&&s.add(y)});
+  Object.keys((D.cfg&&D.cfg.yc)||{}).forEach(y=>s.add(y));
+  return [...s].filter(y=>/^\d{4}$/.test(y)).sort().reverse();
+}
+const wyClosed=y=>!!(D.cfg&&D.cfg.yc&&D.cfg.yc[y]);
+function wySel(){
+  return `<select id="wysel" title="Anno di lavoro: vale per elenchi, statistiche, contabilità e rifiuti" onchange="setWY(this.value)" style="font-weight:600"><option value=""${WY?'':' selected'}>Tutti gli anni</option>${wyYears().map(y=>`<option value="${y}"${y==WY?' selected':''}>Anno ${y}${wyClosed(y)?' (chiuso)':''}</option>`).join('')}</select> `;
+}
+function wySync(){cYr=WY;dyr=WY;if(typeof RF!='undefined')RF.y=WY||wyCur();const e=document.getElementById('wysel');if(e)e.outerHTML=wySel().trim()}
+function setWY(v){WY=v;try{localStorage.setItem('gc_wy',WY)}catch(e){}wySync();render()}
+wySync();
+if(WYNEW)setTimeout(()=>{try{toast('Nuovo anno: ora lavori sul '+WY+'. Le pratiche aperte del '+WYNEW+' restano visibili. Dalla voce «Anni di lavoro» puoi chiudere il '+WYNEW+'.')}catch(e){}},2500);
+// ---- numerazione: le commesse ripartono da 001 a ogni anno
+const jobNx=y=>{y=String(y||wyCur());return Math.max(0,...D.jobs.map(j=>{const p=String(j.code).split('/');return p[0]==y?(parseInt(p[1])||0):0}))+1};
+// ---- riepilogo di un anno
+function wyStats(y){
+  const jobs=D.jobs.filter(j=>wyYr(j.due||j.date)==y),qs=D.quotes.filter(x=>(x.kind||'Q')=='Q'&&wyYr(x.date)==y),oc=D.quotes.filter(x=>x.kind=='O'&&wyYr(x.due||x.date)==y);
+  const inv=(D.inv||[]).filter(i=>wyYr(i.date)==y),em=inv.filter(i=>i.dir=='E'),ri=inv.filter(i=>i.dir=='R');
+  const ctr=[];D.cl.forEach(c=>(c.ctr||[]).forEach(x=>{if(wyYr(x.date)==y)ctr.push(x)}));
+  const rf=(D.rif||[]).filter(x=>x.k=='C'&&wyYr(x.date)==y);
+  return {y,jobs:jobs.length,jobsOpen:jobs.filter(open_).length,jobsVal:r2(jobs.reduce((a,j)=>a+(+j.price||0),0)),
+    qs:qs.length,oc:oc.length,ril:(D.ril||[]).filter(r=>wyYr(r.date)==y).length,iv:(D.iv||[]).filter(v=>wyYr(v.date)==y).length,ctr:ctr.length,
+    em:em.length,emNet:r2(em.reduce((a,i)=>a+aNet(i),0)),emOpen:em.filter(i=>aSt(i)!='ok').length,ri:ri.length,riNet:r2(ri.reduce((a,i)=>a+aNet(i),0)),
+    rif:r4(rf.reduce((a,x)=>a+(+x.qty||0),0))};
+}
+// ---- pagina «Anni di lavoro»
+function anniView(){
+  const ys=wyYears(),cur=wyCur(),prev=String(+cur-1),nc=ys.includes(prev)&&!wyClosed(prev)&&wyStats(prev).jobs+wyStats(prev).em>0;
+  return `<div class="panel"><h2>Anni di lavoro</h2><div class="mut" style="margin-bottom:8px">Ogni documento sta nell’anno della sua data (commesse e ordini cliente: anno di consegna). Le numerazioni ripartono da 001 a ogni nuovo anno. Le pratiche aperte restano visibili anche negli anni successivi, il magazzino e le scadenze continuano senza interruzioni.</div>
+  ${nc?`<div style="border:1px solid var(--bad);border-radius:4px;padding:8px 12px;margin-bottom:10px;background:rgba(196,43,28,.06)">⚠ L’anno ${prev} non è ancora chiuso. Controlla le pratiche aperte e chiudilo con il pulsante qui sotto.</div>`:''}
+  <div class="tw"><table><thead><tr><th>Anno</th><th class="n">Commesse (aperte)</th><th class="n">Valore commesse</th><th class="n">Preventivi / Ordini</th><th class="n">Fatture emesse</th><th class="n">Fatture ricevute</th><th class="n">Altro</th><th>Stato</th><th></th></tr></thead><tbody>${ys.map(y=>{const s=wyStats(y),c=wyClosed(y);
+   return `<tr${y==WY?' style="background:var(--soft)"':''}><td><b>${y}</b>${y==cur?' <span class="tag s1">in corso</span>':''}</td><td class="n">${s.jobs}${s.jobsOpen?' ('+s.jobsOpen+')':''}</td><td class="n">${eur(s.jobsVal)}</td><td class="n">${s.qs} / ${s.oc}</td><td class="n">${s.em} · ${eur(s.emNet)}${s.emOpen?'<br><span class="mut">'+s.emOpen+' da incassare</span>':''}</td><td class="n">${s.ri} · ${eur(s.riNet)}</td><td class="n" style="white-space:nowrap">${s.ril} rilievi · ${s.iv} interventi<br>${s.ctr} contratti · ${fN(s.rif)} kg rifiuti</td><td>${c?'<span class="tag ok">Chiuso il '+dt(D.cfg.yc[y].date)+'</span>':'<span class="tag s1">Aperto</span>'}</td>
+   <td style="white-space:nowrap"><button class="b" onclick="setWY('${y}')">Lavora su ${y}</button> <button class="b" onclick="annoPdf('${y}')">PDF</button>${isAdm()?(c?` <button class="b" onclick="annoOpen('${y}')">Riapri</button>`:` <button class="b pri" onclick="annoClose('${y}')">Chiudi anno</button>`):''}</td></tr>`}).join('')}</tbody></table></div>
+  <div class="mut" style="margin-top:10px">Chiudere un anno registra la data e un riepilogo dei totali. Non cancella nulla e si può riaprire. Le commesse non concluse e le fatture da incassare restano visibili nell’anno nuovo.</div></div>`;
+}
+function annoClose(y){
+  if(!isAdm())return;const s=wyStats(y);
+  askConfirm('Chiudere l’anno '+y+'? Resteranno visibili anche nell’anno nuovo: '+s.jobsOpen+' commesse aperte e '+s.emOpen+' fatture emesse da incassare. Nulla viene cancellato e potrai riaprire l’anno.',()=>{
+    D.cfg.yc=D.cfg.yc||{};D.cfg.yc[y]={date:TODAY,by:ME.name,snap:s};addLog('Anno di lavoro '+y+' chiuso');save();toast('Anno '+y+' chiuso.');
+    if(y==WY&&+y<+wyCur())setWY(wyCur());else{wySync();render()}});
+}
+function annoOpen(y){
+  if(!isAdm())return;
+  askConfirm('Riaprire l’anno '+y+'?',()=>{if(D.cfg.yc)delete D.cfg.yc[y];addLog('Anno di lavoro '+y+' riaperto');save();wySync();render()});
+}
+async function annoPdf(y){
+  if(!pdfReady())return;const s=wyStats(y),c=wyClosed(y)?D.cfg.yc[y]:null,doc=pdfDoc('RIEPILOGO ANNO '+y,c?'Anno chiuso il '+dt(c.date)+(c.by?' da '+c.by:''):'Anno in corso o non ancora chiuso');
+  pdfTbl(doc,['Voce','Valore'],[['Commesse dell’anno',String(s.jobs)],['di cui ancora aperte',String(s.jobsOpen)],['Valore commesse',eur(s.jobsVal)],['Preventivi',String(s.qs)],['Ordini cliente',String(s.oc)],['Rilievi',String(s.ril)],['Interventi',String(s.iv)],['Contratti e dichiarazioni',String(s.ctr)],['Fatture emesse (n.)',String(s.em)],['Fatture emesse (imponibile)',eur(s.emNet)],['Fatture emesse ancora da incassare',String(s.emOpen)],['Fatture ricevute (n.)',String(s.ri)],['Fatture ricevute (imponibile)',eur(s.riNet)],['Rifiuti prodotti',fN(s.rif)+' kg']],{columnStyles:{1:{halign:'right'}}});
+  await pdfSave(doc,'Riepilogo_anno_'+y+'.pdf');
+}
+function wyCmp(y,rev){
+  const p=String(+y-1),pr=D.jobs.filter(j=>wyYr(j.due||j.date)==p).reduce((t,j)=>t+(+j.price||0),0);
+  if(!pr&&!rev)return '';
+  const d=pr?Math.round((rev-pr)/pr*100):0;
+  return `<div class="mut" style="margin:-4px 0 8px">Rispetto al ${p}: ricavi ${eur(rev)} contro ${eur(pr)}${pr?` (<span class="${d>=0?'pos':'neg'}">${d>=0?'+':''}${d}%</span>)`:''}.</div>`;
+}
+
+// ================= ARCHIVIO DOCUMENTI: registro di protocollo e archiviazione dei file =================
+// Ogni documento ha un numero di protocollo progressivo per anno (es. 0015/2026). I documenti generati dal programma
+// (contratti, preventivi, ordini, interventi, schede…) si protocollano da soli; i file caricati (PDF, immagini, altri documenti)
+// si archiviano con numero e data di registrazione scritti a piè di pagina. Un protocollo non si cancella: si annulla.
+const PRT_DIR={E:'Entrata',U:'Uscita',I:'Interno',G:'Generato'};
+const PRT_TIPI=['Corrispondenza','Contratto','Preventivo / Ordine','Fattura / Contabilità','Documento tecnico','Disegno / Tavola','Certificato / Dichiarazione','Sicurezza (POS, DVR, corsi)','Foto','Altro'];
+let PT={q:'',d:'',t:'',a:''},PU=null,PE=null;
+const prtL=()=>D.prt=D.prt||[];
+const prtW=()=>lv('prt')>=2;
+const prtCode=r=>String(r.n).padStart(4,'0')+'/'+r.y;
+const prtStr=r=>'Protocollo n. '+prtCode(r)+' - registrato il '+dt(r.date);
+const prtPre=r=>String(r.n).padStart(4,'0')+'-'+r.y+'_';
+const prtNextN=y=>Math.max(0,...prtL().filter(r=>r.y==y).map(r=>+r.n||0))+1;
+const prtKb=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function prtNew(o){
+  const y=TODAY.slice(0,4),r={id:Date.now()*1000+Math.floor(Math.random()*1000),n:prtNextN(y),y,date:TODAY,dir:'U',tipo:'Altro',oggetto:'',party:'',job:0,note:'',file:null,src:null,by:ME?ME.name:'',...o};
+  prtL().push(r);return r;
+}
+// timbra a piè di pagina tutte le pagine di un PDF creato dal programma
+function prtStampDoc(doc,r){
+  const n=doc.internal.getNumberOfPages(),w=doc.internal.pageSize.getWidth(),h=doc.internal.pageSize.getHeight(),s=prtStr(r);
+  for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(70,70,70);doc.text(s,w/2,h-3,{align:'center'})}
+}
+// protocolla un documento generato: stesso documento = stesso numero (ristampando si aggiorna il file archiviato)
+async function prtGen(doc,name,src){
+  if(!prtW()||!ME)return null;
+  let r=prtL().find(x=>x.src&&x.src.key==src.key&&x.st!='A');
+  if(!r){r=prtNew({dir:'G',tipo:src.tipo||'Altro',oggetto:src.oggetto||name,party:src.party||'',src:{key:src.key,t:src.t||''}});addLog('Protocollo '+prtCode(r)+': '+r.oggetto)}
+  prtStampDoc(doc,r);
+  const buf=doc.output('arraybuffer'),fid=(r.file&&r.file.fid)||('prt_'+r.id);
+  try{await fPut(fid,new Blob([buf],{type:'application/pdf'}))}catch(e){toast('Documento protocollato ma non archiviato in questo browser.')}
+  r.file={fid,name,size:buf.byteLength,type:'application/pdf',stamped:true};save();
+  return r;
+}
+const prtPvBar=()=>PV&&PV.prt?`<span class="tag ok" title="Documento registrato nell'archivio">Prot. ${prtCode(PV.prt)}</span>`:(prtW()&&PV?`<button class="b" onclick="prtFromPv()" title="Registra questo documento nell'archivio con un numero di protocollo">Protocolla</button>`:'');
+async function prtFromPv(){
+  if(!PV||!prtW())return;const my=PV;
+  const r=await prtGen(my.doc,my.name,{key:'pv:'+Date.now(),tipo:'Altro',oggetto:my.name.replace(/\.pdf$/i,'').replace(/_/g,' ')});
+  if(!r)return;my.prt=r;my.buf=my.doc.output('arraybuffer');toast('Protocollato con il numero '+prtCode(r)+'. Puoi completare i dati in Archivio documenti.');pvOpen();
+}
+// ---- timbro su un file caricato
+async function prtStampFile(f,r){
+  const s=prtStr(r),t=(f.type||'').toLowerCase(),nm=f.name.toLowerCase();
+  if(t=='application/pdf'||nm.endsWith('.pdf')){
+    if(!await anLib())return{blob:f,name:f.name,stamped:false};
+    const P=PDFLib,pdf=await P.PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true}),font=await pdf.embedFont(P.StandardFonts.Helvetica);
+    pdf.getPages().forEach(pg=>{const{width}=pg.getSize(),sz=Math.max(7,Math.min(10,width/70)),tw=font.widthOfTextAtSize(s,sz),x=Math.max(4,(width-tw)/2);
+      pg.drawRectangle({x:x-4,y:2,width:tw+8,height:sz+6,color:P.rgb(1,1,1),opacity:.92});
+      pg.drawText(s,{x,y:6,size:sz,font,color:P.rgb(.15,.15,.15)})});
+    return{blob:new Blob([await pdf.save()],{type:'application/pdf'}),name:f.name,stamped:true};
+  }
+  if(t.startsWith('image/')&&!/heic|heif|tiff/.test(t)){
+    const u=URL.createObjectURL(f);
+    try{
+      const im=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error('immagine'));i.src=u});
+      let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,3200/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+      const band=Math.max(44,Math.round(w*.045)),c=document.createElement('canvas');c.width=Math.max(w,520);c.height=h+band;
+      const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,Math.round((c.width-w)/2),0,w,h);
+      g.fillStyle='#222';g.font=Math.round(band*.45)+'px Helvetica,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(s,c.width/2,h+band/2);
+      const png=t=='image/png',b=await new Promise(ok=>c.toBlob(ok,png?'image/png':'image/jpeg',.92));
+      if(!b)throw new Error('canvas');
+      return{blob:b,name:f.name.replace(/\.[^.]+$/,'')+(png?'.png':'.jpg'),stamped:true};
+    }catch(e){return{blob:f,name:f.name,stamped:false}}
+    finally{URL.revokeObjectURL(u)}
+  }
+  return{blob:f,name:f.name,stamped:false};
+}
+// ---- vista principale
+const prtList=()=>{
+  const q=PT.q.trim().toLowerCase();
+  return prtL().filter(r=>(!WY||r.y==WY)&&(!PT.d||r.dir==PT.d)&&(!PT.t||r.tipo==PT.t)&&(!PT.a||(PT.a=='A'?r.st=='A':r.st!='A'))&&(!q||[prtCode(r),r.oggetto,r.party,r.note,r.file&&r.file.name,r.tipo,jobCode(r.job)].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>b.y.localeCompare(a.y)||b.n-a.n);
+};
+const jobCode=id=>{const j=D.jobs.find(x=>x.id==id);return j?j.code:''};
+function prtView(){
+  const w=prtW();
+  return `<div class="panel"><h2>Archivio documenti</h2><div class="mut" style="margin-bottom:8px">Registro di protocollo: ogni documento ha il suo numero progressivo per anno. I documenti generati dal programma (contratti, preventivi, ordini, interventi, schede) si protocollano da soli quando li stampi o li salvi in PDF. I file che carichi si archiviano con numero e data di registrazione scritti a piè di pagina (PDF e immagini). Un protocollo non si cancella: si annulla.</div>
+  <div class="tools">${w?`<button class="b pri" onclick="prtUp()">+ Registra documento</button>`:''}<span class="mut">${WY?'Anno '+WY:'Tutti gli anni'} (si cambia in alto)</span>
+  <select onchange="PT.d=this.value;prtDraw()"><option value="">Tutte le direzioni</option>${Object.entries(PRT_DIR).map(([k,v])=>`<option value="${k}"${PT.d==k?' selected':''}>${v}</option>`).join('')}</select>
+  <select onchange="PT.t=this.value;prtDraw()"><option value="">Tutti i tipi</option>${PRT_TIPI.map(t=>`<option${PT.t==t?' selected':''}>${esc(t)}</option>`).join('')}</select>
+  <select onchange="PT.a=this.value;prtDraw()"><option value="">Validi e annullati</option><option value="V"${PT.a=='V'?' selected':''}>Solo validi</option><option value="A"${PT.a=='A'?' selected':''}>Solo annullati</option></select>
+  <input style="min-width:200px;flex:1" placeholder="Cerca numero, oggetto, mittente, file" value="${esc(PT.q)}" oninput="PT.q=this.value;prtDrawL()"><button class="b" onclick="prtPdfReg()">Registro PDF</button></div><div id="prt_l">${prtRows()}</div></div>`;
+}
+function prtDraw(){const e=$('#main');if(e&&view=='prt')render()}
+function prtDrawL(){const e=$('#prt_l');if(e)e.innerHTML=prtRows()}
+function prtRows(){
+  const l=prtList(),w=prtW();
+  if(!l.length)return '<div class="empty">Nessun documento protocollato per i filtri scelti. Usa «Registra documento» per caricare un file.</div>';
+  const t={E:0,U:0,I:0,G:0};l.filter(r=>r.st!='A').forEach(r=>t[r.dir]++);
+  return `<div class="mut" style="margin:4px 0 6px">${l.length} protocolli · entrata ${t.E} · uscita ${t.U} · interni ${t.I} · generati ${t.G}</div><div class="tw"><table><thead><tr><th>Protocollo</th><th>Data</th><th>Direzione</th><th>Tipo</th><th>Oggetto</th><th>Mittente / destinatario</th><th>Commessa</th><th>File</th><th></th></tr></thead><tbody>${l.map(r=>{const a=r.st=='A',f=r.file;
+   return `<tr${a?' style="opacity:.55;text-decoration:line-through"':''}><td><b>${prtCode(r)}</b>${a?' <span class="tag late" style="text-decoration:none">annullato</span>':''}</td><td>${dt(r.date)}</td><td>${PRT_DIR[r.dir]||''}</td><td>${esc(r.tipo||'')}</td><td>${esc(r.oggetto||'')}${r.note?'<div class="mut">'+esc(r.note)+'</div>':''}</td><td>${esc(r.party||'')}</td><td>${esc(jobCode(r.job))}</td>
+   <td>${f?esc(f.name)+'<div class="mut">'+prtKb(f.size||0)+(f.stamped?' · timbrato':' · numero nel nome')+'</div>':'<span class="mut">nessun file</span>'}</td>
+   <td style="white-space:nowrap">${f?`<button class="b" onclick="prtOpen(${r.id})">Apri</button> <button class="b" onclick="prtDown(${r.id})">Scarica</button> `:''}${w&&!a?`<button class="b" onclick="prtEdit(${r.id})">Modifica</button> <button class="b dng" onclick="prtAnn(${r.id})">Annulla</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+async function prtFile(id){
+  const r=prtL().find(x=>x.id==id);if(!r||!r.file)return null;
+  let b=null;try{b=await fGet(r.file.fid)}catch(e){}
+  if(!b){toast('File non trovato: è stato caricato da un altro browser o computer.');return null}
+  return{r,b,name:prtPre(r)+r.file.name};
+}
+async function prtOpen(id){const x=await prtFile(id);if(!x)return;const u=URL.createObjectURL(x.b),w=window.open(u,'_blank');if(!w)sfSaveAs(u,x.name);setTimeout(()=>URL.revokeObjectURL(u),120000)}
+async function prtDown(id){const x=await prtFile(id);if(!x)return;const u=URL.createObjectURL(x.b);sfSaveAs(u,x.name);setTimeout(()=>URL.revokeObjectURL(u),120000)}
+// ---- registra uno o più file
+function prtUp(){
+  if(!prtW()){toast('Non hai il permesso di registrare documenti.');return}
+  PU={rows:[],dir:'E',tipo:'Corrispondenza',party:'',job:0,note:'',busy:0};prtUpOpen();
+}
+function prtUpOpen(){
+  const d=$('#dlg');d.oninput=null;d.classList.add('wide');
+  d.innerHTML=`<div class="dh"><h2>Registra documento</h2><div class="mut">Ogni file riceve il suo numero di protocollo, scritto a piè di pagina (PDF e immagini). Gli altri tipi di file si archiviano con il numero davanti al nome.</div></div>
+  <div class="db" style="display:block"><div class="bl">
+   <label>Direzione<select onchange="PU.dir=this.value">${['E','U','I'].map(k=>`<option value="${k}"${PU.dir==k?' selected':''}>${PRT_DIR[k]}</option>`).join('')}</select></label>
+   <label>Tipo di documento<select onchange="PU.tipo=this.value">${PRT_TIPI.map(t=>`<option${PU.tipo==t?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
+   <label class="w2">Mittente / destinatario<input list="prt_pl" autocomplete="off" value="${esc(PU.party)}" oninput="PU.party=this.value"></label><datalist id="prt_pl">${[...D.cl,...D.sup].map(c=>`<option value="${esc(c.n)}">`).join('')}</datalist>
+   <label class="w2">Commessa (facoltativa)<select onchange="PU.job=+this.value||0"><option value="0">- nessuna -</option>${D.jobs.map(j=>`<option value="${j.id}"${PU.job==j.id?' selected':''}>${esc(j.code+' · '+(j.desc||''))}</option>`).join('')}</select></label>
+   <label class="wf">Note<input value="${esc(PU.note)}" oninput="PU.note=this.value"></label>
+   <label class="wf">File da archiviare (PDF, immagini, altri documenti)<input type="file" multiple id="prt_f" onchange="prtUpAdd(this.files)"></label>
+  </div><div id="prt_pr" style="margin-top:8px"></div></div>
+  <div class="df"><button class="b" onclick="$('#dlg').close()">Annulla</button><button class="b pri" id="prt_go" onclick="prtUpGo()">Registra e archivia</button></div>`;
+  d.showModal();prtUpRows();
+}
+function prtUpAdd(fl){[...fl].forEach(f=>{if(f.size>40*1048576){toast(f.name+': file troppo grande (massimo 40 MB).');return}PU.rows.push({f,o:f.name.replace(/\.[^.]+$/,'')})});$('#prt_f').value='';prtUpRows()}
+function prtUpRows(){
+  const e=$('#prt_pr');if(!e)return;
+  e.innerHTML=PU.rows.length?`<div class="tw"><table><thead><tr><th>File</th><th>Oggetto del documento</th><th></th></tr></thead><tbody>${PU.rows.map((x,i)=>`<tr><td>${esc(x.f.name)}<div class="mut">${prtKb(x.f.size)}</div></td><td><input style="width:100%" value="${esc(x.o)}" oninput="PU.rows[${i}].o=this.value"></td><td><button class="b" onclick="PU.rows.splice(${i},1);prtUpRows()">Togli</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="mut">Nessun file scelto.</div>';
+}
+async function prtUpGo(){
+  if(!prtW()||!PU||PU.busy)return;
+  if(!PU.rows.length){toast('Scegli almeno un file.');return}
+  PU.busy=1;const b=$('#prt_go');if(b){b.disabled=true;b.textContent='Archivio…'}
+  let n=0,ns=0,last=null;
+  for(const x of PU.rows){
+    const r=prtNew({dir:PU.dir,tipo:PU.tipo,oggetto:(x.o||x.f.name).trim(),party:PU.party.trim(),job:PU.job,note:PU.note.trim()});
+    try{
+      const s=await prtStampFile(x.f,r),fid='prt_'+r.id;
+      await fPut(fid,s.blob);r.file={fid,name:s.name,size:s.blob.size,type:s.blob.type||x.f.type||'',stamped:s.stamped};
+      n++;if(!s.stamped)ns++;last=r;addLog('Protocollo '+prtCode(r)+': '+r.oggetto);
+    }catch(e){
+      prtL().splice(prtL().indexOf(r),1);toast('Impossibile archiviare '+x.f.name+' in questo browser.');
+    }
+  }
+  PU=null;save();$('#dlg').close();render();
+  if(n)toast(n==1?'Registrato con il protocollo n. '+prtCode(last)+'.':n+' documenti registrati.')
+  if(ns)setTimeout(()=>toast(ns+(ns==1?' file non può':' file non possono')+' essere timbrati (non è un PDF o un’immagine): il numero è nel nome del file.'),2600);
+}
+// ---- modifica dati / annulla
+function prtEdit(id){
+  const r=prtL().find(x=>x.id==id);if(!r||!prtW())return;PE={...r};
+  const d=$('#dlg');d.oninput=null;d.classList.add('wide');
+  d.innerHTML=`<div class="dh"><h2>Protocollo ${prtCode(r)}</h2><div class="mut">Registrato il ${dt(r.date)}${r.by?' da '+esc(r.by):''}. Numero, data e file non si modificano.</div></div>
+  <div class="db" style="display:block"><div class="bl">
+   <label class="wf">Oggetto<input value="${esc(PE.oggetto)}" oninput="PE.oggetto=this.value"></label>
+   <label>Direzione<select onchange="PE.dir=this.value">${Object.entries(PRT_DIR).map(([k,v])=>`<option value="${k}"${PE.dir==k?' selected':''}>${v}</option>`).join('')}</select></label>
+   <label>Tipo<select onchange="PE.tipo=this.value">${PRT_TIPI.map(t=>`<option${PE.tipo==t?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
+   <label class="w2">Mittente / destinatario<input list="prt_pl" autocomplete="off" value="${esc(PE.party)}" oninput="PE.party=this.value"></label><datalist id="prt_pl">${[...D.cl,...D.sup].map(c=>`<option value="${esc(c.n)}">`).join('')}</datalist>
+   <label class="w2">Commessa<select onchange="PE.job=+this.value||0"><option value="0">- nessuna -</option>${D.jobs.map(j=>`<option value="${j.id}"${PE.job==j.id?' selected':''}>${esc(j.code+' · '+(j.desc||''))}</option>`).join('')}</select></label>
+   <label class="wf">Note<input value="${esc(PE.note)}" oninput="PE.note=this.value"></label></div></div>
+  <div class="df"><button class="b" onclick="$('#dlg').close()">Annulla</button><button class="b pri" onclick="prtEditSave()">Salva</button></div>`;
+  d.showModal();
+}
+function prtEditSave(){
+  if(!prtW()||!PE)return;const r=prtL().find(x=>x.id==PE.id);if(!r)return;
+  if(!String(PE.oggetto||'').trim()){toast('Scrivi l’oggetto del documento.');return}
+  ['oggetto','dir','tipo','party','job','note'].forEach(k=>r[k]=typeof PE[k]=='string'?PE[k].trim():PE[k]);
+  addLog('Protocollo '+prtCode(r)+' modificato');save();$('#dlg').close();render();
+}
+function prtAnn(id){
+  const r=prtL().find(x=>x.id==id);if(!r||!prtW())return;
+  askConfirm('Annullare il protocollo '+prtCode(r)+'? Il numero resta nel registro come annullato e non viene riutilizzato.',()=>{
+    r.st='A';r.ann=TODAY;r.annBy=ME?ME.name:'';addLog('Protocollo '+prtCode(r)+' annullato');save();render()});
+}
+async function prtPdfReg(){
+  if(!pdfReady())return;const l=prtList().slice().reverse(),doc=pdfDoc('REGISTRO DI PROTOCOLLO',WY?'Anno '+WY:'Tutti gli anni',true);
+  pdfTbl(doc,['Protocollo','Data','Direzione','Tipo','Oggetto','Mittente / destinatario','Commessa','File'],l.map(r=>[prtCode(r)+(r.st=='A'?' (ANNULLATO)':''),dt(r.date),PRT_DIR[r.dir]||'',r.tipo||'',r.oggetto||'',r.party||'',jobCode(r.job),r.file?r.file.name:'']));
+  await pdfSave(doc,'Registro_protocollo_'+(WY||'tutti')+'.pdf');
+}
+
+// ================= RICERCA GLOBALE (barra in alto): trova commesse, preventivi, fatture, schede, clienti, ecc. =================
+const GS={q:'',flat:[],sel:0,t:0};
+const gsN=s=>String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const gsAll=(o,skip)=>Object.entries(o||{}).filter(([k,v])=>!(skip||[]).includes(k)&&(typeof v=='string'||(typeof v=='number'&&k!='id'))).map(e=>e[1]).join(' ');
+const gsGo=(v,f)=>()=>{goView(v);if(f)f()};
+// Ogni sorgente: etichetta, permesso richiesto e funzione che elenca i documenti (titolo, riga sotto, testo cercato, data, azione di apertura)
+function gsSources(){
+  const jobs=D.jobs||[],O=[];
+  O.push(['Commesse','jobs',()=>jobs.map(j=>({t:j.code+' · '+(j.desc||''),s:[cn(j.client),j.status,j.due?'consegna '+dt(j.due):''].filter(Boolean).join(' · '),h:[j.quote,j.ordCli,gsAll(j,['bom','ph','ext','xExt','xBom'])].join(' '),d:j.due,go:gsGo('jobs',()=>editJob(j.id))}))]);
+  O.push(['Schede di lavorazione','jobs',()=>{
+    const l=[];jobs.forEach(j=>(j.docs||[]).forEach(x=>l.push({t:(x.title||x.name||'Scheda')+' · '+j.code,s:'Commessa '+j.code+' · '+(j.desc||'')+' · '+cn(j.client),h:'scheda di lavorazione '+gsAll(x,['rows','views','vw','pl','res']),d:j.due,go:gsGo('sheets',()=>{sheetOpen(j.id);try{docOpen(x.id)}catch(e){}})})));
+    (D.xsheets||[]).forEach(x=>{l.push({t:(x.code||'Scheda')+' · '+(x.desc||''),s:'Scheda autonoma · '+(x.client?cn(x.client):(x.cname||'')),h:'scheda di lavorazione '+gsAll(x,['docs']),d:'',go:gsGo('sheets',()=>sheetOpen(x.id))});
+      (x.docs||[]).forEach(y=>l.push({t:(y.title||y.name||'Scheda')+' · '+(x.code||''),s:'Scheda autonoma · '+(x.desc||''),h:'scheda di lavorazione '+gsAll(y,['rows','views','vw','pl','res']),d:'',go:gsGo('sheets',()=>{sheetOpen(x.id);try{docOpen(y.id)}catch(e){}})}))});
+    return l}]);
+  for(const k of ['Q','O'])O.push([k=='Q'?'Preventivi':'Ordini cliente',k=='Q'?'quotes':'ordc',()=>D.quotes.filter(q=>(q.kind||'Q')==k).map(q=>({t:q.num+' · '+(q.desc||''),s:[qcn(q),q.status,q.price?eur(q.price):'',dt(q.date)].filter(Boolean).join(' · '),h:[q.text,q.terms,q.cname,gsAll(q,['rows','bom','ext'])].join(' '),d:q.date,go:gsGo(k=='Q'?'quotes':'ordc',()=>editQuote(q.id,k))}))]);
+  O.push(['Documenti di trasporto','quotes',()=>(D.ddt||[]).map(x=>({t:x.num+' · '+ddtCn(x),s:[dt(x.date),x.caus,x.st,x.job?jcode(x.job):''].filter(Boolean).join(' · '),h:gsAll(x,['rows'])+' ddt documento di trasporto',d:x.date,go:gsGo('ddt',()=>ddtEdit(x.id))}))]);
+  O.push(['Fatture','cont',()=>(D.inv||[]).map(i=>({t:(i.dir=='E'?'Fattura emessa ':'Fattura ricevuta ')+i.num+' · '+aParty(i),s:[dt(i.date),eur(aTot(i)),i.desc].filter(Boolean).join(' · '),h:[i.pname,aJobs(i).map(jb).join(' '),'fattura'].join(' '),d:i.date,go:gsGo('cinv',()=>{cDir=i.dir;render();invEdit(i.id,i.dir)})}))]);
+  O.push(['Prima nota','cont',()=>(D.cmov||[]).map(m=>({t:(m.desc||m.cat||'Movimento')+' · '+eur(m.amt),s:[dt(m.date),m.acc,m.cat,m.pname].filter(Boolean).join(' · '),h:gsAll(m),d:m.date,go:gsGo('cpn',()=>pnEdit(m.id))}))]);
+  O.push(['Clienti','cl',()=>D.cl.map(c=>({t:c.n,s:[c.iva&&'P.IVA '+c.iva,c.ref,c.tel,c.city].filter(Boolean).join(' · '),h:gsAll(c,['ctr']),d:'',go:gsGo('cl',()=>anOpen('cl',c.id))}))]);
+  O.push(['Fornitori','sup',()=>D.sup.map(c=>({t:c.n,s:[c.iva&&'P.IVA '+c.iva,c.ref,c.tel,c.cat].filter(Boolean).join(' · '),h:gsAll(c),d:'',go:gsGo('sup',()=>anOpen('sup',c.id))}))]);
+  O.push(['Prodotti e magazzino','prod',()=>D.items.map(i=>({t:i.code+' · '+(i.desc||''),s:[i.cat,i.mat,i.dim,'giacenza '+fN(i.stock||0)+' '+(i.um||'')].filter(Boolean).join(' · '),h:gsAll(i),d:'',go:gsGo('items',()=>ed('prod',i.id))}))]);
+  O.push(['Interventi','iv',()=>ivList().map(v=>({t:v.num+' · '+(v.client?cn(v.client):(v.cname||'')),s:[v.status,v.site,v.desc].filter(Boolean).join(' · '),h:gsAll(v,['ex','hrs']),d:v.date,go:gsGo('iv',()=>ivEdit(v.id))}))]);
+  O.push(['Rilievi','ril',()=>(D.ril||[]).map(r=>({t:r.num+' · '+rilCn(r),s:[r.t,r.addr,r.st].filter(Boolean).join(' · '),h:gsAll(r,['meas','imgs','pgs']),d:r.date,go:gsGo('ril',()=>rilEdit(r.id))}))]);
+  O.push(['Contratti e dichiarazioni','cl',()=>{const l=[];D.cl.forEach(c=>(c.ctr||[]).forEach(x=>l.push({t:CTR_T[x.k]+' '+x.num+' · '+c.n,s:[dt(x.date),ctrSum(x)].filter(Boolean).join(' · '),h:gsAll(x),d:x.date,go:gsGo('ctr',()=>ctrEdit(c.id,x.id))})));return l}]);
+  O.push(['Archivio documenti','prt',()=>(D.prt||[]).map(r=>({t:'Prot. '+prtCode(r)+' · '+(r.oggetto||''),s:[dt(r.date),PRT_DIR[r.dir],r.party,r.file&&r.file.name,r.st=='A'?'annullato':''].filter(Boolean).join(' · '),h:gsAll(r,['file','src'])+' '+(r.file?r.file.name:''),d:r.date,go:()=>{PT.q=prtCode(r);PT.d=PT.t=PT.a='';const y=WY;if(WY&&WY!=r.y)setWY(r.y);goView('prt')}}))]);
+  O.push(['Rifiuti','rif',()=>(D.rif||[]).filter(x=>x.k=='C'||x.k=='S').map(x=>({t:(x.k=='C'?'Carico ':'Scarico ')+'CER '+x.cer+' · '+fN(x.qty)+' kg',s:[dt(x.date),rifDesc(x.cer),x.fir&&'FIR '+x.fir].filter(Boolean).join(' · '),h:gsAll(x)+' rifiuti',d:x.date,go:()=>{RF.tab='reg';RF.q=x.cer;RF.k='';RF.cer='';RF.y=(x.date||'').slice(0,4);goView('rif')}}))]);
+  O.push(['Ordini materiale','orders',()=>{const m=new Map();D.orders.forEach(o=>{const k=o.poNum||('r'+o.id);if(!m.has(k))m.set(k,{n:o.poNum,l:[]});m.get(k).l.push(o)});
+    return [...m.values()].filter(g=>g.n).map(g=>({t:'Ordine '+g.n,s:[dt(g.l[0].poDate),g.l.length+' righe',...new Set(g.l.map(o=>itm(o.item).desc).filter(Boolean))].slice(0,4).join(' · '),h:g.l.map(o=>(itm(o.item).code||'')+' '+(itm(o.item).desc||'')+' '+o.status).join(' '),d:g.l[0].poDate,go:()=>{oq=g.n;goView('orders')}}))}]);
+  O.push(['Scadenze aziendali','asc',()=>(D.asc||[]).map(s=>({t:s.t,s:[dt(s.d),s.c,s.note].filter(Boolean).join(' · '),h:gsAll(s),d:s.d,go:gsGo('asc',()=>ascEdit(s.id))}))]);
+  O.push(['Personale','chr',()=>(D.hre||[]).map(e=>({t:e.n,s:[e.qual,e.mat&&'matr. '+e.mat].filter(Boolean).join(' · '),h:gsAll(e),d:'',go:gsGo('chr',()=>hrEdit(e.id))}))]);
+  return O;
+}
+function gsRun(q){
+  const tk=gsN(q).split(/\s+/).filter(Boolean),out=[];if(q.trim().length<2)return out;
+  for(const [lab,perm,fn] of gsSources()){
+    if(lv(perm)<1)continue;let l;try{l=fn()}catch(e){continue}
+    const m=[];
+    for(const x of l){
+      const t=gsN(x.t),h=t+' '+gsN(x.s)+' '+gsN(x.h);
+      if(!tk.every(w=>h.includes(w)))continue;
+      let sc=0;if(tk.every(w=>t.includes(w)))sc+=5;if(t.startsWith(tk[0]))sc+=4;if(t.split(/[\s·/-]+/).includes(tk[0]))sc+=3;if(t.includes(gsN(q.trim())))sc+=3;
+      m.push({...x,sc})}
+    if(m.length){m.sort((a,b)=>b.sc-a.sc||String(b.d||'').localeCompare(String(a.d||'')));out.push({lab,n:m.length,top:m[0].sc,l:m})}
+  }
+  return out.sort((a,b)=>b.top-a.top);
+}
+function gsMount(){
+  if(document.getElementById('gsb')||!ME)return;
+  const h=document.querySelector('header');if(!h)return;
+  const d=document.createElement('div');d.id='gsb';
+  d.innerHTML='<input id="gs" type="search" autocomplete="off" spellcheck="false" placeholder="Cerca in tutto il programma: fatture, preventivi, commesse, schede, clienti…  ( / )" oninput="gsIn(this.value)" onfocus="gsIn(this.value)" onkeydown="gsKey(event)"><div id="gsr" hidden></div>';
+  h.appendChild(d);
+  if(!document.getElementById('gscss')){const s=document.createElement('style');s.id='gscss';
+    s.textContent='#gsb{position:absolute;left:230px;top:9px;width:clamp(200px,calc(100vw - 1000px),420px);z-index:60}#gs{width:100%;box-sizing:border-box;padding:6px 12px;border-radius:16px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.96);color:#1b1b1b;font-size:13px}'+
+    '#gsr{position:absolute;left:0;right:0;top:36px;background:#fff;color:#1b1b1b;border:1px solid #9aa4ad;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-height:72vh;overflow:auto;min-width:min(520px,94vw)}#gsr[hidden]{display:none}'+
+    '#gsr .gh{font:700 11px "IBM Plex Sans",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#5a6672;background:#eef1f4;padding:5px 12px;position:sticky;top:0}#gsr .gi{padding:6px 12px;cursor:pointer;border-top:1px solid #eef1f4}#gsr .gi b{display:block;font-size:13px;font-weight:600}#gsr .gi span{display:block;font-size:12px;color:#5a6672;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+    '#gsr .gi.on,#gsr .gi:hover{background:#dbe8f7}#gsr .gm{padding:6px 12px;font-size:12px;color:#5a6672}'+
+    '@media(max-width:1250px){header{flex-wrap:wrap!important}#gsb{position:relative;left:auto;top:auto;flex:0 0 100%;order:10;width:100%;margin:6px 0 4px}#gsr{top:34px;left:0;right:0;min-width:0}}';document.head.appendChild(s)}
+}
+function gsIn(v){
+  GS.q=v;const r=document.getElementById('gsr');if(!r)return;
+  if(String(v).trim().length<2){r.hidden=true;GS.flat=[];return}
+  const g=gsRun(v);GS.flat=[];GS.sel=0;
+  if(!g.length){r.innerHTML='<div class="gm">Nessun risultato per «'+esc(v)+'».</div>';r.hidden=false;return}
+  const LIM=6;let tot=0;
+  r.innerHTML=g.map(x=>`<div class="gh">${esc(x.lab)} (${x.n})</div>`+x.l.slice(0,LIM).map(y=>{const i=GS.flat.push(y)-1;tot++;return `<div class="gi${i==0?' on':''}" data-i="${i}" onmousedown="event.preventDefault();gsOpen(${i})"><b>${esc(y.t)}</b><span>${esc(y.s||'')}</span></div>`}).join('')+(x.n>LIM?`<div class="gm">… altri ${x.n-LIM}: scrivi qualcosa in più per restringere</div>`:'')).join('');
+  r.hidden=false;
+}
+function gsOpen(i){
+  const y=GS.flat[i];if(!y)return;const r=document.getElementById('gsr'),b=document.getElementById('gs');
+  if(r)r.hidden=true;if(b){b.value='';b.blur()}GS.q='';GS.flat=[];
+  try{y.go()}catch(e){console.error(e);toast('Non riesco ad aprire questo elemento.')}
+}
+function gsKey(e){
+  const r=document.getElementById('gsr');
+  if(e.key=='Escape'){if(r)r.hidden=true;e.target.blur();return}
+  if(!GS.flat.length)return;
+  if(e.key=='ArrowDown'||e.key=='ArrowUp'){e.preventDefault();GS.sel=(GS.sel+(e.key=='ArrowDown'?1:-1)+GS.flat.length)%GS.flat.length;
+    r.querySelectorAll('.gi').forEach(x=>x.classList.toggle('on',+x.dataset.i==GS.sel));const a=r.querySelector('.gi.on');if(a)a.scrollIntoView({block:'nearest'})}
+  else if(e.key=='Enter'){e.preventDefault();gsOpen(GS.sel)}
+}
+document.addEventListener('keydown',e=>{
+  const t=e.target,tag=t&&t.tagName,inp=tag=='INPUT'||tag=='TEXTAREA'||tag=='SELECT'||(t&&t.isContentEditable);
+  if((e.key=='/'&&!inp&&!e.ctrlKey&&!e.metaKey)||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='k')){const b=document.getElementById('gs');if(b&&ME&&!document.querySelector('dialog[open]')){e.preventDefault();b.focus();b.select()}}
+});
+setInterval(()=>{try{gsMount()}catch(e){}},800);
+document.addEventListener('mousedown',e=>{const r=document.getElementById('gsr');if(r&&!r.hidden&&!e.target.closest('#gsb'))r.hidden=true});
+
 // ================= SCADENZIARIO AZIENDALE (Amministrazione) =================
 const ASC_CAT=[['Sicurezza','#d9480f'],['Tasse e imposte','#1971c2'],['Assicurazioni','#7048e8'],['Mezzi e attrezzature','#2f9e44'],['Contratti','#f08c00'],['Certificazioni','#0c8599'],['Altro','#6c757d']];
 const ASC_REC=[['','Non si ripete'],['m1','Ogni mese'],['m3','Ogni 3 mesi'],['m6','Ogni 6 mesi'],['m12','Ogni anno'],['m24','Ogni 2 anni']];
@@ -7184,7 +7713,7 @@ const RIL_TMP=new Set();
 let RL=null,rilQ='',rilF='';
 const rilCn=r=>r.client?((D.cl.find(c=>c.id==r.client)||{}).n||'—'):(r.cname||'—');
 function rilNum(){const y=new Date().getFullYear(),re=new RegExp('^RIL-'+y+'-(\\d+)$');return 'RIL-'+y+'-'+String(Math.max(0,...(D.ril||[]).map(r=>{const m=re.exec(r.num||'');return m?+m[1]:0}))+1).padStart(3,'0')}
-const rilList=()=>(D.ril||[]).filter(r=>(!rilF||r.st==rilF)&&[r.num,rilCn(r),r.t,r.addr,r.notes,(r.meas||[]).map(m=>m.d).join(' ')].join(' ').toLowerCase().includes(rilQ.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date)||b.num.localeCompare(a.num));
+const rilList=()=>(D.ril||[]).filter(r=>wyRil(r)&&(!rilF||r.st==rilF)&&[r.num,rilCn(r),r.t,r.addr,r.notes,(r.meas||[]).map(m=>m.d).join(' ')].join(' ').toLowerCase().includes(rilQ.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date)||b.num.localeCompare(a.num));
 function rilRows(){
   const l=rilList();
   if(!l.length)return `<div class="tw"><table><tbody><tr><td class="empty">Nessun rilievo.${window.RIL_CREATE?' Usa «Nuovo rilievo» per annotare misure, foto e fogli a mano libera durante il sopralluogo.':' I rilievi si creano da tablet o smartphone in cantiere e arrivano qui quando vengono inviati in ufficio.'}</td></tr></tbody></table></div>`;
@@ -7416,7 +7945,7 @@ async function rilPrint(){
     doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90,90,90);doc.text('Rilievo '+RL.num+' · '+(im[i].sk?'Schizzo':'Foto')+' '+(i+1),10,8);
     const sc=Math.min((W-20)/dim[0],(H-28)/dim[1]);doc.addImage(u,'JPEG',(W-dim[0]*sc)/2,12,dim[0]*sc,dim[1]*sc);
   }
-  pdfSave(doc,'Rilievo_'+RL.num+'.pdf');
+  pdfSave(doc,'Rilievo_'+RL.num+'.pdf',false,{key:'ril:'+RL.id,t:'ril',tipo:'Documento tecnico',oggetto:'Rilievo '+RL.num});
 }
 // cruscotto Vendite
 function cVdash(){
@@ -7782,7 +8311,7 @@ async function sicDocPdf(id){
 
 // ---- vista principale
 function accView(){
-  accEnsure();return view=='sdash'?sicDash():view=='swk'?sicWorkers():view=='sem'?sicEmerg():view=='smac'?sicMach():view=='scan'?sicSites():view=='scfg'?sicSettings():view=='adash'?cAdash():view=='vdash'?cVdash():view=='ril'?rilView_():view=='asc'?cAsc():view=='cdash'?cDash():view=='cinv'?cInv():view=='cscad'?cScadV():view=='cpn'?cPn():view=='cgio'?cGio():view=='cmas'?cMas():view=='cbil'?cBil():view=='cimp'?cImp():view=='chr'?cHr():view=='ctr'?ctrView():view=='rif'?rifView():view=='canf'?cAnf():view=='cces'?cCes():view=='csim'?cSim():cIva();
+  accEnsure();return view=='sdash'?sicDash():view=='swk'?sicWorkers():view=='sem'?sicEmerg():view=='smac'?sicMach():view=='scan'?sicSites():view=='scfg'?sicSettings():view=='adash'?cAdash():view=='vdash'?cVdash():view=='ril'?rilView_():view=='asc'?cAsc():view=='cdash'?cDash():view=='cinv'?cInv():view=='cscad'?cScadV():view=='cpn'?cPn():view=='cgio'?cGio():view=='cmas'?cMas():view=='cbil'?cBil():view=='cimp'?cImp():view=='chr'?cHr():view=='ctr'?ctrView():view=='rif'?rifView():view=='anni'?anniView():view=='ddt'?ddtView():view=='prt'?prtView():view=='canf'?cAnf():view=='criba'?ribView():view=='cces'?cCes():view=='csim'?cSim():cIva();
 }
 function cDash(){
   const E_=D.inv.filter(i=>i.dir=='E'&&aSt(i)!='ok'),R_=D.inv.filter(i=>i.dir=='R'&&aSt(i)!='ok');
@@ -9212,7 +9741,7 @@ const ANF_TXT=['Il Cliente resta in attesa di conoscere l’elenco delle fatture
 'Il cliente, a cui risultano concessi anticipi fatture, prende atto della circostanza che quando pervengono bonifici in suo favore (inclusi bonifici istantanei o urgenti), le verifiche da effettuare per individuare e/o per concordare eventuali bonifici da estinguere, e in generale l’utilizzo delle somme, potrebbero determinare un ritardo nell’accredito dell’importo di tali bonifici o dell’importo che residua a seguito dell’estinzione o riduzione degli anticipi in questione.',
 'Il Cliente conferma, per i casi di linea di credito per anticipo fatture e di apertura di credito a tassi differenziati a fronte di presentazione di fatture con cessione del credito che deve intendersi ceduto pro-solvendo in favore della Banca, a garanzia dell’anticipo/dell’apc concesso/a al Cliente medesimo, il credito riveniente dalle fatture presentate ed accettate dalla Banca nonché conferito a quest’ultima il mandato irrevocabile a notificare ai debitori ceduti l’intervenuta cessione.',
 'Il Cliente autorizza la Banca a presentare questo documento alla società Poste Italiane SpA e/o altra società del Gruppo Poste Italiane, al fine di acquisire la data certa mediante validazione temporale con sistemi elettronici. Il Cliente prende atto che, ai soli limitati fini della validazione temporale, è previsto il trattamento e la conservazione del medesimo da parte della predetta società.'];
-const ANF_FX=[['den','Denominazione cliente'],['fil','Filiale di'],['port','Rapporto di portafoglio (cat. 3800)'],['fido','Numero fido'],['ft','Forma tecnica'],['not','Notifica']];
+const ANF_FX=[['den','Denominazione cliente'],['fil','Filiale di'],['port','Rapporto di portafoglio (cat. 3800)'],['fido','Numero fido'],['fidoTot','Importo fido totale (€)'],['ft','Forma tecnica'],['not','Notifica']];
 const ANF_MU=[['236','A.F. con cessione del credito fra le parti'],['239','A.F. con cessione perfetta del credito'],['136','A.P.C. a t.d.'],['053','A.F. in monte'],['059','A.F. senza cessione del credito']];
 let ANX=null;
 const anDb=()=>new Promise((ok,ko)=>{try{const r=indexedDB.open('gc_anf',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}});
@@ -9233,13 +9762,280 @@ const anDeb=x=>x.deb||[...new Set((x.fts||[]).map(id=>D.inv.find(i=>i.id==id)).f
 const anFx=()=>D.anf.find(x=>x.fx)||{};
 const anNum=v=>{v=String(v==null?'':v).trim();if(!v)return '';if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=parseFloat(v);return isNaN(n)?'':r2(n)};
 const anVal=v=>v===''||v==null?'':String(v).replace('.',',');
+// ---- Anticipo fatture: fido totale / utilizzato / disponibile e incasso degli anticipi
+// Utilizzato = anticipi richiesti − incassi registrati. Ogni incasso libera il fido (anche in parte).
+const anRimb=g=>r2((g.rimb||[]).reduce((t,x)=>t+(+x.amt||0),0));
+const anRes=g=>Math.max(0,r2((+g.antic||0)-anRimb(g)));
+const anStat=g=>!(+g.antic>0)?'':anRes(g)<0.005?'Incassato':anRimb(g)>0?'Incassato in parte':'Da incassare';
+function anFido(){
+  const fx=anFx(),tot=+anNum(fx.fidoTot)||0,L=D.anf.filter(x=>!x.fx),us=r2(L.reduce((t,g)=>t+anRes(g),0));
+  return{tot,us,disp:r2(tot-us),ant:r2(L.reduce((t,g)=>t+(+g.antic||0),0)),inc:r2(L.reduce((t,g)=>t+anRimb(g),0))};
+}
+function anFidoBox(){
+  const f=anFido(),w=lv('cont')>=2,p=f.tot>0?Math.min(100,Math.round(f.us/f.tot*100)):0;
+  return `<div class="kpis"><div class="kpi"><span>Fido totale</span><b>${f.tot?eur2(f.tot):'-'}</b>${w?`<button class="b" style="margin-top:4px" onclick="anFixed()">${f.tot?'Modifica':'Imposta il fido'}</button>`:''}</div>
+   <div class="kpi acc"><span>Fido utilizzato</span><b>${eur2(f.us)}</b><span>anticipi in corso${f.inc?' · già incassati '+eur2(f.inc):''}${f.tot?' · '+p+'%':''}</span></div>
+   <div class="kpi${f.tot&&f.disp<0?' late':''}"><span>Fido disponibile</span><b>${f.tot?eur2(f.disp):'-'}</b>${f.tot&&f.disp<0?'<span class="neg">Fido superato di '+eur2(-f.disp)+'</span>':'<span>fido totale − fido utilizzato</span>'}</div></div>`;
+}
+// ---- scadenza dell'anticipo: per ogni fattura presentata (di norma la scadenza della fattura, modificabile distinta per distinta)
+const anInvs=g=>(g.fts||[]).map(id=>D.inv.find(i=>i.id==id)).filter(Boolean);
+const anDue=(g,i)=>(g.fdue&&g.fdue[i.id])||i.due||'';
+function anDueG(g){
+  const l=anInvs(g).map(i=>anDue(g,i)).filter(Boolean).sort();
+  return l[0]||g.scad||'';
+}
+function anDueTag(d,open){
+  if(!d)return '<span class="mut">-</span>';
+  if(!open)return '<span class="mut">'+dt(d)+'</span>';
+  const n=Math.round((Date.parse(d)-Date.parse(TODAY))/864e5);
+  return n<0?`<span class="tag late" title="Scaduta da ${-n} giorni">${dt(d)} · scaduta</span>`:n<=7?`<span class="tag s1" title="Mancano ${n} giorni">${dt(d)} · tra ${n} gg</span>`:`<span>${dt(d)}</span>`;
+}
+function anNextDue(){
+  const l=D.anf.filter(x=>!x.fx&&anRes(x)>0.004).map(g=>({g,d:anDueG(g)})).filter(x=>x.d).sort((a,b)=>a.d.localeCompare(b.d));
+  if(!l.length)return '';
+  const a=l[0],n=Math.round((Date.parse(a.d)-Date.parse(TODAY))/864e5),late=l.filter(x=>x.d<TODAY).length;
+  return `<div class="mut" style="margin:-6px 0 10px">Prossima scadenza di un anticipo: <b>${dt(a.d)}</b> (distinta n. ${esc(a.g.num||'')}, ${eur2(anRes(a.g))} da incassare${n<0?' · <span class="neg">scaduta</span>':n<=7?' · tra '+n+' giorni':''})${late>1?' · <span class="neg">'+late+' anticipi scaduti</span>':''}</div>`;
+}
+let ANI=null;
+function anIncOpen(id){
+  const g=D.anf.find(x=>x.id==id);if(!g)return;ANI={id,date:TODAY,amt:anVal(anRes(g)||''),note:''};anIncDraw();$('#dlg').showModal();
+}
+function anIncDraw(){
+  const g=D.anf.find(x=>x.id==ANI.id);if(!g)return;const w=lv('cont')>=2,res=anRes(g);
+  const d=$('#dlg');d.oninput=null;d.onchange=null;d.classList.add('wide');
+  d.innerHTML=`<div class="dh"><h2>Incasso anticipo · distinta n. ${esc(g.num||'')} del ${g.date?dt(g.date):'-'}</h2><div class="mut">${esc(anDeb(g))||'Fatture presentate'}</div></div>
+  <div class="db" style="display:block"><div class="kpis"><div class="kpi"><span>Anticipo</span><b>${eur2(+g.antic||0)}</b></div><div class="kpi"><span>Incassato</span><b>${eur2(anRimb(g))}</b></div><div class="kpi${res>0?' acc':''}"><span>Ancora da incassare</span><b>${eur2(res)}</b></div></div>
+  ${anInvs(g).length?`<h3 style="margin:10px 0 6px">Fatture presentate e scadenza dell’anticipo</h3><div class="tw"><table><thead><tr><th>Fattura</th><th>Cliente</th><th class="n">Totale fattura</th><th>Scadenza anticipo</th></tr></thead><tbody>${anInvs(g).map(i=>`<tr><td>${esc(i.num||'')} · ${dt(i.date)}</td><td>${esc(aParty(i))}</td><td class="n">${eur2(aTot(i))}</td><td>${anDueTag(anDue(g,i),res>0.004)}</td></tr>`).join('')}</tbody></table></div>`:(g.scad?`<div style="margin:8px 0">Scadenza dell’anticipo: ${anDueTag(g.scad,res>0.004)}</div>`:'')}
+  ${(g.rimb||[]).length?`<div class="tw"><table><thead><tr><th>Data incasso</th><th class="n">Importo</th><th>Nota</th><th></th></tr></thead><tbody>${g.rimb.map(x=>`<tr><td>${dt(x.date)}</td><td class="n">${eur2(x.amt)}</td><td>${esc(x.note||'')}</td><td>${w?`<button class="b dng" onclick="anIncDel(${g.id},${x.id})">Elimina</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="mut">Nessun incasso registrato.</div>'}
+  ${w&&res>0.004?`<h3 style="margin:14px 0 6px">Registra un incasso</h3><div class="bl"><label>Data<input type="date" value="${ANI.date}" oninput="ANI.date=this.value"></label><label>Importo incassato (€)<input value="${esc(ANI.amt)}" oninput="ANI.amt=this.value"></label><label class="wf">Nota (facoltativa)<input value="${esc(ANI.note)}" oninput="ANI.note=this.value"></label></div><div class="mut" style="margin-top:4px">L’importo incassato libera il fido. Puoi incassare l’anticipo in più volte.</div>`:(res<=0.004&&(+g.antic>0)?'<div class="mut" style="margin-top:8px">Anticipo interamente incassato: il fido è stato liberato.</div>':'')}</div>
+  <div class="df"><button class="b" onclick="$('#dlg').close()">Chiudi</button>${w&&res>0.004?`<button class="b" onclick="anIncAdd(1)">Incassa tutto (${eur2(res)})</button><button class="b pri" onclick="anIncAdd()">Registra incasso</button>`:''}</div>`;
+}
+function anIncAdd(all){
+  if(lv('cont')<2||!ANI)return;const g=D.anf.find(x=>x.id==ANI.id);if(!g)return;const res=anRes(g);
+  const a=all?res:anNum(ANI.amt);
+  if(a===''||!(a>0)){toast('Scrivi l’importo incassato.');return}
+  if(a>res+0.004){toast('L’importo supera quanto resta da incassare ('+eur2(res)+').');return}
+  if(!ANI.date){toast('Indica la data dell’incasso.');return}
+  g.rimb=g.rimb||[];g.rimb.push({id:aId(),date:all?ANI.date||TODAY:ANI.date,amt:a,note:(ANI.note||'').trim()});
+  addLog('Anticipo fatture: incasso '+eur2(a)+' sulla distinta n. '+(g.num||''));save();ANI.amt=anVal(anRes(g)||'');ANI.note='';anIncDraw();render();toast('Incasso registrato: fido liberato.');
+}
+function anIncDel(id,iid){
+  if(lv('cont')<2)return;const g=D.anf.find(x=>x.id==id);if(!g)return;
+  askConfirm('Eliminare questo incasso? Il fido tornerà ad essere utilizzato per quell’importo.',()=>{g.rimb=(g.rimb||[]).filter(x=>x.id!=iid);addLog('Anticipo fatture: incasso eliminato dalla distinta n. '+(g.num||''));save();ANI={id,date:TODAY,amt:anVal(anRes(g)||''),note:''};anIncDraw();render()});
+}
+// ================= INCASSO RI.BA. (ricevute bancarie - file CBI) =================
+const ribL=()=>D.rib=D.rib||[];
+const rbS=()=>{const c=CS();c.riba=c.riba||{sia:'',iban:'',supp:'',aut:'',seq:0};return c.riba};
+const rbT=(s,n)=>{s=String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9 .,'\/\-&()+$*%:;]/g,' ').replace(/\s+/g,' ').trim();return s.slice(0,n).padEnd(n,' ')};
+const rbN=(v,n)=>String(Math.max(0,Math.round(+v||0))).padStart(n,'0').slice(-n);
+const rbD=d=>d&&d.length>=10?d.slice(8,10)+d.slice(5,7)+d.slice(2,4):'000000';
+function rbIban(s){
+  s=String(s||'').replace(/\s+/g,'').toUpperCase();
+  if(!/^IT\d{2}[A-Z]\d{10}[A-Z0-9]{12}$/.test(s))return null;
+  let r=0;const t=s.slice(4)+s.slice(0,4);
+  for(const ch of t){const v=/\d/.test(ch)?ch:String(ch.charCodeAt(0)-55);for(const q of v)r=(r*10+(+q))%97}
+  if(r!==1)return null;
+  return{iban:s,abi:s.slice(5,10),cab:s.slice(10,15),cc:s.slice(15,27)};
+}
+const rbRec=(t,prog)=>{const a=Array(120).fill(' ');const put=(p,s)=>{s=String(s);for(let k=0;k<s.length&&p-1+k<120;k++)a[p-1+k]=s[k]};put(2,t);if(prog!=null)put(4,rbN(prog,7));return{put,s:()=>a.join('')}};
+const ribCl=it=>D.cl.find(c=>c.id==it.cli)||{};
+const ribInv=it=>D.inv.find(i=>i.id==it.inv)||{};
+const ribTot=d=>r2((d.items||[]).reduce((t,x)=>t+(+x.amt||0),0));
+const ribOpen=d=>(d.items||[]).some(x=>!x.esito);
+function ribSt(d){const it=d.items||[];if(it.length&&it.every(x=>x.esito))return it.some(x=>x.esito=='I')?'Chiusa con insoluti':'Chiusa';if(it.some(x=>x.esito))return 'Esiti parziali';return d.gen?'File generato':'Bozza'}
+function ribClChk(c){
+  const e=[];
+  if(!rbIban(c.iban))e.push(String(c.iban||'').trim()?'IBAN non valido':'manca IBAN');
+  if(!String(c.iva||c.cf||'').trim())e.push('manca P.IVA/CF');
+  if(!String(c.addr||'').trim()||!String(c.cap||'').trim()||!String(c.city||'').trim())e.push('manca indirizzo');
+  return e;
+}
+function ribCheck(d){
+  const e=[],c=rbS(),co=CO(),cr=rbIban(c.iban);
+  if(!/^\d{5}$/.test(String(c.sia||'').trim()))e.push('Impostazioni Ri.Ba.: codice SIA mancante (5 cifre)');
+  if(!cr)e.push('Impostazioni Ri.Ba.: IBAN della tua azienda mancante o non valido');
+  if(!String(co.name||'').trim())e.push('Dati azienda: manca la ragione sociale');
+  if(!String(co.piva||co.cf||'').trim())e.push('Dati azienda: manca la partita IVA o il codice fiscale');
+  if(!(d.items||[]).length)e.push('La distinta non ha ricevute');
+  (d.items||[]).forEach(it=>{
+    const i=ribInv(it),c2=ribCl(it),nm_=(c2.n||i.pname||'?')+' · fatt. '+(i.num||'?');
+    if(!c2.id){e.push(nm_+': cliente non in anagrafica');return}
+    ribClChk(c2).forEach(m=>e.push(nm_+': '+m));
+    if(!(+it.amt>0))e.push(nm_+': importo non valido');
+    if(!it.due)e.push(nm_+': manca la scadenza');
+    else if(it.due<d.date)e.push(nm_+': scadenza precedente alla data di presentazione');
+  });
+  return e;
+}
+// costruisce il file CBI (record da 120 caratteri)
+function ribBuild(d){
+  const c=rbS(),co=CO(),cr=rbIban(c.iban),sia=String(c.sia).trim(),L=[];
+  const ib=rbRec('IB');ib.put(4,sia);ib.put(9,cr.abi);ib.put(14,rbD(d.date));ib.put(20,rbT('RB'+d.n+d.y+rbD(d.date),20));ib.put(114,'E');L.push(ib.s());
+  let tot=0;
+  (d.items||[]).forEach((it,k)=>{
+    const p=k+1,i=ribInv(it),cl=ribCl(it),db=rbIban(cl.iban),cents=Math.round((+it.amt||0)*100);tot+=cents;
+    const r14=rbRec('14',p);r14.put(23,rbD(it.due));r14.put(29,'30000');r14.put(34,rbN(cents,13));r14.put(47,'-');r14.put(48,cr.abi);r14.put(53,cr.cab);r14.put(58,cr.cc);r14.put(70,db.abi);r14.put(75,db.cab);r14.put(92,sia);r14.put(97,'4');r14.put(98,rbT(cl.cod||String(cl.id),16));r14.put(120,'E');L.push(r14.s());
+    const r20=rbRec('20',p);r20.put(11,rbT(co.name,24));r20.put(35,rbT(co.addr,24));r20.put(59,rbT([co.cap,co.city,co.prov].filter(Boolean).join(' '),24));r20.put(83,rbT(co.piva?'P.IVA '+co.piva:'C.F. '+co.cf,24));L.push(r20.s());
+    const r30=rbRec('30',p),nome=String(cl.n||'');r30.put(11,rbT(nome,30));r30.put(41,rbT(nome.slice(30),30));r30.put(71,rbT(cl.iva||cl.cf,16));L.push(r30.s());
+    const r40=rbRec('40',p);r40.put(11,rbT(cl.addr,30));r40.put(41,rbT(cl.cap,5));r40.put(46,rbT([cl.city,cl.prov].filter(Boolean).join(' '),25));r40.put(71,rbT(cl.banca,50));L.push(r40.s());
+    const r50=rbRec('50',p);r50.put(11,rbT('PER FATTURA N. '+(i.num||'')+' DEL '+dt(i.date),40));r50.put(51,rbT('SCADENZA '+dt(it.due),40));r50.put(101,rbT(co.piva||co.cf,16));L.push(r50.s());
+    const r51=rbRec('51',p);r51.put(11,rbN(it.rn,10));r51.put(21,rbT(co.name,20));r51.put(41,rbT(co.city,15));r51.put(56,rbT(c.aut,10));r51.put(66,rbD(d.date));L.push(r51.s());
+    L.push(rbRec('70',p).s());
+  });
+  const ef=rbRec('EF');ef.put(4,sia);ef.put(9,cr.abi);ef.put(14,rbD(d.date));ef.put(20,rbT('RB'+d.n+d.y+rbD(d.date),20));ef.put(46,rbN((d.items||[]).length,7));ef.put(53,rbN(tot,15));ef.put(68,rbN(0,15));ef.put(83,rbN(L.length+1,7));ef.put(114,'E');L.push(ef.s());
+  return{txt:L.join('\r\n')+'\r\n',recs:L.length,tot:r2(tot/100)};
+}
+// ---- pagina
+function ribView(){
+  ribEnsureD();
+  const c=rbS(),okC=/^\d{5}$/.test(String(c.sia||'').trim())&&!!rbIban(c.iban);
+  const A=ribL().filter(d=>wyOk((d.date||'').slice(0,4),ribOpen(d))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id-a.id);
+  const att=ribL().flatMap(d=>(d.items||[]).filter(x=>!x.esito));
+  const ins=ribL().flatMap(d=>(d.items||[]).filter(x=>x.esito=='I'));
+  const sc=att.filter(x=>x.due&&x.due<TODAY);
+  const kp=`<div class="kpis"><div class="kpi"><span>Ricevute in attesa</span><b>${att.length}</b><small>${eur2(r2(att.reduce((t,x)=>t+(+x.amt||0),0)))}</small></div><div class="kpi"><span>Scadute senza esito</span><b${sc.length?' style="color:var(--bad)"':''}>${sc.length}</b><small>${eur2(r2(sc.reduce((t,x)=>t+(+x.amt||0),0)))}</small></div><div class="kpi"><span>Insolute</span><b${ins.length?' style="color:var(--bad)"':''}>${ins.length}</b><small>${eur2(r2(ins.reduce((t,x)=>t+(+x.amt||0),0)))}</small></div></div>`;
+  return kp+`<div class="tools"><button class="b pri" onclick="ribEdit(0)">+ Nuova distinta Ri.Ba.</button><button class="b" onclick="ribSet()">Impostazioni Ri.Ba.</button><span class="mut" style="flex:1"></span>${okC?'':'<span class="tag late">Completa SIA e IBAN nelle impostazioni</span>'}</div>`+
+  (A.length?`<div class="tw"><table><thead><tr><th>Presentazione</th><th class="n">N.</th><th>Clienti</th><th class="n">Ricevute</th><th class="n">Totale</th><th>Prima scadenza</th><th>Stato</th><th></th></tr></thead><tbody>
+  ${A.map(d=>{const cl=[...new Set((d.items||[]).map(x=>ribCl(x).n).filter(Boolean))],ds=(d.items||[]).filter(x=>!x.esito&&x.due).map(x=>x.due).sort()[0],st=ribSt(d);
+  return `<tr class="row" onclick="ribEdit(${d.id})"><td>${dt(d.date)}</td><td class="n">${esc(d.n)}/${esc(d.y)}</td><td>${esc(cl.slice(0,3).join(', '))}${cl.length>3?' +'+(cl.length-3):''}</td><td class="n">${(d.items||[]).length}</td><td class="n">${eur2(ribTot(d))}</td><td>${ds?dt(ds)+(ds<TODAY?' <span class="tag late">scaduta</span>':''):'<span class="mut">-</span>'}</td><td><span class="tag${st=='Chiusa'?' ok':st=='Chiusa con insoluti'?' late':''}">${st}</span></td>
+  <td style="white-space:nowrap" onclick="event.stopPropagation()"><button class="b" onclick="ribGen(${d.id})">File CBI</button> <button class="b" onclick="ribEsiti(${d.id})">Esiti</button> <button class="b" onclick="ribPdf(${d.id})">PDF</button> <button class="b" onclick="ribCsv(${d.id})">CSV</button> <button class="b dng" onclick="ribDel(${d.id})">Elimina</button></td></tr>`}).join('')}
+  </tbody></table></div>`:`<div class="empty">Nessuna distinta. Scegli le fatture da presentare: <button class="b pri" onclick="ribEdit(0)">Nuova distinta Ri.Ba.</button></div>`)+
+  `<p class="mut" style="font-size:12px">Le ricevute bancarie si presentano alla tua banca con un file in formato CBI. Per ogni cliente servono IBAN, partita IVA o codice fiscale e indirizzo (si compilano in Clienti). Prima di usare il file con la banca verifica il tracciato con il tuo istituto o con il tuo consulente.</p>`;
+}
+function ribEnsureD(){D.rib=D.rib||[]}
+// ---- impostazioni
+function ribSet(){
+  const c=rbS(),d=$('#dlg');d.oninput=null;d.classList.remove('wide');
+  d.innerHTML=`<div class="dh"><h2>Impostazioni Ri.Ba.</h2></div><div class="db">
+  <p class="mut full" style="margin:0">Dati della tua azienda per il file da presentare in banca. Ragione sociale, indirizzo e partita IVA si prendono dai dati azienda.</p>
+  ${F('rsSia','Codice SIA (5 cifre)',c.sia||'')}${F('rsAut','N. autorizzazione (facoltativo)',c.aut||'')}
+  <label class="full">IBAN del conto su cui presenti le ricevute<input id="rsIban" value="${esc(c.iban||'')}" placeholder="IT00 X000 0000 0000 0000 0000 000"></label>
+  <div class="mut full" id="rsInfo" style="font-size:12px"></div></div>
+  <div class="df"><button class="b" onclick="$('#dlg').close()">Annulla</button><button class="b pri" onclick="ribSetSave()">Salva</button></div>`;
+  const up=()=>{const r=rbIban($('#rsIban').value);$('#rsInfo').innerHTML=!$('#rsIban').value.trim()?'':r?`ABI <b>${r.abi}</b> · CAB <b>${r.cab}</b> · Conto <b>${r.cc}</b>`:'<span style="color:var(--bad)">IBAN non valido (si accettano solo IBAN italiani corretti).</span>'};
+  d.oninput=up;d.showModal();up();
+}
+function ribSetSave(){
+  const sia=$('#rsSia').value.trim(),ib=$('#rsIban').value.replace(/\s+/g,'').toUpperCase();
+  if(sia&&!/^\d{5}$/.test(sia))return alert('Il codice SIA ha 5 cifre.');
+  if(ib&&!rbIban(ib))return alert('IBAN non valido.');
+  const c=rbS();c.sia=sia;c.iban=ib;c.aut=$('#rsAut').value.trim();save();$('#dlg').close();render();toast('Impostazioni salvate');
+}
+// ---- distinta
+let RBS=null;
+function ribCand(){
+  const used=new Set(ribL().filter(d=>!RBS||d.id!=RBS.id).flatMap(d=>(d.items||[]).filter(x=>x.esito!='I'&&x.esito!='P').map(x=>x.inv)));
+  return D.inv.filter(i=>i.dir=='E'&&!i.nc&&i.party&&(aOpen(i)>0.005||(RBS&&RBS.sel[i.id]))&&!used.has(i.id)).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+}
+function ribEdit(id){
+  const d0=id?ribL().find(x=>x.id==id):null;
+  if(d0&&(d0.items||[]).some(x=>x.esito)){ribEsiti(id);return}
+  RBS={id:id||0,date:d0?d0.date:TODAY,only:!d0&&D.cl.some(c=>c.pagm=='Ri.Ba.'),sel:{}};
+  (d0?d0.items:[]).forEach(x=>{RBS.sel[x.inv]={on:true,due:x.due,amt:x.amt,rn:x.rn}});
+  const d=$('#dlg');d.oninput=null;d.onchange=null;d.classList.add('wide');
+  d.innerHTML=`<div class="dh"><h2>${d0?'Distinta Ri.Ba. '+esc(d0.n)+'/'+esc(d0.y):'Nuova distinta Ri.Ba.'}</h2></div><div class="db">
+  <label>Data di presentazione<input id="rbDate" type="date" value="${esc(RBS.date)}" onchange="RBS.date=this.value;ribRows()"></label>
+  <label style="align-self:end"><span><input type="checkbox" id="rbOnly" ${RBS.only?'checked':''} onchange="RBS.only=this.checked;ribRows()"> Solo clienti con pagamento «Ri.Ba.»</span></label>
+  <div class="full" id="rbRows"></div></div>
+  <div class="df"><span class="mut" id="rbTot" style="flex:1"></span><button class="b" onclick="$('#dlg').close()">Annulla</button><button class="b" onclick="ribSave(0)">Salva bozza</button><button class="b pri" onclick="ribSave(1)">Salva e genera file</button></div>`;
+  d.showModal();ribRows();
+}
+function ribRows(){
+  const c=ribCand().filter(i=>{const cl=D.cl.find(x=>x.id==i.party)||{};return !RBS.only||cl.pagm=='Ri.Ba.'||RBS.sel[i.id]});
+  const h=c.length?`<div class="tw" style="max-height:340px"><table><thead><tr><th></th><th>Fattura</th><th>Cliente</th><th>Scadenza</th><th class="n">Residuo</th><th class="n">Importo Ri.Ba.</th><th>Controlli</th></tr></thead><tbody>
+  ${c.map(i=>{const cl=D.cl.find(x=>x.id==i.party)||{},s=RBS.sel[i.id]||{},chk=ribClChk(cl);
+  return `<tr><td><input type="checkbox" ${s.on?'checked':''} onchange="ribPick(${i.id},this.checked)"></td><td>${esc(i.num||'')}<br><small class="mut">${dt(i.date)}</small></td><td>${esc(cl.n||aParty(i))}${cl.pagm=='Ri.Ba.'?' <span class="tag ok">Ri.Ba.</span>':''}</td>
+  <td><input type="date" value="${esc(s.due||i.due||'')}" onchange="ribVal(${i.id},'due',this.value)"></td><td class="n">${eur2(aOpen(i))}</td>
+  <td class="n"><input type="number" min="0" step="0.01" style="width:100px" value="${s.amt!=null?s.amt:aOpen(i)}" onchange="ribVal(${i.id},'amt',this.value)"></td>
+  <td>${chk.length?`<span style="color:var(--bad);font-size:12px">${esc(chk.join(', '))}</span>`:'<span class="tag ok">ok</span>'}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Nessuna fattura emessa da presentare.</div>';
+  $('#rbRows').innerHTML=h;ribTotShow();
+}
+function ribPick(id,on){const i=D.inv.find(x=>x.id==id);RBS.sel[id]=RBS.sel[id]||{};RBS.sel[id].on=on;if(on){RBS.sel[id].due=RBS.sel[id].due||i.due||'';if(RBS.sel[id].amt==null)RBS.sel[id].amt=aOpen(i)}ribTotShow()}
+function ribVal(id,k,v){RBS.sel[id]=RBS.sel[id]||{};RBS.sel[id][k]=k=='amt'?r2(v):v;ribTotShow()}
+function ribTotShow(){const a=Object.entries(RBS.sel).filter(([k,s])=>s.on);const e=$('#rbTot');if(e)e.textContent=a.length+' ricevute · totale '+eur2(r2(a.reduce((t,[k,s])=>t+(+s.amt||0),0)))}
+function ribSave(gen){
+  const a=Object.entries(RBS.sel).filter(([k,s])=>s.on);
+  if(!RBS.date)return alert('Indica la data di presentazione.');
+  if(!a.length)return alert('Scegli almeno una fattura.');
+  const c=rbS(),old=RBS.id?ribL().find(x=>x.id==RBS.id):null,y=RBS.date.slice(0,4);
+  const items=a.map(([k,s])=>{const i=D.inv.find(x=>x.id==k)||{};let rn=s.rn;if(!rn){c.seq=(+c.seq||0)+1;rn=c.seq}return{inv:+k,cli:i.party,amt:r2(s.amt),due:s.due||i.due||'',rn,esito:''}});
+  let d;
+  if(old){d=old;d.date=RBS.date;d.items=items;d.gen=null}
+  else{const n=Math.max(0,...ribL().filter(x=>x.y==y).map(x=>+x.n||0))+1;d={id:aId(),n,y,date:RBS.date,items,gen:null};ribL().push(d)}
+  addLog('Distinta Ri.Ba. '+d.n+'/'+d.y+' salvata');
+  save();$('#dlg').close();render();
+  if(gen)ribGen(d.id);else toast('Distinta salvata');
+}
+function ribErr(d,e){
+  const dl=$('#dlg');dl.oninput=null;dl.classList.remove('wide');
+  dl.innerHTML=`<div class="dh"><h2>File non generato</h2></div><div class="db"><p class="full" style="margin:0">Prima di generare il file correggi questi punti:</p><ul class="full" style="margin:6px 0 0 18px;padding:0">${e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  <div class="df"><button class="b" onclick="$('#dlg').close()">Chiudi</button><button class="b" onclick="$('#dlg').close();ribSet()">Impostazioni Ri.Ba.</button></div>`;dl.showModal();
+}
+function ribGen(id){
+  const d=ribL().find(x=>x.id==id);if(!d)return;
+  const e=ribCheck(d);if(e.length)return ribErr(d,e);
+  const r=ribBuild(d),name='RIBA_'+d.date.replace(/-/g,'')+'_'+d.n+'.txt';
+  const u=URL.createObjectURL(new Blob([r.txt],{type:'text/plain'}));sfSaveAs(u,name);setTimeout(()=>URL.revokeObjectURL(u),4000);
+  d.gen={date:TODAY,name,recs:r.recs,tot:r.tot};save();render();toast('File '+name+' generato: '+(d.items||[]).length+' ricevute, '+eur2(r.tot));
+}
+function ribDel(id){
+  const d=ribL().find(x=>x.id==id);if(!d)return;
+  if((d.items||[]).some(x=>x.esito=='P'))return alert('Ci sono incassi registrati: apri «Esiti» e rimetti le ricevute «in attesa» prima di eliminare.');
+  askConfirm('Eliminare la distinta Ri.Ba. '+d.n+'/'+d.y+'?',()=>{D.rib=ribL().filter(x=>x.id!=id);save();render()});
+}
+// ---- esiti
+function ribEsiti(id){
+  const d0=ribL().find(x=>x.id==id);if(!d0)return;
+  const dl=$('#dlg');dl.oninput=null;dl.classList.add('wide');
+  const ac=accNames();
+  dl.innerHTML=`<div class="dh"><h2>Esiti · Ri.Ba. ${esc(d0.n)}/${esc(d0.y)}</h2></div><div class="db">
+  ${S('reAcc','Conto di accredito',ac,ac.includes('Banca')?'Banca':ac[0])}
+  <div class="full"><div class="tw"><table><thead><tr><th>Fattura</th><th>Cliente</th><th>Scadenza</th><th class="n">Importo</th><th>Esito</th><th>Data</th></tr></thead><tbody>
+  ${d0.items.map((x,k)=>{const i=ribInv(x);return `<tr><td>${esc(i.num||'')}</td><td>${esc(ribCl(x).n||'')}</td><td>${dt(x.due)}</td><td class="n">${eur2(x.amt)}</td>
+  <td><select id="reE${k}"><option value="" ${!x.esito?'selected':''}>In attesa</option><option value="P" ${x.esito=='P'?'selected':''}>Pagata</option><option value="I" ${x.esito=='I'?'selected':''}>Insoluta</option></select></td>
+  <td><input type="date" id="reD${k}" value="${esc(x.ed||x.due||TODAY)}"></td></tr>`}).join('')}</tbody></table></div></div>
+  <p class="mut full" style="font-size:12px;margin:0">«Pagata» registra l'incasso in prima nota e chiude la fattura. «Insoluta» lascia la fattura aperta e la libera per una nuova presentazione.</p></div>
+  <div class="df"><button class="b" onclick="ribEsAll()">Tutte pagate</button><span style="flex:1"></span><button class="b" onclick="$('#dlg').close()">Annulla</button><button class="b pri" onclick="ribEsSave(${id})">Salva</button></div>`;
+  dl.showModal();
+}
+function ribEsAll(){document.querySelectorAll('[id^=reE]').forEach(s=>s.value='P')}
+function ribEsSave(id){
+  const d=ribL().find(x=>x.id==id);if(!d)return;let nI=0,nR=0,skip=[];
+  d.items.forEach((x,k)=>{
+    const v=$('#reE'+k).value,dd=$('#reD'+k).value||TODAY,i=ribInv(x);
+    if(v==(x.esito||''))return;
+    if(x.esito=='P'&&x.mv){D.cmov=D.cmov.filter(m=>m.id!=x.mv);x.mv=null;nR++}
+    if(v=='P'){
+      if(x.amt>aOpen(i)+0.005){skip.push(i.num);return}
+      const mid=aId();D.cmov.push({id:mid,date:dd,acc:$('#reAcc').value,amt:r2(x.amt),cat:'Incasso cliente',desc:'Incasso Ri.Ba. '+d.n+'/'+d.y+' fatt. '+(i.num||'')+' · '+(ribCl(x).n||aParty(i)),inv:i.id,party:i.party||0,pname:i.pname||'',riba:d.id});
+      x.mv=mid;nI++;
+    }
+    x.esito=v;x.ed=v?dd:'';
+  });
+  save();$('#dlg').close();render();
+  toast(skip.length?'Non registrate (importo oltre il residuo): '+skip.join(', '):(nI?nI+' incassi registrati in prima nota':'Esiti salvati'));
+}
+// ---- stampe
+function ribRowsOut(d){return d.items.map(x=>{const i=ribInv(x),c=ribCl(x);return[String(x.rn).padStart(6,'0'),i.num||'-',i.date?dt(i.date):'',c.n||aParty(i),c.iva||c.cf||'',c.iban||'',x.due?dt(x.due):'',x.amt,{P:'Pagata',I:'Insoluta'}[x.esito]||'In attesa']})}
+function ribPdf(id){
+  const d=ribL().find(x=>x.id==id);if(!d)return;
+  const R=ribRowsOut(d);
+  aPdf('Distinta Ri.Ba. '+d.n+'/'+d.y,'Presentazione '+dt(d.date)+' · '+R.length+' ricevute · totale '+eur2(ribTot(d))+'   |   Generato il '+today(),['Ric.','Fattura','Data','Cliente','P.IVA/CF','IBAN','Scadenza','Importo','Esito'],
+   [...R.map(r=>[...r.slice(0,7),pe(r[7]),r[8]]),[{content:'Totale',colSpan:7,styles:{fontStyle:'bold'}},pB(pe(ribTot(d))),'']],'Riba_'+d.n+'_'+d.y,aRO([7]));
+}
+function ribCsv(id){
+  const d=ribL().find(x=>x.id==id);if(!d)return;
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const rows=[['Ricevuta','Fattura','Data fattura','Cliente','P.IVA/CF','IBAN','Banca','Scadenza','Importo','Esito'],...d.items.map(x=>{const i=ribInv(x),c=ribCl(x);return[String(x.rn).padStart(6,'0'),i.num||'',i.date||'',c.n||'',c.iva||c.cf||'',c.iban||'',c.banca||'',x.due||'',String(x.amt).replace('.',','),{P:'Pagata',I:'Insoluta'}[x.esito]||'In attesa']})];
+  const u=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));sfSaveAs(u,'Riba_'+d.n+'_'+d.y+'.csv');setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
 function cAnf(){
   accEnsure();
   const L=D.anf.filter(x=>!x.fx).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id-a.id);
-  return `<div class="tools"><button class="b pri" onclick="anEdit(0)">+ Nuova distinta</button><button class="b" onclick="anFixed()">Dati fissi del modulo</button><span class="mut" style="flex:1"></span></div>`+
-  (L.length?`<div class="tw"><table><thead><tr><th>Data</th><th class="n">N.</th><th>Clienti delle fatture</th><th class="n">Fatture</th><th class="n">Importo fatture</th><th class="n">Anticipo richiesto</th><th></th></tr></thead><tbody>
-  ${L.map(x=>`<tr class="row" onclick="anEdit(${x.id})"><td>${x.date?dt(x.date):'-'}</td><td class="n">${esc(x.num||'')}</td><td>${esc(anDeb(x))||'<span class="mut">-</span>'}${(x.all||[]).length?` <span class="mut" title="Allegati PDF">· ${(x.all||[]).length} all.</span>`:''}</td><td class="n">${esc(x.nft||'')}</td><td class="n">${x.imp!==''&&x.imp!=null?eur2(x.imp):'-'}</td><td class="n">${x.antic!==''&&x.antic!=null?eur2(x.antic):'-'}</td>
-  <td style="white-space:nowrap" onclick="event.stopPropagation()"><button class="b" onclick="anPdf(${x.id})">PDF</button> <button class="b" onclick="anDup(${x.id})">Duplica</button> <button class="b dng" onclick="anDel(${x.id})">Elimina</button></td></tr>`).join('')}
+  return anFidoBox()+anNextDue()+`<div class="tools"><button class="b pri" onclick="anEdit(0)">+ Nuova distinta</button><button class="b" onclick="anFixed()">Dati fissi del modulo</button><span class="mut" style="flex:1"></span></div>`+
+  (L.length?`<div class="tw"><table><thead><tr><th>Data</th><th class="n">N.</th><th>Clienti delle fatture</th><th class="n">Fatture</th><th class="n">Importo fatture</th><th class="n">Anticipo richiesto</th><th class="n">Incassato</th><th class="n">Da incassare</th><th>Scadenza anticipo</th><th>Stato</th><th></th></tr></thead><tbody>
+  ${L.map(x=>`<tr class="row" onclick="anEdit(${x.id})"><td>${x.date?dt(x.date):'-'}</td><td class="n">${esc(x.num||'')}</td><td>${esc(anDeb(x))||'<span class="mut">-</span>'}${(x.all||[]).length?` <span class="mut" title="Allegati PDF">· ${(x.all||[]).length} all.</span>`:''}</td><td class="n">${esc(x.nft||'')}</td><td class="n">${x.imp!==''&&x.imp!=null?eur2(x.imp):'-'}</td><td class="n">${x.antic!==''&&x.antic!=null?eur2(x.antic):'-'}</td><td class="n">${anRimb(x)?eur2(anRimb(x)):'-'}</td><td class="n">${+x.antic>0?'<b>'+eur2(anRes(x))+'</b>':'-'}</td><td>${anDueTag(anDueG(x),anRes(x)>0.004)}</td><td>${anStat(x)=='Incassato'?'<span class="tag ok">Incassato</span>':anStat(x)=='Incassato in parte'?'<span class="tag s1">In parte</span>':anStat(x)?'<span class="tag late">Da incassare</span>':''}</td>
+  <td style="white-space:nowrap" onclick="event.stopPropagation()"><button class="b" onclick="anIncOpen(${x.id})">Incasso</button> <button class="b" onclick="anPdf(${x.id})">PDF</button> <button class="b" onclick="anDup(${x.id})">Duplica</button> <button class="b dng" onclick="anDel(${x.id})">Elimina</button></td></tr>`).join('')}
   </tbody></table></div>`:`<div class="empty">Nessuna distinta. Compila il modulo per richiedere un anticipo sulle fatture: <button class="b pri" onclick="anEdit(0)">Nuova distinta</button></div>`)+
   `<p class="mut" style="font-size:12px">Il modulo è «Presentazione FATTURE ITALIA» (copia per la banca e copia per il cliente). Nei «Dati fissi» scrivi una volta sola i campi che non cambiano mai: li ritrovi già compilati in ogni nuova distinta.</p>`;
 }
@@ -9358,14 +10154,14 @@ function anEdit(id){
    ${I('fil','Filiale di',ANX.fil)}${I('contr','Contrassegno (max 5 caratteri)',ANX.contr,'maxlength="5"')}
    ${I('den','Denominazione cliente',ANX.den,'','full')}
    <h3 class="full" style="margin:8px 0 0">Fatture presentate</h3>
-   ${inv.length?`<div class="full tw" style="max-height:190px;overflow:auto"><table><thead><tr><th></th><th>Fattura</th><th>Data</th><th>Cliente</th><th class="n">Imponibile</th><th class="n">Totale</th></tr></thead><tbody>${inv.map(i=>`<tr><td><input type="checkbox" class="an_f" value="${i.id}" ${(ANX.fts||[]).includes(i.id)?'checked':''}></td><td>${esc(i.num||'')}</td><td>${i.date?dt(i.date):''}</td><td>${esc(aParty(i))}</td><td class="n">${eur2(aNet(i))}</td><td class="n">${eur2(aTot(i))}</td></tr>`).join('')}</tbody></table></div>
+   ${inv.length?`<div class="full tw" style="max-height:190px;overflow:auto"><table><thead><tr><th></th><th>Fattura</th><th>Data</th><th>Cliente</th><th class="n">Imponibile</th><th class="n">Totale</th><th>Scadenza anticipo</th></tr></thead><tbody>${inv.map(i=>`<tr><td><input type="checkbox" class="an_f" value="${i.id}" ${(ANX.fts||[]).includes(i.id)?'checked':''}></td><td>${esc(i.num||'')}</td><td>${i.date?dt(i.date):''}</td><td>${esc(aParty(i))}</td><td class="n">${eur2(aNet(i))}</td><td class="n">${eur2(aTot(i))}</td><td><input type="date" class="an_fd" data-id="${i.id}" value="${(ANX.fdue&&ANX.fdue[i.id])||i.due||''}" style="width:140px"></td></tr>`).join('')}</tbody></table></div>
    <div class="full"><button class="b" onclick="anPick()">Calcola numero e importi dalle fatture selezionate</button> <span class="mut" style="font-size:12px">Le selezionate vengono anche elencate in un allegato al PDF.</span></div>`:'<p class="mut full" style="margin:0">Non ci sono fatture emesse ancora da incassare: puoi comunque scrivere i dati a mano.</p>'}
    ${I('deb','Clienti delle fatture presentate (solo per l’elenco: non compare nel modulo)',ANX.deb,'','full')}
    ${I('nft','N. fatture (max 2 cifre)',ANX.nft,'inputmode="numeric" maxlength="2"')}${I('imp','Importo complessivo (€)',anVal(ANX.imp),'inputmode="decimal"')}
    ${I('impon','Imponibile (€) — solo se Split Payment',anVal(ANX.impon),'inputmode="decimal"')}<div style="display:flex;align-items:flex-end;padding-bottom:8px">${ck('split','Split Payment',ANX.split)}</div>
    <h3 class="full" style="margin:8px 0 0">Richiesta</h3>
    <div class="full">${ck('c1','Ottenere l’anticipo regolato dal Contratto quadro di affidamento / contratto di concessione di linee di credito a fronte di presentazione di portafoglio e/o per anticipi su presentazione di documenti',ANX.c1)}</div>
-   ${I('antic','Importo anticipo richiesto (€)',anVal(ANX.antic),'inputmode="decimal"')}
+   ${I('antic','Importo anticipo richiesto (€)',anVal(ANX.antic),'inputmode="decimal"')}${I('scad','Scadenza dell’anticipo (se non scegli fatture, oppure per ogni fattura nella tabella sopra)',ANX.scad,'type="date"')}
    <label>Accredito sul conto del Cliente<select id="an_mod"><option value="" ${!ANX.mod?'selected':''}>— non indicato —</option><option value="unica" ${ANX.mod=='unica'?'selected':''}>In un’unica soluzione</option><option value="tranches" ${ANX.mod=='tranches'?'selected':''}>In più tranches, in base alle istruzioni del Cliente</option></select></label>
    ${I('npres','N° di presentazione originaria (max 10 caratteri, solo per più tranches)',ANX.npres,'maxlength="10"','full')}
    <div class="full">${ck('c2','Utilizzare l’apertura di credito a tassi differenziati di cui dispone, regolata dal Contratto quadro di affidamento / contratto di concessione di aperture di credito in conto corrente',ANX.c2)}</div>
@@ -9410,7 +10206,7 @@ function anRead(){
   A.date=v('date');A.num=v('num');A.pag=v('pag');A.fil=v('fil');A.contr=v('contr');A.den=v('den');A.nft=v('nft');A.imp=anNum(v('imp'));A.impon=anNum(v('impon'));A.split=$('#an_split').checked?1:0;
   A.c1=$('#an_c1').checked?1:0;A.antic=anNum(v('antic'));A.mod=$('#an_mod').value;A.npres=v('npres');A.c2=$('#an_c2').checked?1:0;
   A.port=v('port');A.val=v('val');A.mu=ANF_MU.map(x=>x[0]).filter(c=>$('#an_mu'+c).checked);if($('#an_muX').checked)A.mu.push('x');A.mux=v('mux');
-  A.deb=v('deb');A.sig=$('#an_sig').checked?1:0;A.fido=v('fido');A.ft=v('ft');A.not=v('not');A.tasso=v('tasso');A.fts=[...document.querySelectorAll('.an_f:checked')].map(x=>+x.value);
+  A.deb=v('deb');A.sig=$('#an_sig').checked?1:0;A.fido=v('fido');A.ft=v('ft');A.not=v('not');A.tasso=v('tasso');A.fts=[...document.querySelectorAll('.an_f:checked')].map(x=>+x.value);A.scad=$('#an_scad')?$('#an_scad').value:'';A.fdue={};document.querySelectorAll('.an_fd').forEach(e=>{const id=+e.dataset.id;if(A.fts.includes(id)&&e.value)A.fdue[id]=e.value});
 }
 function anSave(id,pdf){
   anRead();const A=ANX;
@@ -9425,7 +10221,7 @@ function anSave(id,pdf){
   save();$('#dlg').close();render();
   if(pdf)anPdf(rid);
 }
-function anDup(id){const g=D.anf.find(x=>x.id==id);if(!g)return;const n={...JSON.parse(JSON.stringify(g)),id:aId(),date:TODAY,contr:'',val:'',npres:'',all:[],num:String(anNext(TODAY))};D.anf.push(n);save();render();anEdit(n.id)}
+function anDup(id){const g=D.anf.find(x=>x.id==id);if(!g)return;const n={...JSON.parse(JSON.stringify(g)),id:aId(),date:TODAY,contr:'',val:'',npres:'',all:[],rimb:[],num:String(anNext(TODAY))};D.anf.push(n);save();render();anEdit(n.id)}
 function anDel(id,fromDlg){const g=D.anf.find(x=>x.id==id);if(!g)return;
   askConfirm('Eliminare questa distinta'+((g.all||[]).length?' e i suoi allegati':'')+'?',()=>{(g.all||[]).forEach(a=>anRm('a:'+a.u));D.anf=D.anf.filter(x=>x.id!=id);addLog('Anticipo fatture: eliminata una distinta');save();if(fromDlg)$('#dlg').close();render()})}
 // ---- disegno del modulo (coordinate in pixel della pagina originale 850x1203, convertite in mm)
@@ -9527,7 +10323,7 @@ async function anPdf(id){
 (function(){
 const C=window.GC_CLOUD;if(!C)return;
 const API=C.url.replace(/\/+$/,''),PK=C.key,SK='gc_cloud_session',DOM='@gc-gremo.app';
-const COLL=['cl','sup','items','jobs','quotes','orders','moves','hours','rcv','xsheets','sl','nt','inv','cmov','cset','pdc','reg','ces','hre','hrd','anf','asc','ril','iv','rif','sw','smc','scs','scf'];
+const COLL=['cl','sup','items','jobs','quotes','orders','moves','hours','rcv','xsheets','sl','nt','inv','cmov','cset','pdc','reg','ces','hre','hrd','anf','asc','ril','iv','rif','prt','ddt','rib','sw','smc','scs','scf'];
 const NOCONF=new Set([...COLL,'users','roles','log']);
 let SES=null,SYNC={},CONFV=null,WM='',PEND=[],pushing=0,again=0,pushT=null,pollT=null,authT=null,online=true,errCnt=0,LOADED=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -10072,7 +10868,7 @@ function hidePrices(){
   });
 }
 /* elenchi compatti: poche colonne, dettaglio al tocco */
-const NOCMP=['ctr','rif','chr','dash','cdash','adash','sdash','hours','imp','usr'];
+const NOCMP=['ctr','rif','anni','prt','criba','ddt','chr','dash','cdash','adash','sdash','hours','imp','usr'];
 const KEEP={jobs:['Codice','Cliente e lavoro','Stato'],quotes:['Preventivo','Cliente e oggetto','Stato'],cinv:['Numero','Cliente','Totale'],cscad:['Scadenza','Controparte','Residuo'],cpn:['Data','Descrizione','Entrate','Uscite'],items:['Codice','Descrizione','Giacenza'],orders:['N. ordine','Commessa','Consegna prevista']};
 function compact(){
   hidePrices();
